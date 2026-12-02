@@ -55,6 +55,20 @@
 | **휴식** | 0~120초 (5초 단위, 프리셋 10·15·20초) | 10초 |
 | **라운드** | 1~20 | 8라운드 |
 
+### 👤 다같이 ↔ 🚩 구역별 전체 (보기 방식)
+
+타바타 화면 위 **보기 방식** 버튼으로 언제든(준비·실행·일시정지 중) 화면을 바꿀 수 있고, 고른 방식은 이 기기에 저장됩니다. 키보드 `V` 로도 전환됩니다.
+
+| 보기 | 화면 | 언제 |
+|---|---|---|
+| 👤 **다같이** (기본) | 지금 동작 **1개만** 크게 + 큰 카운트다운 | 다 같이 같은 동작을 할 때 |
+| 🚩 **구역별 전체** | 카운트다운을 한 줄로 줄이고, **1번~N번 고깔 카드**를 한 화면에 모두 (그림 + 이름 + 목표) | 학생이 고깔 1~6번에 나뉘어 자기 자리에서 자기 동작을 할 때 (고깔 로테이션) |
+
+- 1280×720 TV에서는 1~8번이 **한 줄로** 놓여 고깔 번호 순서 그대로 보입니다(폰은 2~4열).
+- **휴식**에는 `🔄 다음 번호(고깔)로 이동!` 안내가 뜨고 카드 테두리가 점선으로 바뀝니다. 준비에는 `🚩 각자 번호(고깔) 자리에 서세요`, 운동 중에는 `🔥 내 번호(고깔) 자리에서!`.
+- 줄넘기 카드는 그림 대신 기술 이모지로 표시됩니다(다같이 보기와 같습니다).
+- 연결된 순서가 없으면 “카드를 뽑아 🔥 타바타로 이어하기를 누르면…” 안내가 자리를 채웁니다.
+
 - 준비 5초 → (운동 → 휴식) × 라운드. **마지막 라운드 뒤에는 휴식 없이** 바로 끝납니다.
 - **🎵 노래 파일 올리기** — 기기의 음악 파일(mp3 등)을 고르면 배경음악으로 깔립니다.
   곡이 짧으면 자동 반복(loop)하고, 일시정지하면 멈추고, 초기화·모드 이동 시 처음으로 되감습니다.
@@ -104,7 +118,7 @@
 | `cp_custom_v2` | `{ circuit: [...], rope: [...] }` 내가 추가한 종목 |
 | `cp_disabled_v2` | `{ circuit: [...], rope: [...] }` 꺼 둔 기본 종목 id |
 | `cp_hidden_v1` | `{ circuit: [...], rope: [...] }` 목록에서 지운 기본 종목 id (기본 목록 복원 시 비워짐) |
-| `cp_tabata_v1` | 타바타 운동·휴식·라운드·음악 볼륨 |
+| `cp_tabata_v1` | 타바타 운동·휴식·라운드·음악 볼륨 · 보기 방식(`group` 다같이 / `stations` 구역별 전체) |
 
 ---
 
@@ -159,6 +173,7 @@ python3 -m http.server 8080
 | `1`~`8` | 해당 번호 카드 뒤집기 |
 | `T` | 서킷 타이머 시작/정지 |
 | `R` | 다시 뽑기 · 타바타 초기화 |
+| `V` | 타바타 보기 방식 전환 (👤 다같이 ↔ 🚩 구역별 전체) |
 | `F` | 전체화면 |
 | `S` | 소리 켜기/끄기 |
 | `E` | 종목 관리 |
@@ -175,12 +190,12 @@ circuit-pick/
 ├─ js/sfx.js             Web Audio 합성 효과음 (외부 음원 없음)
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v5 · 그림 35장까지 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v6 · 그림 35장까지 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 285개
-   ├─ verify-browser.py  Playwright 검증 319개
+   ├─ test-core.js       단위 테스트 308개
+   ├─ verify-browser.py  Playwright 검증 377개
    ├─ make-ex-art.py     종목 일러스트 다시 만들기 (images + Pillow)
    └─ make-icons.py      아이콘 PNG 생성
 ```
@@ -195,10 +210,12 @@ python3 tests/verify-browser.py
 
 검증 항목: 35종목 일러스트 로드(파일·크기·WebP) · 서비스 워커 오프라인 캐시 · 카드 수 클램프(2~8) · 난이도별 덱 · 랜덤(ALL)과 난이도 섞기 · 중복 없는 뽑기 · 분류 균형 · BOSS 장수 ·
 내 종목 추가/저장/복원 · 기본 종목 지우기/복원 · 개별 리롤 · 줄넘기 모드 · 홈 허브 이동 · 카드 섞기→한 장씩 나눠주기 연출 ·
-타바타 타임라인·큐·TTS 멘트·음악 더킹·일시정지·초기화 · 카드→타바타 이어하기(순서·자동시작 없음·현재/다음 동작·2바퀴 순환) · 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
+타바타 타임라인·큐·TTS 멘트·음악 더킹·일시정지·초기화 · 카드→타바타 이어하기(순서·자동시작 없음·현재/다음 동작·2바퀴 순환) ·
+구역별 전체 보기(1~N번 고깔 카드·그림·휴식 이동 안내·실행 중 전환·보기 저장·V 키) · 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
 
 스크린샷은 `downloads/`에 저장됩니다:
 `circuit-pick-hub.png`, `circuit-pick-home.png`, `circuit-pick-revealed.png`, `circuit-pick-rope.png`,
 `circuit-pick-tabata.png`, `circuit-pick-tabata-rest.png`, `circuit-pick-tabata-linked.png`,
+`circuit-pick-tabata-stations.png`(6구역 + 타이머, 1280×720), `circuit-pick-tabata-stations-mobile.png`(390×844),
 `circuit-pick-mobile.png`, `circuit-pick-mobile-play.png`, `circuit-pick-mobile-tabata.png`,
 `circuit-pick-mobile-tabata-linked.png`, `circuit-pick-mobile-tabata-linked-work.png`

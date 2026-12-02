@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
- * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v5)
+ * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v6)
  */
-const CACHE = 'circuitpick-v5';
+const CACHE = 'circuitpick-v6';
 const ASSETS = [
   './',
   './index.html',

@@ -1217,7 +1217,255 @@ def run():
         mctx2.close()
 
         # ---------------------------------------------------------------
-        section("9. 서비스 워커 · 오프라인 캐시 (circuitpick-v5)")
+        section("9. 타바타 구역별 전체 (고깔 로테이션)")
+        # ---------------------------------------------------------------
+        gctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        gp = gctx.new_page()
+        gerrs = []
+        gp.on("console", lambda x: gerrs.append("console: " + x.text) if x.type == "error" else None)
+        gp.on("pageerror", lambda e: gerrs.append("pageerror: " + str(e)))
+        gp.goto(BASE + "/index.html", wait_until="load")
+        gp.evaluate("() => localStorage.clear()")
+        gp.reload(wait_until="load")
+        gp.wait_for_timeout(350)
+
+        enter(gp, "circuit")
+        for _ in range(2):
+            gp.click("#cntPlus")
+        gp.click("#startBtn")
+        wait_cards(gp, 6)
+        gp.wait_for_timeout(250)
+        gp.click("#flipAllBtn")
+        wait_cards(gp, 6, 6, timeout=9000)
+        gp.wait_for_timeout(400)
+        names6 = card_names(gp)
+        gp.click("#tabataLinkBtn")
+        gp.wait_for_timeout(600)
+
+        check("구역별: 보기 버튼 2개",
+              gp.eval_on_selector_all("#tabView button", "els => els.map(e => e.textContent.trim())") == ["👤 다같이", "🚩 구역별 전체"],
+              str(gp.eval_on_selector_all("#tabView button", "els => els.map(e => e.textContent.trim())")))
+        st = tstate(gp)
+        check("구역별: 기본은 👤 다같이", st["viewMode"] == "group" and gp.eval_on_selector("#tabStations", "e => e.hidden") is True,
+              str(st["viewMode"]) + "/" + str(gp.eval_on_selector("#tabStations", "e => e.hidden")))
+        check("구역별: 다같이는 지금 동작 크게", st["exercise"] == names6[0] and gp.is_visible("#tabEx"), str(st["exercise"]))
+
+        # 🚩 구역별 전체로 전환 (준비 상태에서)
+        gp.click("#tabView button[data-view='stations']")
+        gp.wait_for_timeout(500)
+        st = tstate(gp)
+        check("구역별: 🚩 구역별 전체로 전환",
+              st["viewMode"] == "stations" and gp.eval_on_selector("#tabDisplay", "e => e.classList.contains('stations')"),
+              str(st["viewMode"]))
+        check("구역별: 6개 구역 카드가 모두 나옴", len(st["stations"]) == 6, str(len(st["stations"])))
+        check("구역별: 1번~6번 카드 순서 = 연결 순서", [c["name"] for c in st["stations"]] == names6,
+              str([c["name"] for c in st["stations"]]) + " / " + str(names6))
+        check("구역별: 1번~6번 고깔 배지", [c["badge"] for c in st["stations"]] == ["%d번" % (i + 1) for i in range(6)],
+              str([c["badge"] for c in st["stations"]]))
+        check("구역별: 그림 6장 모두 로드",
+              all(c["art"].startswith("img/ex/") and c["loaded"] for c in st["stations"]),
+              str([(c["art"], c["loaded"]) for c in st["stations"]]))
+        check("구역별: TV 1280은 한 줄 6열", st["stationCols"] == 6, str(st["stationCols"]))
+        check("구역별: 다같이 동작 카드 숨김", gp.eval_on_selector("#tabEx", "e => e.hidden") is True)
+        check("구역별: 준비 안내 문구", "자리" in st["stationCue"], st["stationCue"])
+        check("구역별: 1280 가로 넘침 0", no_h_overflow(gp))
+        check("구역별: 1280 세로 넘침 0", gp.evaluate("""() => {
+            const v = document.querySelector('#viewTabata');
+            const d = document.querySelector('#tabDisplay');
+            return v.scrollHeight <= v.clientHeight + 2 && d.scrollHeight <= d.clientHeight + 2;
+        }"""))
+        check("구역별: 6장 모두 화면(카드 영역) 안", gp.evaluate("""() => {
+            const box = document.querySelector('#tabStationGrid').getBoundingClientRect();
+            const cards = Array.from(document.querySelectorAll('.st-card'));
+            return cards.length === 6 && cards.every(c => {
+                const r = c.getBoundingClientRect();
+                return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+            });
+        }"""))
+        check("구역별: 이름이 잘리지 않음", gp.evaluate("""() => {
+            return Array.from(document.querySelectorAll('.st-name')).every(n => n.scrollHeight <= n.clientHeight + 1);
+        }"""))
+
+        # 타이머를 돌리며 6개 구역이 그대로 보이는지
+        gp.click("#tabStart")
+        gp.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        gp.wait_for_function("() => window.CircuitPickTest.state().count <= 15", timeout=15000)
+        st = tstate(gp)
+        check("구역별: 운동 중에도 6개 구역", len(st["stations"]) == 6, str(len(st["stations"])))
+        check("구역별: 운동 중 그림 유지", all(c["loaded"] for c in st["stations"]), str([c["loaded"] for c in st["stations"]]))
+        check("구역별: 운동 안내 문구", "내 번호" in st["stationCue"], st["stationCue"])
+        check("구역별: 타이머 작동 중", st["running"] is True and st["phase"] == "work", str(st["phase"]) + "/" + str(st["count"]))
+        check("구역별: 운동 배지", "WORK" in gp.inner_text("#tabBadge"), gp.inner_text("#tabBadge"))
+        check("구역별: 운동 중 1280 가로 넘침 0", no_h_overflow(gp))
+        gp.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-stations.png"))
+        print("     📸 downloads/circuit-pick-tabata-stations.png")
+
+        # 휴식: 다음 번호(고깔)로 이동 안내
+        gp.evaluate("() => window.CircuitPickTest.seek(25.5)")
+        gp.wait_for_timeout(400)
+        st = tstate(gp)
+        check("구역별: 휴식 단계", st["phase"] == "rest", str(st["phase"]))
+        check("구역별: 휴식 = 다음 번호(고깔)로 이동", st["stationCue"] == "🔄 다음 번호(고깔)로 이동!", st["stationCue"])
+        check("구역별: 휴식에도 6개 구역 유지", len(st["stations"]) == 6 and all(c["loaded"] for c in st["stations"]))
+        check("구역별: 휴식 안내 강조", gp.eval_on_selector("#tabCue", "e => e.classList.contains('rest')"))
+        check("구역별: 휴식 카드 점선 테두리", gp.evaluate("""() => {
+            const c = document.querySelector('.st-card');
+            return getComputedStyle(c).borderTopStyle === 'dashed';
+        }"""))
+        check("구역별: 휴식 1280 가로 넘침 0", no_h_overflow(gp))
+
+        # 실행 중에도 즉시 전환 (다같이 ↔ 구역별)
+        gp.click("#tabView button[data-view='group']")
+        gp.wait_for_timeout(350)
+        st = tstate(gp)
+        check("구역별: 실행 중 다같이로 전환", st["viewMode"] == "group" and gp.eval_on_selector("#tabStations", "e => e.hidden") is True,
+              str(st["viewMode"]))
+        check("구역별: 다같이로 돌아오면 다음 동작 카드", st["exercise"] == names6[1] and st["exerciseLabel"] == "다음 동작",
+              str([st["exercise"], st["exerciseLabel"]]))
+        check("구역별: 전환해도 타이머는 계속", st["running"] is True and st["phase"] == "rest", str(st["phase"]) + "/" + str(st["running"]))
+
+        # 일시정지 상태에서도 전환
+        gp.click("#tabPause")
+        gp.wait_for_timeout(300)
+        gp.click("#tabView button[data-view='stations']")
+        gp.wait_for_timeout(400)
+        st = tstate(gp)
+        check("구역별: 일시정지 중 전환", st["viewMode"] == "stations" and len(st["stations"]) == 6 and st["paused"] is True,
+              str(st["viewMode"]) + "/" + str(len(st["stations"])) + "/" + str(st["paused"]))
+        check("구역별: 일시정지 중 1280 가로 넘침 0", no_h_overflow(gp))
+        gp.click("#tabReset")
+        gp.wait_for_timeout(250)
+
+        # 순서를 비우면 구역 카드 대신 안내
+        gp.click("#tabQueueClear")
+        gp.wait_for_timeout(350)
+        st = tstate(gp)
+        check("구역별: 순서를 비우면 안내", st["queueLen"] == 0 and len(st["stations"]) == 0 and gp.eval_on_selector("#tabStationsHint", "e => e.hidden") is False,
+              str(st["queueLen"]) + "/" + str(len(st["stations"])))
+        check("구역별: 안내 문구 내용", "타바타로 이어하기" in gp.inner_text("#tabStationsHint"), gp.inner_text("#tabStationsHint"))
+
+        # 보기 방식은 이 기기에 저장 (새로고침 유지)
+        check("구역별: 저장 키에 보기 방식", gp.evaluate("() => (JSON.parse(localStorage.getItem('cp_tabata_v1') || '{}').display)") == "stations",
+              str(gp.evaluate("() => localStorage.getItem('cp_tabata_v1')")))
+        gp.reload(wait_until="load")
+        gp.wait_for_timeout(400)
+        enter(gp, "tabata")
+        check("구역별: 새로고침 후에도 구역별", tstate(gp)["viewMode"] == "stations", str(tstate(gp)["viewMode"]))
+        check("구역별: 새로고침 후 버튼 표시", gp.eval_on_selector("#tabView button[data-view='stations']", "e => e.classList.contains('on')"))
+
+        # V 키로도 전환
+        gp.keyboard.press("v")
+        gp.wait_for_timeout(300)
+        check("구역별: V 키로 다같이", tstate(gp)["viewMode"] == "group", str(tstate(gp)["viewMode"]))
+        gp.keyboard.press("v")
+        gp.wait_for_timeout(300)
+        check("구역별: V 키로 구역별", tstate(gp)["viewMode"] == "stations", str(tstate(gp)["viewMode"]))
+        check("구역별: JS 오류 0건", len(gerrs) == 0, " | ".join(gerrs[:3]))
+        gp.evaluate("() => localStorage.clear()")
+        gctx.close()
+
+        # 줄넘기 카드 → 구역별: 그림 대신 🪢
+        rctx2 = browser.new_context(viewport={"width": 1280, "height": 720})
+        rp2 = rctx2.new_page()
+        rerrs2 = []
+        rp2.on("pageerror", lambda e: rerrs2.append("pageerror: " + str(e)))
+        rp2.goto(BASE + "/index.html", wait_until="load")
+        rp2.evaluate("() => localStorage.clear()")
+        rp2.reload(wait_until="load")
+        rp2.wait_for_timeout(350)
+        enter(rp2, "rope")
+        rp2.click("#startBtn")
+        wait_cards(rp2, 4)
+        rp2.click("#flipAllBtn")
+        wait_cards(rp2, 4, 4, timeout=9000)
+        rp2.wait_for_timeout(400)
+        ropenames = card_names(rp2)
+        rp2.click("#tabataLinkBtn")
+        rp2.wait_for_timeout(600)
+        rp2.click("#tabView button[data-view='stations']")
+        rp2.wait_for_timeout(450)
+        st = tstate(rp2)
+        check("구역별: 줄넘기 4구역", [c["name"] for c in st["stations"]] == ropenames, str([c["name"] for c in st["stations"]]))
+        check("구역별: 줄넘기는 그림 없이 이모지", all(c["art"] == "" and c["emoji"] != "" for c in st["stations"]),
+              str([(c["art"], c["emoji"]) for c in st["stations"]]))
+        check("구역별: 줄넘기 4열", st["stationCols"] == 4, str(st["stationCols"]))
+        check("구역별: 줄넘기 가로 넘침 0", no_h_overflow(rp2))
+        check("구역별: 줄넘기 JS 오류 0건", len(rerrs2) == 0, " | ".join(rerrs2[:3]))
+        rp2.evaluate("() => localStorage.clear()")
+        rctx2.close()
+
+        # 모바일 390x844: 8동작 구역별
+        mctx3 = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        mp3 = mctx3.new_page()
+        merrs3 = []
+        mp3.on("console", lambda x: merrs3.append("console: " + x.text) if x.type == "error" else None)
+        mp3.on("pageerror", lambda e: merrs3.append("pageerror: " + str(e)))
+        mp3.goto(BASE + "/index.html", wait_until="load")
+        mp3.evaluate("() => localStorage.clear()")
+        mp3.reload(wait_until="load")
+        mp3.wait_for_timeout(350)
+        enter(mp3, "circuit")
+        for _ in range(4):
+            mp3.click("#cntPlus")
+        mp3.click("#startBtn")
+        wait_cards(mp3, 8, timeout=20000)
+        mp3.wait_for_timeout(250)
+        mp3.click("#flipAllBtn")
+        wait_cards(mp3, 8, 8, timeout=9000)
+        mp3.wait_for_timeout(400)
+        mnames8 = card_names(mp3)
+        mp3.click("#tabataLinkBtn")
+        mp3.wait_for_timeout(650)
+        mp3.click("#tabView button[data-view='stations']")
+        mp3.wait_for_timeout(450)
+        st = tstate(mp3)
+        check("모바일 구역별: 8개 구역 카드", len(st["stations"]) == 8 and [c["name"] for c in st["stations"]] == mnames8,
+              str(len(st["stations"])))
+        check("모바일 구역별: 1번~8번 배지", [c["badge"] for c in st["stations"]] == ["%d번" % (i + 1) for i in range(8)],
+              str([c["badge"] for c in st["stations"]]))
+        check("모바일 구역별: 4열 그리드", st["stationCols"] == 4, str(st["stationCols"]))
+        check("모바일 구역별: 그림 8장 로드", all(c["loaded"] for c in st["stations"]),
+              str([c["loaded"] for c in st["stations"]]))
+        check("모바일 구역별: 가로 넘침 0", no_h_overflow(mp3))
+        check("모바일 구역별: 세로 넘침 0", mp3.evaluate("""() => {
+            const v = document.querySelector('#viewTabata');
+            const d = document.querySelector('#tabDisplay');
+            return v.scrollHeight <= v.clientHeight + 2 && d.scrollHeight <= d.clientHeight + 2;
+        }"""))
+        check("모바일 구역별: 카드가 화면 안", mp3.evaluate("""() => {
+            const box = document.querySelector('#tabStationGrid').getBoundingClientRect();
+            const cards = Array.from(document.querySelectorAll('.st-card'));
+            return cards.length === 8 && cards.every(c => {
+                const r = c.getBoundingClientRect();
+                return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+            });
+        }"""))
+        check("모바일 구역별: 이름이 잘리지 않음", mp3.evaluate("""() => {
+            return Array.from(document.querySelectorAll('.st-name')).every(n => n.scrollHeight <= n.clientHeight + 1);
+        }"""))
+        check("모바일 구역별: 보기 버튼이 화면 안", mp3.evaluate("""() => {
+            const r = document.querySelector('#tabView').getBoundingClientRect();
+            return r.left >= -1 && r.right <= window.innerWidth + 1 && r.width > 120;
+        }"""))
+        mp3.click("#tabStart")
+        mp3.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        mp3.wait_for_function("() => window.CircuitPickTest.state().count <= 15", timeout=15000)
+        st = tstate(mp3)
+        check("모바일 구역별: 운동 중 8개 구역", len(st["stations"]) == 8 and all(c["loaded"] for c in st["stations"]))
+        check("모바일 구역별: 운동 중 가로 넘침 0", no_h_overflow(mp3))
+        mp3.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-stations-mobile.png"))
+        print("     📸 downloads/circuit-pick-tabata-stations-mobile.png")
+        mp3.evaluate("() => window.CircuitPickTest.seek(25.5)")
+        mp3.wait_for_timeout(400)
+        st = tstate(mp3)
+        check("모바일 구역별: 휴식 이동 안내", st["phase"] == "rest" and st["stationCue"] == "🔄 다음 번호(고깔)로 이동!",
+              str(st["phase"]) + "/" + str(st["stationCue"]))
+        check("모바일 구역별: JS 오류 0건", len(merrs3) == 0, " | ".join(merrs3[:3]))
+        mp3.evaluate("() => localStorage.clear()")
+        mctx3.close()
+
+        # ---------------------------------------------------------------
+        section("10. 서비스 워커 · 오프라인 캐시 (circuitpick-v6)")
         # ---------------------------------------------------------------
         sctx = browser.new_context(viewport={"width": 1280, "height": 720})
         sp = sctx.new_page()
@@ -1243,7 +1491,7 @@ def run():
             };
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
-        check("서비스 워커: 캐시 이름 circuitpick-v5", sw.get("name") == "circuitpick-v5", str(sw.get("name")))
+        check("서비스 워커: 캐시 이름 circuitpick-v6", sw.get("name") == "circuitpick-v6", str(sw.get("name")))
         check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
@@ -1288,6 +1536,7 @@ def run():
 
     for f in ["circuit-pick-hub.png", "circuit-pick-home.png", "circuit-pick-revealed.png", "circuit-pick-rope.png",
               "circuit-pick-tabata.png", "circuit-pick-tabata-rest.png", "circuit-pick-tabata-linked.png",
+              "circuit-pick-tabata-stations.png", "circuit-pick-tabata-stations-mobile.png",
               "circuit-pick-mobile.png", "circuit-pick-mobile-play.png", "circuit-pick-mobile-tabata.png",
               "circuit-pick-mobile-tabata-linked.png", "circuit-pick-mobile-tabata-linked-work.png"]:
         path = os.path.join(SHOTS, f)

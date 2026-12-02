@@ -958,6 +958,44 @@
   }
 
   /* =========================================================
+   * 6-4. 구역별 전체 보기 (고깔 로테이션)
+   *   뽑은 동작 1..N을 한 화면에 모두 띄워, 각 번호(고깔) 학생이
+   *   자기 자리에서 언제나 자기 동작을 볼 수 있게 합니다.
+   * ======================================================= */
+  var TABATA_VIEWS = ['group', 'stations'];   /* 👤 다같이 · 🚩 구역별 전체 */
+
+  function normalizeTabataView(v) {
+    return v === 'stations' ? 'stations' : 'group';
+  }
+
+  /* 고깔 번호 배지 문구: 1번 ~ N번 */
+  function tabataStationLabel(i) {
+    var n = Math.floor(Number(i) || 0);
+    if (n < 0) n = 0;
+    return (n + 1) + '번';
+  }
+
+  /* 구역 카드 기둥 수 — TV는 1번~N번을 한 줄로, 폰은 2~4열 */
+  function tabataStationCols(count, width) {
+    var n = Math.max(1, Math.floor(Number(count) || 1));
+    var w = Number(width);
+    if (!isFinite(w) || w <= 0) w = 1280;
+    if (w < 640) return n <= 4 ? (n <= 1 ? 1 : 2) : (n <= 6 ? 3 : 4);
+    if (w < 1024) return n <= 2 ? n : (n <= 4 ? 2 : 3);
+    return n;
+  }
+
+  /* 단계별 안내 문구 — 휴식에는 "다음 번호(고깔)로 이동!" */
+  function tabataStationCue(phase, count) {
+    var n = Math.max(0, Math.floor(Number(count) || 0));
+    if (n < 2) return '';
+    if (phase === 'rest') return '🔄 다음 번호(고깔)로 이동!';
+    if (phase === 'ready') return '🚩 각자 번호(고깔) 자리에 서세요';
+    if (phase === 'done') return '🎉 끝! 수고했어요';
+    return '🔥 내 번호(고깔) 자리에서!';
+  }
+
+  /* =========================================================
    * 7. 내보내기
    * ======================================================= */
   return {
@@ -1018,6 +1056,11 @@
     tabataQueueIndex: tabataQueueIndex,
     tabataQueueAt: tabataQueueAt,
     tabataQueueStep: tabataQueueStep,
+    TABATA_VIEWS: TABATA_VIEWS,
+    normalizeTabataView: normalizeTabataView,
+    tabataStationLabel: tabataStationLabel,
+    tabataStationCols: tabataStationCols,
+    tabataStationCue: tabataStationCue,
     formatTabataQueue: formatTabataQueue,
     tabataQueueRounds: tabataQueueRounds
   };

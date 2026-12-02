@@ -42,7 +42,7 @@
     custom: { circuit: [], rope: [] },
     disabled: { circuit: [], rope: [] },
     hidden: { circuit: [], rope: [] },
-    tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7 },
+    tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7, display: 'group' },
     tabataQueue: [],
     cards: [],
     phase: 'idle',
@@ -160,14 +160,16 @@
         workout: n.workout,
         rest: n.rest,
         rounds: n.rounds,
-        volume: Math.max(0, Math.min(1, num(s.volume, 0.7)))
+        volume: Math.max(0, Math.min(1, num(s.volume, 0.7))),
+        display: C.normalizeTabataView(s.display)
       };
     } catch (e) {}
   }
   function saveTabata() {
     safeSet(LS.tabata, JSON.stringify({
       workout: App.tabata.workout, rest: App.tabata.rest,
-      rounds: App.tabata.rounds, volume: App.tabata.volume
+      rounds: App.tabata.rounds, volume: App.tabata.volume,
+      display: C.normalizeTabataView(App.tabata.display)
     }));
   }
 
@@ -294,6 +296,8 @@
     }
     if (v === 'tabata') {
       el.tabata = el.viewTabata;
+      Tab.viewUI = '';
+      renderTabataView();
       renderTabataSettings();
       renderTabataQueue();
       renderTabataDisplay();
@@ -773,7 +777,11 @@
     speakTimer: 0,
     spoken: [],
     last: null,
-    uiQueueIdx: -1
+    uiQueueIdx: -1,
+    stationsSig: '',
+    cueText: '',
+    viewUI: '',
+    stationPhase: ''
   };
 
   function tabataSettings() { return C.normalizeTabata(App.tabata); }
@@ -1121,13 +1129,105 @@
     });
   }
 
+  /* =========================================================
+   * 보기 방식: 👤 다같이 ↔ 🚩 구역별 전체(고깔 로테이션)
+   * ======================================================= */
+  function tabataView() {
+    return C.normalizeTabataView(App.tabata.display);
+  }
+
+  function renderTabataView() {
+    var v = tabataView();
+    if (Tab.viewUI === v && el.tabStations && el.tabStations.hidden === (v !== 'stations')) {
+      if (el.tabDisplay) el.tabDisplay.classList.toggle('stations', v === 'stations');
+      return;
+    }
+    Tab.viewUI = v;
+    if (el.tabView) {
+      $$('#tabView button').forEach(function (b) {
+        var on = b.dataset.view === v;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    if (el.tabDisplay) el.tabDisplay.classList.toggle('stations', v === 'stations');
+    if (el.tabStations) el.tabStations.hidden = v !== 'stations';
+  }
+
+  function setTabataView(v, silent) {
+    var next = C.normalizeTabataView(v);
+    if (next !== tabataView()) {
+      App.tabata.display = next;
+      Tab.stationsSig = '';
+      Tab.stationPhase = '';
+      saveTabata();
+    }
+    renderTabataView();
+    renderTabataDisplay();
+    if (silent) return;
+    Sfx.tap();
+    toast(next === 'stations'
+      ? '🚩 구역별 전체 — 1번부터 모든 고깔을 한눈에'
+      : '👤 다같이 — 지금 동작만 크게');
+  }
+
+  /* 구역 카드 한 장 (번호 배지 + 그림 + 이름 + 목표) */
+  function stationCardHTML(ex, i) {
+    var art = ex.art
+      ? '<img src="' + ex.art + '" alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
+      : '<span class="tab-ex-emoji" aria-hidden="true">' + esc(ex.emoji || '🪢') + '</span>';
+    return '<div class="st-card" role="listitem" data-st="' + i + '"' + (ex.boss ? ' data-boss="1"' : '') + '>' +
+      '<span class="st-num">' + C.tabataStationLabel(i) + '</span>' +
+      '<span class="st-art">' + art + '</span>' +
+      '<b class="st-name">' + esc(ex.name) + '</b>' +
+      (ex.target ? '<span class="st-target">' + esc(ex.target) + '</span>' : '') +
+      '</div>';
+  }
+
+  /* 매 프레임 호출되므로: 카드 그리기는 큐·폿이 바뀔 때만, 문구는 단계가 바뀔 때만 */
+  function renderTabataStations(st) {
+    if (!el.tabStations || tabataView() !== 'stations') return;
+    var q = App.tabataQueue || [];
+    var empty = q.length < 1;
+    if (el.tabStationsHint) el.tabStationsHint.hidden = !empty;
+    if (el.tabStationGrid) el.tabStationGrid.hidden = empty;
+    if (el.tabCue) el.tabCue.hidden = empty;
+    if (empty) {
+      Tab.stationsSig = '';
+      return;
+    }
+
+    var cols = C.tabataStationCols(q.length, window.innerWidth);
+    var sig = q.map(function (e) { return e.id + ':' + e.name; }).join('|') + '@' + cols;
+    if (sig !== Tab.stationsSig) {
+      Tab.stationsSig = sig;
+      if (el.tabStationGrid) {
+        el.tabStationGrid.style.setProperty('--stcols', String(cols));
+        el.tabStationGrid.dataset.cols = String(cols);
+        el.tabStationGrid.innerHTML = q.map(function (ex, i) { return stationCardHTML(ex, i); }).join('');
+      }
+    }
+
+    if (Tab.stationPhase !== st.phase) {
+      Tab.stationPhase = st.phase;
+      el.tabStations.dataset.phase = st.phase;
+      if (el.tabCue) el.tabCue.className = 'st-cue ' + st.phase;
+    }
+    var cue = C.tabataStationCue(st.phase, q.length);
+    if (Tab.cueText !== cue) {
+      Tab.cueText = cue;
+      if (el.tabCue) el.tabCue.textContent = cue;
+    }
+  }
+
   /* 타이머 카드 속 "지금 동작" — 그림(서킷) 또는 큰 이름(줄넘기) */
   function renderTabataExercise(st) {
     if (!el.tabEx) return;
     var q = App.tabataQueue || [];
-    if (el.tabDisplay) el.tabDisplay.classList.toggle('linked', q.length > 0);
+    var group = tabataView() === 'group';
+    if (el.tabDisplay) el.tabDisplay.classList.toggle('linked', q.length > 0 && group);
     var ex = C.tabataQueueStep(q, st.phase, st.round);
-    var on = !!ex && st.phase !== 'done';
+    var on = !!ex && st.phase !== 'done' && group;
     el.tabEx.hidden = !on;
     if (!on) {
       el.tabExArt.dataset.ex = '';
@@ -1174,9 +1274,10 @@
   function clearTabataQueue(silent) {
     App.tabataQueue = [];
     Tab.uiQueueIdx = -1;
+    Tab.stationsSig = '';
     renderTabataQueue();
     renderLapsChips();
-    renderTabataExercise(currentTabataState());
+    renderTabataDisplay();
     if (!silent) {
       Sfx.tap();
       toast('연결을 비웠어요 — 일반 타바타로 진행합니다');
@@ -1207,6 +1308,7 @@
 
     renderTabataExercise(st);
     markQueueActive(queueStateIndex(st));
+    renderTabataStations(st);
   }
 
   /* =========================================================
@@ -1411,6 +1513,11 @@
     /* 카드 → 타바타 이어하기 */
     el.tabataLinkBtn.addEventListener('click', linkToTabata);
     el.tabQueueClear.addEventListener('click', function () { clearTabataQueue(); });
+    el.tabView.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-view]') : null;
+      if (!b) return;
+      setTabataView(b.dataset.view);
+    });
     $$('#tabLaps button').forEach(function (b) {
       b.addEventListener('click', function () {
         var n = App.tabataQueue.length;
@@ -1648,6 +1755,9 @@
         } else if (e.key === 'r' || e.key === 'R') {
           e.preventDefault();
           tabataReset();
+        } else if (e.key === 'v' || e.key === 'V') {
+          e.preventDefault();
+          setTabataView(tabataView() === 'stations' ? 'group' : 'stations');
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault(); toggleFull();
         } else if (e.key === 's' || e.key === 'S') {
@@ -1806,6 +1916,11 @@
     el.tabQueueBar = $('#tabQueueBar');
     el.tabQueueStrip = $('#tabQueueStrip');
     el.tabQueueClear = $('#tabQueueClear');
+    el.tabView = $('#tabView');
+    el.tabStations = $('#tabStations');
+    el.tabStationGrid = $('#tabStationGrid');
+    el.tabCue = $('#tabCue');
+    el.tabStationsHint = $('#tabStationsHint');
     el.tabLaps = $('#tabLaps');
     el.tabataLinkBtn = $('#tabataLinkBtn');
   }
@@ -1825,6 +1940,7 @@
     bind();
     updateHeader();
     tabataPrepare();
+    renderTabataView();
     renderTabataSettings();
     renderTabataDisplay();
     applyView();
@@ -1849,6 +1965,25 @@
           rounds: tabataSettings().rounds,
           queue: App.tabataQueue.map(function (e) { return e.name; }),
           queueLen: App.tabataQueue.length,
+          viewMode: tabataView(),
+          stationCue: el.tabCue ? el.tabCue.textContent : '',
+          stationCols: el.tabStationGrid ? num(el.tabStationGrid.dataset.cols, 0) : 0,
+          stations: (function () {
+            if (tabataView() !== 'stations' || !el.tabStationGrid || el.tabStationGrid.hidden) return [];
+            return $$('.st-card', el.tabStationGrid).map(function (c) {
+              var img = c.querySelector('img');
+              var emo = c.querySelector('.tab-ex-emoji');
+              var nm = c.querySelector('.st-name');
+              var numEl = c.querySelector('.st-num');
+              return {
+                badge: numEl ? numEl.textContent : '',
+                name: nm ? nm.textContent : '',
+                art: img ? img.getAttribute('src') : '',
+                loaded: img ? !!(img.complete && img.naturalWidth > 0) : false,
+                emoji: emo ? emo.textContent : ''
+              };
+            });
+          })(),
           exercise: (el.tabEx && !el.tabEx.hidden) ? el.tabExName.textContent : '',
           exerciseLabel: (el.tabEx && !el.tabEx.hidden) ? el.tabExK.textContent : '',
           exerciseArt: (function () {

@@ -589,6 +589,33 @@
   eq('큐 라운드: 최대 20', C.tabataQueueRounds(8, 3), 20);
   eq('큐 라운드: 최소 1', C.tabataQueueRounds(1, 1), 1);
 
+  /* ---------------- 구역별 전체 보기 (고깔 로테이션) ---------------- */
+  eq('보기 방식: 기본은 다같이', C.normalizeTabataView(undefined), 'group');
+  eq('보기 방식: 구역별 전체', C.normalizeTabataView('stations'), 'stations');
+  eq('보기 방식: 모르는 값은 다같이', [C.normalizeTabataView('x'), C.normalizeTabataView(null), C.normalizeTabataView('group')], ['group', 'group', 'group']);
+  eq('보기 방식: 두 가지뿐', C.TABATA_VIEWS, ['group', 'stations']);
+  eq('고깔 번호 배지', [0, 1, 5, 7].map(function (i) { return C.tabataStationLabel(i); }), ['1번', '2번', '6번', '8번']);
+  eq('고깔 번호 배지: 음수는 1번', C.tabataStationLabel(-3), '1번');
+
+  eq('구역 기둥: TV 6동작 = 한 줄', C.tabataStationCols(6, 1280), 6);
+  eq('구역 기둥: TV 8동작 = 한 줄', C.tabataStationCols(8, 1280), 8);
+  eq('구역 기둥: TV 3동작', C.tabataStationCols(3, 1280), 3);
+  eq('구역 기둥: 태블릿 6동작 = 3열', C.tabataStationCols(6, 820), 3);
+  eq('구역 기둥: 태블릿 4동작 = 2열', C.tabataStationCols(4, 820), 2);
+  eq('구역 기둥: 폰 6동작 = 3열', C.tabataStationCols(6, 390), 3);
+  eq('구역 기둥: 폰 4동작 = 2열', C.tabataStationCols(4, 390), 2);
+  eq('구역 기둥: 폰 8동작 = 4열', C.tabataStationCols(8, 390), 4);
+  eq('구역 기둥: 1동작은 1열', [C.tabataStationCols(1, 390), C.tabataStationCols(1, 1280)], [1, 1]);
+  eq('구역 기둥: 폭을 모르면 TV 기준', C.tabataStationCols(6, 0), 6);
+  ok('구역 기둥: 동작 0개도 1열', C.tabataStationCols(0, 390) >= 1);
+
+  eq('구역 안내: 휴식 = 다음 번호(고깔)로 이동', C.tabataStationCue('rest', 6), '🔄 다음 번호(고깔)로 이동!');
+  ok('구역 안내: 준비 = 자리 안내', /자리에/.test(C.tabataStationCue('ready', 6)), C.tabataStationCue('ready', 6));
+  ok('구역 안내: 운동 = 내 번호', /내 번호/.test(C.tabataStationCue('work', 6)), C.tabataStationCue('work', 6));
+  ok('구역 안내: 끝 = 수고', /수고/.test(C.tabataStationCue('done', 6)), C.tabataStationCue('done', 6));
+  eq('구역 안내: 1개면 로테이션 없음', C.tabataStationCue('rest', 1), '');
+  eq('구역 안내: 큐 0개', [C.tabataStationCue('work', 0), C.tabataStationCue('ready', 0)], ['', '']);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

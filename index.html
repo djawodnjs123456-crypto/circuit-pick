@@ -840,6 +840,14 @@
     border:1px solid #fecaca; background:#fef2f2; color:#b91c1c;
   }
   .mrow .del.arm{background:#ef4444; border-color:#ef4444; color:#fff}
+  .mrow .del.ico{padding:6px 9px; min-width:0}
+  .mrow .del.ico.arm{padding:6px 8px; font-size:11px}
+  #allOn{
+    margin-top:10px; width:100%; padding:9px 12px; border-radius:10px;
+    font-size:12px; font-weight:900; color:#64748b;
+    border:1px dashed #cbd5e1; background:#f8fafc;
+  }
+  #allOn:hover{background:#f1f5f9; color:#334155}
   .toggle{
     flex:0 0 auto; min-width:62px; padding:6px 10px; border-radius:999px;
     font-size:11px; font-weight:900; border:1px solid var(--line);
@@ -967,7 +975,7 @@
     <div class="hub" id="hubCards">
       <button class="hub-card" data-mode="circuit">
         <span class="hub-ico i-circuit">🏋️</span>
-        <span class="hub-txt"><b>서킷 트레이닝</b><small>43종목 랜덤 카드 뽑기</small></span>
+        <span class="hub-txt"><b>서킷 트레이닝</b><small>35종목 랜덤 카드 뽑기</small></span>
         <span class="hub-go">›</span>
       </button>
       <button class="hub-card" data-mode="rope">
@@ -1143,14 +1151,15 @@
   <div class="mcard">
     <button class="mx" id="mgrClose" aria-label="닫기">✕</button>
     <h3 id="mgrTitle">📝 종목 관리</h3>
-    <p class="mdesc">도장에 맞는 운동을 직접 추가하거나, 쓰지 않는 기본 종목을 꺼 두세요. 바꾼 내용은 이 기기에 자동 저장되고 다음 뽑기부터 바로 반영됩니다.</p>
+    <p class="mdesc">도장에 맞는 운동을 직접 추가하거나, 쓰지 않는 기본 종목을 꺼 두거나 지울 수 있어요. 바꾼 내용은 이 기기에 자동 저장되고 다음 뽑기부터 바로 반영됩니다.</p>
 
     <div class="mstats">
       <span class="mode-note" id="mgrMode">🏋️ 서킷 트레이닝</span>
-      <span>지금 뽑을 수 있는 종목 <b id="mPool">37</b></span>
+      <span>지금 뽑을 수 있는 종목 <b id="mPool">34</b></span>
       <span>내가 추가한 종목 <b id="mCustomCount">0</b></span>
       <span>꺼 둔 기본 종목 <b id="mOffCount">0</b></span>
-      <span>기본 종목 전체 <b id="mBuiltinTotal">43</b></span>
+      <span>지운 기본 종목 <b id="mHiddenCount">0</b></span>
+      <span>기본 종목 전체 <b id="mBuiltinTotal">35</b></span>
     </div>
 
     <div class="addbox">
@@ -1192,12 +1201,12 @@
     <div class="mlist" id="customList"></div>
 
     <div class="msec-head">
-      기본 종목 <b id="mBuiltinHint">43</b>
+      기본 종목 <b id="mBuiltinHint">35</b>
       <span class="grow"></span>
       <input id="mSearch" type="text" placeholder="종목 검색" autocomplete="off">
-      <button class="btn mini" id="allOn">전체 켜기</button>
     </div>
     <div class="mlist" id="builtinList"></div>
+    <button class="btn" id="allOn" type="button">↩️ 기본 목록 복원 (꺼 둔 종목 · 지운 종목 되살리기)</button>
   </div>
 </div>
 

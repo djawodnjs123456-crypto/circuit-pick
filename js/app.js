@@ -24,6 +24,7 @@
   var LS = {
     custom: 'cp_custom_v2',
     disabled: 'cp_disabled_v2',
+    hidden: 'cp_hidden_v1',
     customV1: 'cp_custom_v1',
     disabledV1: 'cp_disabled_v1',
     settings: 'cp_settings_v1',
@@ -40,6 +41,7 @@
     mix: { b: 0, i: 0, a: 0 },
     custom: { circuit: [], rope: [] },
     disabled: { circuit: [], rope: [] },
+    hidden: { circuit: [], rope: [] },
     tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7 },
     cards: [],
     phase: 'idle',
@@ -116,6 +118,10 @@
     App.disabled = readModeMap(LS.disabled, LS.disabledV1, function (x) { return typeof x === 'string'; });
     App.disabled.circuit = App.disabled.circuit.map(String);
     App.disabled.rope = App.disabled.rope.map(String);
+    /* 지운 종목(기본 목록에서 완전히 뺀 종목) */
+    App.hidden = readModeMap(LS.hidden, '', function (x) { return typeof x === 'string'; });
+    App.hidden.circuit = App.hidden.circuit.map(String);
+    App.hidden.rope = App.hidden.rope.map(String);
   }
 
   function readModeMap(key, legacyKey, keep) {
@@ -142,6 +148,7 @@
   }
   function saveCustom() { safeSet(LS.custom, JSON.stringify(App.custom)); }
   function saveDisabled() { safeSet(LS.disabled, JSON.stringify(App.disabled)); }
+  function saveHidden() { safeSet(LS.hidden, JSON.stringify(App.hidden)); }
 
   /* ---------- 타바타 설정 저장 ---------- */
   function loadTabata() {
@@ -165,12 +172,13 @@
 
   function myCustom() { return App.custom[App.mode] || (App.custom[App.mode] = []); }
   function myDisabled() { return App.disabled[App.mode] || (App.disabled[App.mode] = []); }
+  function myHidden() { return App.hidden[App.mode] || (App.hidden[App.mode] = []); }
 
   /* =========================================================
    * 덱
    * ======================================================= */
   function activeDeck() {
-    return C.buildDeck({ mode: App.mode, custom: myCustom(), disabled: myDisabled() });
+    return C.buildDeck({ mode: App.mode, custom: myCustom(), disabled: myDisabled(), hidden: myHidden() });
   }
   function poolSize(diff) {
     return C.deckFor(diff || App.difficulty, activeDeck()).length;
@@ -430,7 +438,7 @@
     var deck = activeDeck();
     var pool = C.deckFor(App.difficulty, deck);
     if (pool.length < C.CARD_MIN) {
-      toast('뽑을 종목이 부족해요. 📝 종목 관리에서 종목을 다시 켜 주세요.');
+      toast('뽑을 종목이 부족해요. 📝 종목 관리에서 종목을 켜거나 "기본 목록 복원"을 눌러 주세요.');
       return;
     }
     if (App.difficulty === 'all') {
@@ -1092,6 +1100,7 @@
   function renderManager() {
     var myC = myCustom();
     var off = myDisabled();
+    var hid = myHidden();
     var base = C.baseDeck(App.mode);
     el.mgrMode.textContent = C.modeById(App.mode).emoji + ' ' + C.modeById(App.mode).label;
     el.mgrMode.dataset.mode = App.mode;
@@ -1101,8 +1110,9 @@
     el.mCustomCount.textContent = myC.length;
     el.mCustomHint.textContent = myC.length ? myC.length + '개' : '0개';
     el.mOffCount.textContent = off.length;
+    if (el.mHiddenCount) el.mHiddenCount.textContent = hid.length;
     el.mBuiltinTotal.textContent = base.length;
-    el.mBuiltinHint.textContent = (base.length - off.length) + ' / ' + base.length;
+    el.mBuiltinHint.textContent = (base.length - off.length - hid.length) + ' / ' + base.length;
     renderFormChips();
     markForm();
 
@@ -1127,13 +1137,14 @@
     var groups;
     if (App.mode === 'rope') {
       groups = C.DIFFICULTIES.map(function (d) {
-        var list = base.filter(function (e) { return e.t && e.t[d.key]; });
+        var list = base.filter(function (e) { return e.t && e.t[d.key] && hid.indexOf(e.id) < 0; });
         return { label: d.emoji + ' ' + diffLabel(d) + ' · ' + list.length + '개', list: list };
       });
     } else {
       groups = C.categoryIds(App.mode).map(function (cid) {
         var cat = C.CATEGORIES[cid];
-        return { label: cat.icon + ' ' + cat.label, list: base.filter(function (e) { return e.cat === cid; }) };
+        var list = base.filter(function (e) { return e.cat === cid && hid.indexOf(e.id) < 0; });
+        return { label: cat.icon + ' ' + cat.label, list: list };
       });
     }
     groups.forEach(function (g) {
@@ -1148,6 +1159,7 @@
           '<div class="rmain"><b>' + esc(e.name) + (e.boss ? ' <span class="bossmark">🔥BOSS</span>' : '') + '</b>' +
           '<small>' + builtinLine(e) + '</small></div>' +
           '<button class="toggle' + (on ? ' on' : '') + '" data-toggle="' + e.id + '">' + (on ? '사용 중' : '꺼짐') + '</button>' +
+          '<button class="del ico" data-bdel="' + e.id + '" title="목록에서 지우기" aria-label="' + esc(e.name) + ' 목록에서 지우기">🗑️</button>' +
           '</div>';
       });
     });
@@ -1388,6 +1400,32 @@
     });
 
     el.builtinList.addEventListener('click', function (e) {
+      var del = e.target.closest ? e.target.closest('[data-bdel]') : null;
+      if (del) {
+        var bid = del.getAttribute('data-bdel');
+        var key = 'b:' + bid;
+        if (App.armDel !== key) {
+          App.armDel = key;
+          del.classList.add('arm');
+          del.textContent = '정말?';
+          clearTimeout(App._armTm);
+          App._armTm = setTimeout(function () {
+            App.armDel = null;
+            if (del.isConnected) { del.classList.remove('arm'); del.textContent = '🗑️'; }
+          }, 2600);
+          return;
+        }
+        App.armDel = null;
+        var offNow = myDisabled();
+        var oi = offNow.indexOf(bid);
+        if (oi >= 0) offNow.splice(oi, 1);
+        var hids = myHidden();
+        if (hids.indexOf(bid) < 0) hids.push(bid);
+        saveDisabled(); saveHidden();
+        renderManager(); updateHeader();
+        toast('🗑️ 목록에서 지웠어요 — 아래 "기본 목록 복원"으로 되돌릴 수 있어요', 2800);
+        return;
+      }
       var b = e.target.closest ? e.target.closest('[data-toggle]') : null;
       if (!b) return;
       var id = b.getAttribute('data-toggle');
@@ -1402,8 +1440,9 @@
     el.mSearch.addEventListener('input', renderManager);
     el.allOn.addEventListener('click', function () {
       App.disabled[App.mode] = [];
-      saveDisabled(); renderManager(); updateHeader();
-      toast('기본 종목을 모두 켰어요');
+      App.hidden[App.mode] = [];
+      saveDisabled(); saveHidden(); renderManager(); updateHeader();
+      toast('↩️ 기본 종목을 모두 되살렸어요');
     });
 
     $$('#presetGroup .preset').forEach(function (b) {
@@ -1566,6 +1605,7 @@
     el.mCustomCount = $('#mCustomCount');
     el.mCustomHint = $('#mCustomHint');
     el.mOffCount = $('#mOffCount');
+    el.mHiddenCount = $('#mHiddenCount');
     el.mBuiltinTotal = $('#mBuiltinTotal');
     el.mBuiltinHint = $('#mBuiltinHint');
     el.customList = $('#customList');

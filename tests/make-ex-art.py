@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK 43종목 캐릭터 일러스트 생성기
+CIRCUIT PICK 35종목 캐릭터 일러스트 생성기
 ------------------------------------------------
 `img/ex/{id}.webp` 512×512(투명 배경)를 다시 만들 때 씁니다.
 
@@ -12,7 +12,7 @@ CIRCUIT PICK 43종목 캐릭터 일러스트 생성기
 실행
   python3 tests/make-ex-art.py                # 없는 그림만 만들기
   python3 tests/make-ex-art.py squat plank     # 골라서 다시 만들기
-  python3 tests/make-ex-art.py --all           # 43장 전부 다시 만들기
+  python3 tests/make-ex-art.py --all           # 35장 전부 다시 만들기
 """
 import os
 import subprocess
@@ -29,35 +29,32 @@ BASE = os.path.join(os.path.basename(ROOT), "img", "ex", "frontkick.webp")   # �
 STYLE = ("keeping the exact same cute Korean Taekwondo kid character in white dobok and black belt, "
          "clean modern 2D game-card vector illustration, crisp lines, pure white background, no text, centered")
 
-# DECK(core.js) 순서 그대로 43종목
+# DECK(core.js) 순서 그대로 35종목
 PROMPTS = {
     # ── 유산소 ──
     "jog": "running in place with knees lifted, both elbows bent and pumping",
     "jumpingjack": "doing a jumping jack with both arms raised overhead and legs spread wide",
-    "kneeup": "high knee running in place, lifting one knee up to belly height, opposite arm bent forward",
     "steptouch": "doing an aerobic step touch, standing with one leg stretched out to the side and toes pointed, one arm raised overhead",
     "sideskip": "side skipping to the left with both feet apart, arms swinging naturally",
-    "shadowrun": "sprinting in place at top speed, leaning slightly forward, arms pumping fast",
-    "shuttle": "sprinting forward in a shuttle run, one arm forward and one arm back, moving fast",
+    "jumptwist": "jumping in place while twisting the waist to one side, both arms bent at the elbows and swinging with the twist, feet together",
+    "climber": "in a high plank position with one knee pulled forward toward the chest and the other leg extended straight back, both arms straight",
+    "sprinter": "in a sprint start posture with one leg forward and the opposite knee driving up toward the chest, arms pumping like a runner, standing in place",
     "burpee": "finishing a burpee with an explosive jump, both arms raised overhead, body extended",
     # ── 하체 ──
     "squat": "doing a deep bodyweight squat with both arms extended straight forward",
     "lunge": "in a deep forward lunge, front knee bent 90 degrees, back knee low, hands on hips",
-    "wallsit": "sitting in a wall sit with the back flat against a plain white wall, knees bent at a right angle like sitting on an invisible chair, both arms stretched straight forward",
     "calf": "reaching high up on tiptoes, both arms stretched overhead and both heels lifted off the ground, body stretched tall, excited happy face",
     "sumo": "in a wide sumo squat with feet far apart and hands together in front of the chest",
-    "flamingo": "standing on one leg with the other knee lifted high, both arms out to the sides for balance",
     "bridge": "doing a hip bridge seen from the side, lying with the upper back and head on the floor, knees bent and feet flat, hips lifted high so the body slopes straight from shoulders to knees",
-    "stairs": "stepping up onto a stair step, one foot raised high on the step, arms swinging",
-    "tigerjump": "doing a tiger jump in mid air with knees tucked up and both hands shaped like tiger claws",
     "jumpsquat": "jumping high out of a squat, arms swung back and legs slightly bent in mid air",
+    "squatelbow": "in a half squat with the torso leaning forward, both elbows coming down between the knees, hands clasped together, back slightly rounded",
+    "reverselunge": "stepping one leg back diagonally and lowering into a reverse lunge, back knee low above the floor, front knee bent, hands on hips",
+    "floorlunge": "stepping wide to one side with knees bent and bending the body to touch the floor with one hand, the other arm extended out to the side",
     # ── 상체 ──
     "pushup": "holding the top of a push-up with the body a straight line from head to heels, both arms straight and palms on the floor under the shoulders, toes on the floor",
-    "wallpush": "doing a wall push-up leaning against a wall with both palms flat on the wall, elbows bent",
     "shouldertap": "holding a high plank while one hand taps the opposite shoulder",
-    "armcircle": "standing with both arms stretched out to the sides drawing big circles",
-    "towelrow": "standing and pulling a towel with both hands toward the chest, elbows pulled back",
     "superman": "lying on the stomach in a superman pose with arms and legs lifted off the floor",
+    "inchworm": "in an inchworm walk, bent over with both palms flat on the floor in front, legs straight, hips high, walking the hands forward",
     "clappush": "launching off the floor in a clap push-up, body straight in the air above the ground, both hands clapped together under the chest",
     # ── 코어 ──
     "plank": "holding a forearm plank with the body in one straight line from head to heels",
@@ -67,18 +64,13 @@ PROMPTS = {
     "legraise": "lying on the back doing a leg raise with both legs lifted straight up",
     "sideplank": "holding a side plank propped on one bent forearm, hips lifted high and body a straight diagonal line, the top arm pointing up to the sky",
     "deadbug": "doing the dead bug exercise on the back, one arm and the opposite leg extended out",
+    "crossknee": "standing on one leg while lifting the other knee up and pulling the opposite elbow down to meet the knee, torso curling toward it",
     "plankjack": "holding a plank with legs jumped wide apart in a plank jack",
     "vup": "doing a V-up, sitting up with both arms and legs raised to form a V shape",
     # ── 태권도 ──
     "frontkick": None,  # 기준 그림 그대로 사용
     "roundkick": "doing a roundhouse kick with the supporting foot turned and the kicking leg whipping horizontally across",
-    "sidekick": "doing a side kick with the body turned sideways and the kicking leg extended to the side, foot blade leading",
-    "backkick": "doing a back kick facing away, striking straight backward with the heel while looking over the shoulder",
     "fastkick": "doing rapid alternating front kicks, one knee raised high with the other foot planted",
-    "poomsae": "in a taekwondo poomsae front stance punching forward with one fist, the other fist at the waist",
-    "stance": "switching stance from a horse riding stance to a long front stance with both fists ready at the belt",
-    "footstep": "doing quick light footwork, tapping the ball of the front foot forward with both fists up in guard",
-    "spin360": "performing a 360 degree jumping spin kick in mid air with the whole body rotating",
 }
 
 

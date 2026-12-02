@@ -166,7 +166,7 @@ def run():
         check("홈: 제목", "CIRCUIT PICK" in page.inner_text("#viewHome h1"), page.inner_text("#viewHome h1"))
         check("홈: 부제", "카드로 정하세요" in page.inner_text("#viewHome p"), page.inner_text("#viewHome p"))
         htxt = page.inner_text("#hubCards")
-        check("홈: 43종목 문구", "43종목 랜덤 카드 뽑기" in htxt, htxt[:120])
+        check("홈: 35종목 문구", "35종목 랜덤 카드 뽑기" in htxt, htxt[:120])
         check("홈: 급수별 문구", "급수별 기술 카드 뽑기" in htxt, htxt[:120])
         check("홈: 노래+영어 문구", "노래 + 영어 카운트다운" in htxt, htxt[:120])
         check("홈: 가로 넘침 없음", no_h_overflow(page))
@@ -180,7 +180,7 @@ def run():
         check("첫 화면: 제목", page.title().find("서킷픽") >= 0, page.title())
         check("첫 화면: 카드 수 기본 4장", page.inner_text("#cntVal") == "4장", page.inner_text("#cntVal"))
         check("첫 화면: 난이도 기본 중급", page.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "intermediate")
-        check("첫 화면: 뽑을 수 있는 종목 수 표시", page.inner_text("#poolCount") == "42", page.inner_text("#poolCount"))
+        check("첫 화면: 뽑을 수 있는 종목 수 표시", page.inner_text("#poolCount") == "34", page.inner_text("#poolCount"))
         check("첫 화면: 가로 넘침 없음", no_h_overflow(page))
         check("첫 화면: 아래 조작 바 숨김", page.eval_on_selector("#bottomBar", "e => e.hidden") is True)
 
@@ -266,7 +266,7 @@ def run():
             }
             return out;
         }""")
-        check("일러스트: 43종목 모두 그림 파일 있음", len(art_files) == 43 and all(a["ok"] for a in art_files),
+        check("일러스트: 35종목 모두 그림 파일 있음", len(art_files) == 35 and all(a["ok"] for a in art_files),
               str([a["id"] for a in art_files if not a["ok"]]))
         check("일러스트: WebP 형식", all("image/webp" in a["type"] for a in art_files),
               str(sorted(set(a["type"] for a in art_files))))
@@ -381,9 +381,9 @@ def run():
         # 난이도 변경
         page.click("#diffs .diff[data-diff='advanced']")
         check("난이도: 고급 선택", page.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "advanced")
-        check("난이도: 고급 종목 수 43", page.inner_text("#poolCount") == "43", page.inner_text("#poolCount"))
+        check("난이도: 고급 종목 수 35", page.inner_text("#poolCount") == "35", page.inner_text("#poolCount"))
         page.click("#diffs .diff[data-diff='beginner']")
-        check("난이도: 초급 종목 수 39", page.inner_text("#poolCount") == "39", page.inner_text("#poolCount"))
+        check("난이도: 초급 종목 수 28", page.inner_text("#poolCount") == "28", page.inner_text("#poolCount"))
         page.click("#diffs .diff[data-diff='intermediate']")
 
         # 소리 토글
@@ -425,8 +425,8 @@ def run():
         page.click("#mgrBtn")
         page.wait_for_selector("#mgrModal.show", timeout=3000)
         check("종목 관리: 모달 열림", page.eval_on_selector("#mgrModal", "e => e.classList.contains('show')"))
-        check("종목 관리: 기본 종목 43", page.inner_text("#mBuiltinTotal") == "43", page.inner_text("#mBuiltinTotal"))
-        check("종목 관리: 기본 목록 렌더", page.eval_on_selector_all("#builtinList .mrow", "els => els.length") >= 43)
+        check("종목 관리: 기본 종목 35", page.inner_text("#mBuiltinTotal") == "35", page.inner_text("#mBuiltinTotal"))
+        check("종목 관리: 기본 목록 렌더", page.eval_on_selector_all("#builtinList .mrow", "els => els.length") >= 35)
 
         page.fill("#fName", "테스트 셔틀런")
         page.fill("#fTarget", "25회")
@@ -442,17 +442,39 @@ def run():
         check("내 종목: localStorage 저장", len(stored) == 1 and stored[0]["name"] == "테스트 셔틀런", json.dumps(stored, ensure_ascii=False)[:200])
         check("내 종목: 저장된 목표/난이도", stored and stored[0]["target"] == "25회" and len(stored[0]["tiers"]) == 3, json.dumps(stored, ensure_ascii=False)[:200])
         check("내 종목: BOSS 저장", stored and stored[0]["boss"] is True)
-        check("내 종목: 뽑을 수 있는 종목 +1", page.inner_text("#mPool") == "43", page.inner_text("#mPool"))
+        check("내 종목: 뽑을 수 있는 종목 +1", page.inner_text("#mPool") == "35", page.inner_text("#mPool"))
 
         # 기본 종목 끄기
         page.click("#builtinList .toggle[data-toggle='jog']")
         page.wait_for_timeout(200)
         off = page.evaluate("() => (JSON.parse(localStorage.getItem('cp_disabled_v2')||'{}').circuit || [])")
         check("기본 종목: 끄기 저장", "jog" in off, str(off))
-        check("기본 종목: 끄면 사용 수 감소", page.inner_text("#mPool") == "42", page.inner_text("#mPool"))
+        check("기본 종목: 끄면 사용 수 감소", page.inner_text("#mPool") == "34", page.inner_text("#mPool"))
         page.click("#builtinList .toggle[data-toggle='jog']")
         page.wait_for_timeout(200)
         check("기본 종목: 다시 켜기", page.evaluate("() => (JSON.parse(localStorage.getItem('cp_disabled_v2')||'{}').circuit||[]).length") == 0)
+
+        # 기본 종목 지우기(2단계) → 목록·덱에서 빠짐 → 기본 목록 복원으로 되살아남
+        page.click("#builtinList .mrow[data-bid='plank'] .del")
+        page.wait_for_timeout(180)
+        check("기본 종목: 지우기 확인 단계", "정말" in page.inner_text("#builtinList .mrow[data-bid='plank'] .del"),
+              page.inner_text("#builtinList .mrow[data-bid='plank'] .del"))
+        page.click("#builtinList .mrow[data-bid='plank'] .del")
+        page.wait_for_timeout(280)
+        check("기본 종목: 지우면 목록에서 사라짐",
+              page.eval_on_selector_all("#builtinList .mrow[data-bid='plank']", "els => els.length") == 0)
+        check("기본 종목: 지운 수 표시", page.inner_text("#mHiddenCount") == "1", page.inner_text("#mHiddenCount"))
+        check("기본 종목: 지우면 사용 수 감소", page.inner_text("#mPool") == "34", page.inner_text("#mPool"))
+        check("기본 종목: 지움 저장",
+              page.evaluate("() => (JSON.parse(localStorage.getItem('cp_hidden_v1')||'{}').circuit||[])") == ["plank"],
+              str(page.evaluate("() => (JSON.parse(localStorage.getItem('cp_hidden_v1')||'{}').circuit||[])")))
+        page.click("#allOn")
+        page.wait_for_timeout(280)
+        check("기본 목록 복원: 지운 종목 되살아남",
+              page.eval_on_selector_all("#builtinList .mrow[data-bid='plank']", "els => els.length") == 1)
+        check("기본 목록 복원: 사용 수 회복", page.inner_text("#mPool") == "35", page.inner_text("#mPool"))
+        check("기본 목록 복원: 저장 비움",
+              page.evaluate("() => (JSON.parse(localStorage.getItem('cp_hidden_v1')||'{}').circuit||[]).length") == 0)
 
         # 삭제 2단계 확인 (실제 삭제는 하지 않고 버튼만 확인)
         page.click("#customList .del")
@@ -472,7 +494,7 @@ def run():
 
         # 뽑기 풀에 실제로 들어가는지: 기본 종목을 3개만 남겨 결정적으로 확인
         page.evaluate("""() => {
-            const keep = ['frontkick', 'roundkick', 'sidekick'];
+            const keep = ['frontkick', 'roundkick', 'fastkick'];
             const off = CircuitCore.DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0);
             localStorage.setItem('cp_disabled_v2', JSON.stringify({ circuit: off, rope: [] }));
         }""")
@@ -630,7 +652,7 @@ def run():
         ap.wait_for_timeout(250)
         check("랜덤: 선택됨", ap.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "all")
         check("랜덤: 섞기 바 표시", ap.eval_on_selector("#mixBar", "e => !e.hidden"))
-        check("랜덤: 전체 종목 43", ap.inner_text("#poolCount") == "43", ap.inner_text("#poolCount"))
+        check("랜덤: 전체 종목 35", ap.inner_text("#poolCount") == "35", ap.inner_text("#poolCount"))
         check("랜덤: 기본값 0", [ap.inner_text("#mixB"), ap.inner_text("#mixI"), ap.inner_text("#mixA")] == ["0", "0", "0"])
         check("랜덤: 기본 문구", "전체 랜덤" in ap.inner_text("#mixSum"), ap.inner_text("#mixSum"))
 
@@ -1025,7 +1047,7 @@ def run():
         tctx.close()
 
         # ---------------------------------------------------------------
-        section("8. 서비스 워커 · 오프라인 캐시 (circuitpick-v3)")
+        section("8. 서비스 워커 · 오프라인 캐시 (circuitpick-v4)")
         # ---------------------------------------------------------------
         sctx = browser.new_context(viewport={"width": 1280, "height": 720})
         sp = sctx.new_page()
@@ -1051,8 +1073,8 @@ def run():
             };
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
-        check("서비스 워커: 캐시 이름 circuitpick-v3", sw.get("name") == "circuitpick-v3", str(sw.get("name")))
-        check("서비스 워커: 43종목 그림 캐시", sw.get("images") == 43, str(sw.get("images")))
+        check("서비스 워커: 캐시 이름 circuitpick-v4", sw.get("name") == "circuitpick-v4", str(sw.get("name")))
+        check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
         sp.reload(wait_until="load")

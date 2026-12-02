@@ -60,7 +60,9 @@
   var REST_SECONDS = 10;
 
   /* =========================================================
-   * 2. 기본 종목 덱 (5분류 · 43종목)
+   * 2. 기본 종목 덱 (5분류 · 35종목)
+   *    · 모두 도구 없이 제자리에서 하는 동작만 담았습니다.
+   *    · 이름은 아이도 코치도 바로 알아듣는 우리말 동작 설명입니다.
    *    t = 난이도별 목표 { b:초급, i:중급, a:고급 }
    *    해당 난이도에 항목이 없으면 그 난이도에서는 뽑히지 않습니다.
    * ======================================================= */
@@ -68,77 +70,73 @@
     /* ---------- 유산소 ---------- */
     { id: 'jog', name: '제자리 달리기', emoji: '🏃', cat: 'cardio', tip: '팔을 가슴 높이로, 발끝으로 가볍게',
       t: { b: { n: 30, u: '초' }, i: { n: 45, u: '초' }, a: { n: 60, u: '초' } } },
-    { id: 'jumpingjack', name: '점핑잭', emoji: '⭐', cat: 'cardio', tip: '팔을 머리 위까지 쭉 뻗기',
+    { id: 'jumpingjack', name: '팔벌려높이뛰기', emoji: '⭐', cat: 'cardio', tip: '팔은 머리 위로, 다리는 옆으로 활짝',
       t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'kneeup', name: '무릎 들어 뛰기', emoji: '🦵', cat: 'cardio', tip: '무릎을 배꼽 높이까지 올리기',
+    { id: 'steptouch', name: '제자리 스텝 터치', emoji: '👟', cat: 'cardio', tip: '한 발씩 옆으로 디디고 다시 모으기',
+      t: { b: { n: 30, u: '회' }, i: { n: 40, u: '회' }, a: { n: 60, u: '회' } } },
+    { id: 'sideskip', name: '사이드 스텝 (좌우 이동)', emoji: '↔️', cat: 'cardio', tip: '옆으로 두 걸음, 다시 두 걸음',
+      t: { b: { n: 30, u: '회' }, i: { n: 40, u: '회' }, a: { n: 60, u: '회' } } },
+    { id: 'jumptwist', name: '허리 비틀며 뛰기', emoji: '🌪️', cat: 'cardio', tip: '뛰면서 허리를 좌우로 돌리기',
       t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'steptouch', name: '스텝 터치', emoji: '👟', cat: 'cardio', tip: '좌우로 가볍게, 무릎은 살짝 굽히기',
-      t: { b: { n: 30, u: '회' }, i: { n: 40, u: '회' }, a: { n: 60, u: '회' } } },
-    { id: 'sideskip', name: '사이드 스텝', emoji: '↔️', cat: 'cardio', tip: '옆으로 두 걸음, 다시 두 걸음',
-      t: { b: { n: 30, u: '회' }, i: { n: 40, u: '회' }, a: { n: 60, u: '회' } } },
-    { id: 'shadowrun', name: '그림자 달리기', emoji: '🌬️', cat: 'cardio', tip: '짧고 빠르게, 팔도 함께 흔들기',
-      t: { b: { n: 20, u: '초' }, i: { n: 30, u: '초' }, a: { n: 40, u: '초' } } },
-    { id: 'shuttle', name: '왕복달리기', emoji: '💨', cat: 'cardio', boss: true, tip: '5m 왕복, 돌 때 무릎 굽히기',
-      t: { b: { n: 6, u: '회' }, i: { n: 8, u: '회' }, a: { n: 10, u: '회' } } },
+    { id: 'climber', name: '엎드려 무릎 당기기', emoji: '🧗', cat: 'cardio', tip: '엎드린 자세로 무릎을 번갈아 가슴으로',
+      t: { b: { n: 16, u: '회' }, i: { n: 24, u: '회' }, a: { n: 36, u: '회' } } },
+    { id: 'sprinter', name: '달리기 자세 무릎 당기기', emoji: '🏇', cat: 'cardio', tip: '한 발 앞으로 내딛고 무릎을 빠르게',
+      t: { i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
     { id: 'burpee', name: '버피테스트', emoji: '💥', cat: 'cardio', boss: true, tip: '엎드렸다 일어나 점프까지 한 번에',
       t: { b: { n: 5, u: '회' }, i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
 
     /* ---------- 하체 ---------- */
-    { id: 'squat', name: '스쿼트', emoji: '🪑', cat: 'lower', tip: '엉덩이를 뒤로, 무릎은 발끝 방향',
+    { id: 'squat', name: '스쿼트 (앉았다 일어나기)', emoji: '🪑', cat: 'lower', tip: '엉덩이를 뒤로, 무릎은 발끝 방향',
       t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'lunge', name: '런지', emoji: '🧎', cat: 'lower', tip: '앞무릎 90도, 상체는 세워서',
+    { id: 'lunge', name: '런지 (앞뒤 굽히기)', emoji: '🧎', cat: 'lower', tip: '앞무릎 90도, 상체는 세워서',
       t: { b: { n: 8, u: '회' }, i: { n: 12, u: '회' }, a: { n: 16, u: '회' } } },
-    { id: 'wallsit', name: '월싯', emoji: '🧱', cat: 'lower', tip: '벽에 등 붙이고 허벅지 수평',
-      t: { b: { n: 15, u: '초' }, i: { n: 30, u: '초' }, a: { n: 45, u: '초' } } },
-    { id: 'calf', name: '카프레이즈', emoji: '🦶', cat: 'lower', tip: '발끝으로 높이 올라가 2초 멈추기',
+    { id: 'calf', name: '까치발 들기', emoji: '🦶', cat: 'lower', tip: '발끝으로 높이 올라가 2초 멈추기',
       t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'sumo', name: '스모 스쿼트', emoji: '🥋', cat: 'lower', tip: '발 넓게 벌리고 팔꿈치 안쪽으로',
+    { id: 'sumo', name: '와이드 스쿼트', emoji: '🥋', cat: 'lower', tip: '발 넓게 벌리고 앉았다 일어나기',
       t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'flamingo', name: '한발 서기', emoji: '🦩', cat: 'lower', tip: '한 발 들고 중심 잡기, 눈은 앞을',
-      t: { b: { n: 15, u: '초' }, i: { n: 20, u: '초' }, a: { n: 30, u: '초' } } },
-    { id: 'bridge', name: '힙 브릿지', emoji: '🌉', cat: 'lower', tip: '엉덩이를 천장까지, 허리 꺾지 않기',
+    { id: 'bridge', name: '엉덩이 들기 (브릿지)', emoji: '🌉', cat: 'lower', tip: '누워서 엉덩이를 천장까지',
       t: { b: { n: 12, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'stairs', name: '계단 오르내리기', emoji: '🪜', cat: 'lower', tip: '한 칸씩, 발 전체로 디디기',
-      t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'tigerjump', name: '타이거 점프', emoji: '🐯', cat: 'lower', boss: true, tip: '무릎 높이 뛰고 착지 충격 흡수',
-      t: { b: { n: 10, u: '회' }, i: { n: 14, u: '회' }, a: { n: 18, u: '회' } } },
     { id: 'jumpsquat', name: '점프 스쿼트', emoji: '🚀', cat: 'lower', boss: true, tip: '가볍게 뛰어 올라 살짝 착지',
       t: { b: { n: 5, u: '회' }, i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
+    { id: 'squatelbow', name: '스쿼트 + 팔꿈치 교차', emoji: '🔀', cat: 'lower', tip: '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로',
+      t: { i: { n: 12, u: '회' }, a: { n: 16, u: '회' } } },
+    { id: 'reverselunge', name: '뒤로 대각선 런지', emoji: '↩️', cat: 'lower', tip: '한 발을 뒤 대각선으로 디디고 앉기',
+      t: { b: { n: 10, u: '회' }, i: { n: 14, u: '회' }, a: { n: 20, u: '회' } } },
+    { id: 'floorlunge', name: '좌우 스텝 바닥 터치', emoji: '🤸', cat: 'lower', tip: '옆으로 디디며 손으로 바닥 터치',
+      t: { i: { n: 12, u: '회' }, a: { n: 18, u: '회' } } },
 
     /* ---------- 상체 ---------- */
     { id: 'pushup', name: '팔굽혀펴기', emoji: '💪', cat: 'upper', tip: '손은 어깨 넓이, 몸은 일직선',
       t: { b: { n: 8, u: '회' }, i: { n: 14, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'wallpush', name: '벽 팔굽혀펴기', emoji: '🧱', cat: 'upper', tip: '벽을 밀며 천천히 내려갔다 오기',
-      t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'shouldertap', name: '플랭크 숄더 탭', emoji: '👋', cat: 'upper', tip: '엉덩이가 흔들리지 않게 터치',
+    { id: 'shouldertap', name: '플랭크 어깨 터치', emoji: '👋', cat: 'upper', tip: '엎드려 버티며 반대쪽 어깨 터치',
       t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'armcircle', name: '팔 돌리기', emoji: '🔄', cat: 'upper', tip: '앞으로 크게 10번, 뒤로 크게 10번',
-      t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'towelrow', name: '수건 당기기', emoji: '🧻', cat: 'upper', tip: '수건을 팽팽하게, 등에 힘주기',
-      t: { b: { n: 12, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'superman', name: '슈퍼맨 플라이', emoji: '🦸', cat: 'upper', tip: '팔·다리를 들어 2초 버티기',
+    { id: 'superman', name: '엎드려 팔다리 들기', emoji: '🦸', cat: 'upper', tip: '엎드려 팔·다리를 들어 2초 버티기',
       t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
+    { id: 'inchworm', name: '손 짚고 앞으로 걷기', emoji: '🐛', cat: 'upper', boss: true, tip: '손 짚고 다리 쪽으로 걸어가 다시 서기',
+      t: { i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
     { id: 'clappush', name: '박수 팔굽혀펴기', emoji: '👏', cat: 'upper', boss: true, tip: '힘차게 밀어 올려 앞에서 박수',
       t: { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } } },
 
     /* ---------- 코어 ---------- */
     { id: 'plank', name: '플랭크', emoji: '🧘', cat: 'core', tip: '머리-엉덩이-발끝을 일직선으로',
       t: { b: { n: 20, u: '초' }, i: { n: 30, u: '초' }, a: { n: 45, u: '초' } } },
-    { id: 'crunch', name: '크런치', emoji: '🌀', cat: 'core', tip: '배에 힘주고 천천히 올리기',
+    { id: 'crunch', name: '윗몸 말아올리기', emoji: '🌀', cat: 'core', tip: '누워서 상체를 천천히 말아 올리기',
       t: { b: { n: 12, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
-    { id: 'bicycle', name: '바이시클 크런치', emoji: '🚲', cat: 'core', tip: '반대 팔꿈치와 무릎을 가까이',
+    { id: 'bicycle', name: '자전거 복근 운동', emoji: '🚲', cat: 'core', tip: '누워서 자전거 타듯 다리 굽히기',
       t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'russian', name: '러시안 트위스트', emoji: '🥎', cat: 'core', tip: '허리 세우고 좌우로 비틀기',
+    { id: 'russian', name: '앉아서 허리 비틀기', emoji: '🥎', cat: 'core', tip: '앉아서 허리 세우고 좌우로 비틀기',
       t: { b: { n: 12, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
-    { id: 'legraise', name: '레그 레이즈', emoji: '🦵', cat: 'core', tip: '허리가 뜨지 않게 천천히',
+    { id: 'legraise', name: '누워서 다리 들기', emoji: '🦵', cat: 'core', tip: '누워서 두 다리를 천천히 들기',
       t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
     { id: 'sideplank', name: '사이드 플랭크', emoji: '📐', cat: 'core', tip: '옆으로 일직선, 엉덩이 들어 올리기',
       t: { b: { n: 10, u: '초' }, i: { n: 15, u: '초' }, a: { n: 20, u: '초' } } },
-    { id: 'deadbug', name: '데드버그', emoji: '🐞', cat: 'core', tip: '허리에 힘, 팔·다리 번갈아 뻗기',
+    { id: 'deadbug', name: '누워서 팔다리 교차', emoji: '🐞', cat: 'core', tip: '허리에 힘, 팔·다리 반대쪽씩 뻗기',
       t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'plankjack', name: '플랭크 잭', emoji: '🔥', cat: 'core', boss: true, tip: '플랭크 자세로 다리 벌렸다 모으기',
+    { id: 'crossknee', name: '무릎 팔꿈치 교차', emoji: '✖️', cat: 'core', tip: '무릎과 반대편 팔꿈치를 서로 당기기',
+      t: { b: { n: 16, u: '회' }, i: { n: 24, u: '회' }, a: { n: 30, u: '회' } } },
+    { id: 'plankjack', name: '플랭크 다리 벌려 뛰기', emoji: '🔥', cat: 'core', boss: true, tip: '엎드려 버티며 다리만 벌렸다 모으기',
       t: { i: { n: 10, u: '회' }, a: { n: 15, u: '회' } } },
-    { id: 'vup', name: '브이업', emoji: '✌️', cat: 'core', boss: true, tip: '팔과 다리를 동시에 V자로',
+    { id: 'vup', name: 'V자 윗몸 일으키기', emoji: '✌️', cat: 'core', boss: true, tip: '팔과 다리를 동시에 V자로',
       t: { a: { n: 10, u: '회' } } },
 
     /* ---------- 태권도 ---------- */
@@ -146,20 +144,8 @@
       t: { b: { n: 10, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
     { id: 'roundkick', name: '돌려차기', emoji: '🌀', cat: 'taekwondo', tip: '축발을 돌리고 발등으로',
       t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'sidekick', name: '옆차기', emoji: '↗️', cat: 'taekwondo', tip: '발날로 옆을 차고 중심 유지',
-      t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'backkick', name: '뒤차기', emoji: '↩️', cat: 'taekwondo', tip: '뒤를 확인하고 발뒤꿈치로',
-      t: { b: { n: 8, u: '회' }, i: { n: 12, u: '회' }, a: { n: 16, u: '회' } } },
     { id: 'fastkick', name: '연속 앞차기', emoji: '⚡', cat: 'taekwondo', tip: '빠르게 번갈아, 중심은 낮게',
-      t: { b: { n: 10, u: '초' }, i: { n: 20, u: '초' }, a: { n: 30, u: '초' } } },
-    { id: 'poomsae', name: '품새 스텝', emoji: '🥋', cat: 'taekwondo', tip: '앞서기-뒷굽이 번갈아',
-      t: { b: { n: 10, u: '회' }, i: { n: 15, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'stance', name: '서기 바꾸기', emoji: '🧍', cat: 'taekwondo', tip: '주춤서기에서 앞서기로',
-      t: { b: { n: 15, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
-    { id: 'footstep', name: '발바닥 스텝', emoji: '👣', cat: 'taekwondo', tip: '발바닥으로 빠르게 터치',
-      t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'spin360', name: '360도 점프', emoji: '🤸', cat: 'taekwondo', boss: true, tip: '한 바퀴 돌아 안전하게 착지',
-      t: { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } } }
+      t: { b: { n: 10, u: '초' }, i: { n: 20, u: '초' }, a: { n: 30, u: '초' } } }
   ];
 
   /* =========================================================
@@ -674,6 +660,11 @@
     opts = opts || {};
     var mode = normalizeMode(opts.mode);
     var disabled = (opts.disabled || []).map(String);
+    /* 지운 종목(hidden)도 꺼 둔 종목과 똑같이 덱에서 빠집니다. */
+    (opts.hidden || []).forEach(function (id) {
+      id = String(id);
+      if (disabled.indexOf(id) < 0) disabled.push(id);
+    });
     var custom = opts.custom || [];
     if (mode === 'tabata') return [];
     var base = baseDeck(mode);

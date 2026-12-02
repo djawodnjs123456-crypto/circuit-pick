@@ -29,6 +29,39 @@
     };
   }
 
+  /* ---------------- 제자리 위주 · 직관적 이름 (2026-12-03) ---------------- */
+  var removedIds = ['kneeup', 'shadowrun', 'shuttle', 'wallsit', 'flamingo', 'stairs', 'tigerjump',
+    'wallpush', 'armcircle', 'towelrow', 'sidekick', 'backkick', 'poomsae', 'stance', 'footstep', 'spin360'];
+  eq('지운 16종목은 덱에 없음', C.DECK.filter(function (e) { return removedIds.indexOf(e.id) >= 0; }).map(function (e) { return e.id; }), []);
+
+  var byId = {};
+  C.DECK.forEach(function (e) { byId[e.id] = e; });
+  eq('이름: 점핑잭 → 팔벌려높이뛰기', byId.jumpingjack && byId.jumpingjack.name, '팔벌려높이뛰기');
+  eq('이름: 스텝 터치 → 제자리 스텝 터치', byId.steptouch && byId.steptouch.name, '제자리 스텝 터치');
+  eq('이름: 스쿼트 → 스쿼트 (앉았다 일어나기)', byId.squat && byId.squat.name, '스쿼트 (앉았다 일어나기)');
+  eq('이름: 카프레이즈 → 까치발 들기', byId.calf && byId.calf.name, '까치발 들기');
+  eq('이름: 크런치 → 윗몸 말아올리기', byId.crunch && byId.crunch.name, '윗몸 말아올리기');
+  eq('이름: 브이업 → V자 윗몸 일으키기', byId.vup && byId.vup.name, 'V자 윗몸 일으키기');
+  eq('이름: 플랭크 숄더 탭 → 플랭크 어깨 터치', byId.shouldertap && byId.shouldertap.name, '플랭크 어깨 터치');
+  var latin = C.DECK.filter(function (e) { return /[A-Za-z]/.test(e.name.replace(/V자/, '')); });
+  eq('이름에 영문 운동명 없음', latin.map(function (e) { return e.name; }), []);
+
+  var videoIds = ['jumptwist', 'crossknee', 'squatelbow', 'sprinter', 'inchworm', 'climber', 'reverselunge', 'floorlunge'];
+  eq('영상 동작 8개 추가', videoIds.filter(function (id) { return !byId[id]; }), []);
+  eq('영상 동작: 허리 비틀며 뛰기', byId.jumptwist && byId.jumptwist.name, '허리 비틀며 뛰기');
+  eq('영상 동작: 무릎 팔꿈치 교차', byId.crossknee && byId.crossknee.name, '무릎 팔꿈치 교차');
+  eq('영상 동작: 엎드려 무릎 당기기', byId.climber && byId.climber.name, '엎드려 무릎 당기기');
+  eq('영상 동작: 손 짚고 앞으로 걷기 BOSS', byId.inchworm && byId.inchworm.boss, true);
+  eq('영상 동작 목표 (엎드려 무릎 당기기)', byId.climber && byId.climber.t, { b: { n: 16, u: '회' }, i: { n: 24, u: '회' }, a: { n: 36, u: '회' } });
+  ok('고급 전용 종목은 고급에만', ['vup'].every(function (id) { return !!byId[id].t.a && !byId[id].t.b && !byId[id].t.i; }));
+  ok('영상 동작은 모두 제자리 5분류 안', videoIds.every(function (id) { return C.CATEGORY_IDS.indexOf(byId[id].cat) >= 0; }));
+
+  var hiddenDeck = C.buildDeck({ hidden: ['jog', 'plank'] });
+  eq('지운 종목은 덱에서 빠짐', hiddenDeck.length, C.DECK.length - 2);
+  ok('지운 종목 id 사라짐', !hiddenDeck.some(function (e) { return e.id === 'jog' || e.id === 'plank'; }));
+  var hiddenDraw = C.draw({ count: 6, difficulty: 'advanced', deck: hiddenDeck, rng: seeded(3) });
+  ok('지운 종목은 뽑히지 않음', hiddenDraw.every(function (c) { return c.id !== 'jog' && c.id !== 'plank'; }));
+
   /* ---------------- 카드 수 ---------------- */
   eq('카드 수: 기본값 4', C.clampCount(undefined), 4);
   eq('카드 수: 최소 2', C.clampCount(1), 2);
@@ -51,7 +84,7 @@
   var dupId = null;
   C.DECK.forEach(function (e) { if (ids[e.id]) dupId = e.id; ids[e.id] = 1; });
   ok('기본 종목 id 중복 없음', dupId === null, '중복: ' + dupId);
-  ok('기본 종목 40개 이상', C.DECK.length >= 40, '실제 ' + C.DECK.length);
+  ok('기본 종목 30개 이상', C.DECK.length >= 30, '실제 ' + C.DECK.length);
 
   var badEntry = C.DECK.filter(function (e) {
     return !e.id || !e.name || !e.emoji || C.CATEGORY_IDS.indexOf(e.cat) < 0 || !e.tip ||
@@ -81,10 +114,10 @@
   ok('초급에도 버피 포함(승인 반영)', bIds.indexOf('burpee') >= 0);
   ok('초급에도 점프 스쿼트 포함', bIds.indexOf('jumpsquat') >= 0);
   ok('고급에는 버피 있음', aIds.indexOf('burpee') >= 0);
-  ok('고급 덱이 초급보다 큼', aIds.length > bIds.length);
-  eq('초급 종목 39개', bIds.length, 39);
-  eq('중급 종목 42개', C.deckFor('intermediate').length, 42);
-  eq('고급 종목 43개', aIds.length, 43);
+  ok('초급 덱이 초급보다 큼', aIds.length > bIds.length);
+  eq('초급 종목 28개', bIds.length, 28);
+  eq('중급 종목 34개', C.deckFor('intermediate').length, 34);
+  eq('고급 종목 35개', aIds.length, 35);
   var bBurpee = C.deckFor('beginner').filter(function (e) { return e.id === 'burpee'; })[0];
   eq('초급 버피 목표 5회', bBurpee && bBurpee.t.b, { n: 5, u: '회' });
 
@@ -199,7 +232,7 @@
     { id: 'c_b', name: '셔틀런', emoji: '🏃', cat: 'cardio', target: '10회', tiers: ['advanced'], boss: true }
   ];
   var merged = C.buildDeck({ custom: custom, disabled: ['jog', 'squat'] });
-  eq('합친 덱: 기본 43 - 2 + 2', merged.length, C.DECK.length - 2 + 2);
+  eq('합친 덱: 기본 35 - 2 + 2', merged.length, C.DECK.length - 2 + 2);
   ok('합친 덱: 끈 종목 빠짐', !merged.some(function (e) { return e.id === 'jog' || e.id === 'squat'; }));
   ok('합친 덱: 내 종목 포함', merged.some(function (e) { return e.id === 'c_a'; }));
 
@@ -258,7 +291,7 @@
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
   /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
-  ok('서킷 종목 43개', C.DECK.length === 43, String(C.DECK.length));
+  ok('서킷 종목 35개', C.DECK.length === 35, String(C.DECK.length));
   var badArtId = C.DECK.filter(function (e) { return !/^[a-z0-9_]+$/.test(String(e.id)); });
   eq('일러스트 파일 이름 규칙(영문 id)', badArtId.map(function (e) { return e.id; }), []);
   var dupDeckId = {};
@@ -270,7 +303,7 @@
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
     var missingArt = C.DECK.filter(function (e) { return !fs.existsSync(pathMod.join(exDir, e.id + '.webp')); });
-    eq('일러스트 파일 43장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
+    eq('일러스트 파일 35장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

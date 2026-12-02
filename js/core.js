@@ -18,7 +18,7 @@
   var DEFAULT_DIFFICULTY = 'intermediate';
 
   var CATEGORY_IDS = ['cardio', 'lower', 'upper', 'core', 'taekwondo'];
-  var ROPE_CATEGORY_IDS = ['rope_basic', 'rope_step', 'rope_swing', 'rope_cross', 'rope_double'];
+  var ROPE_CATEGORY_IDS = ['rope'];
   var CATEGORY_IDS_BY_MODE = { circuit: CATEGORY_IDS, rope: ROPE_CATEGORY_IDS };
   var CATEGORY_ORDER = CATEGORY_IDS.concat(ROPE_CATEGORY_IDS);
   var CATEGORIES = {
@@ -28,11 +28,7 @@
     core: { id: 'core', label: '코어', icon: '🧘', color: '#b58cff' },
     taekwondo: { id: 'taekwondo', label: '태권도', icon: '🥋', color: '#ffd83d' },
     /* 줄넘기 모드 */
-    rope_basic: { id: 'rope_basic', label: '기본', icon: '🪢', color: '#35e08a' },
-    rope_step: { id: 'rope_step', label: '스텝', icon: '👟', color: '#69b4ff' },
-    rope_swing: { id: 'rope_swing', label: '스윙', icon: '🌀', color: '#ff8fb1' },
-    rope_cross: { id: 'rope_cross', label: '엇갈이', icon: '✖️', color: '#b58cff' },
-    rope_double: { id: 'rope_double', label: '2단', icon: '⚡', color: '#ffd83d' }
+    rope: { id: 'rope', label: '줄넘기', icon: '🪢', color: '#ffd83d' }
   };
 
   var MODES = [
@@ -45,7 +41,7 @@
   var DIFFICULTIES = [
     { id: 'beginner', key: 'b', label: '초급', emoji: '🐣', sub: '유치·저학년' },
     { id: 'intermediate', key: 'i', label: '중급', emoji: '⚡', sub: '초등·고학년' },
-    { id: 'advanced', key: 'a', label: '고급', emoji: '🔥', sub: '시범단·중고등' }
+    { id: 'advanced', key: 'a', label: '고급', ropeLabel: '상급', emoji: '🔥', sub: '시범단·중고등' }
   ];
 
   var DEFAULT_TIPS = {
@@ -54,11 +50,7 @@
     upper: '어깨 힘 빼고, 몸통은 일직선으로',
     core: '허리가 꺾이지 않게, 배에 힘을 주세요',
     taekwondo: '차고 나서 제자리로, 중심을 잃지 않게',
-    rope_basic: '발목 힘으로 가볍게, 무릎은 살짝 굽혀요',
-    rope_step: '리듬을 유지하고, 발은 가볍게',
-    rope_swing: '손목은 작게, 팔은 몸 가까이',
-    rope_cross: '팔을 몸 앞에서 교차하고 한 번 뜨기',
-    rope_double: '높이 뜨고 손목만 빠르게 돌리기'
+    rope: '자세 유지, 리듬에 맞춰 가볍게'
   };
 
   var PRESET_EMOJI = ['🥋', '🦵', '🔥', '⚡', '🏃', '💪', '🤸', '🥊'];
@@ -173,73 +165,97 @@
    * 2-2. 줄넘기 스킬 덱 (초급 · 중급 · 고급)
    * ======================================================= */
   var ROPE_DECK = [
-    /* ---------- 초급 · 기본 ---------- */
-    { id: 'rope_two_foot', name: '양발 모아뛰기', emoji: '🪢', cat: 'rope_basic', tip: '발목 힘으로 가볍게, 무릎은 살짝 굽혀요',
-      t: { b: { n: 30, u: '회' }, i: { n: 60, u: '회' }, a: { n: 100, u: '회' } } },
-    { id: 'rope_back_basic', name: '뒤로 모아뛰기', emoji: '🔄', cat: 'rope_basic', tip: '뒤로 돌릴 때 손목은 작게',
-      t: { b: { n: 15, u: '회' }, i: { n: 30, u: '회' }, a: { n: 50, u: '회' } } },
-    { id: 'rope_two_beat', name: '두 박자 뛰기', emoji: '🎵', cat: 'rope_basic', tip: '한 번 뜨고 두 번 넘기기, 리듬 유지',
-      t: { b: { n: 20, u: '회' }, i: { n: 35, u: '회' }, a: { n: 50, u: '회' } } },
-    { id: 'rope_rhythm8', name: '리듬 8박자 뛰기', emoji: '🥁', cat: 'rope_basic', tip: '8박자를 세며 박자에 맞춰',
-      t: { b: { n: 20, u: '회' }, i: { n: 30, u: '회' }, a: { n: 45, u: '회' } } },
-    { id: 'rope_high_knee', name: '무릎 높이 뛰기', emoji: '🦵', cat: 'rope_basic', tip: '무릎을 허리 높이까지, 착지는 가볍게',
-      t: { b: { n: 15, u: '회' }, i: { n: 25, u: '회' }, a: { n: 35, u: '회' } } },
+    /* ---------- 초급 ---------- */
+    { id: 'rope_moa', name: '모아뛰기', emoji: '🪢', cat: 'rope', tip: '발을 모아 가볍게, 발목 힘으로',
+      t: { b: { n: 30, u: '회' } } },
+    { id: 'rope_fbmove', name: '앞뒤이동뛰기', emoji: '↕️', cat: 'rope', tip: '앞뒤로 작게 이동, 중심 유지',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_lrmove', name: '좌우이동뛰기', emoji: '↔️', cat: 'rope', tip: '좌우로 살짝, 상체는 세우기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_twist', name: '트위스트뛰기', emoji: '🌀', cat: 'rope', tip: '허리를 좌우로, 발은 가볍게',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_fbspread', name: '앞뒤벌려모아뛰기', emoji: '👟', cat: 'rope', tip: '앞뒤로 벌렸다 모아 뛰기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_lrspread', name: '좌우벌려모아뛰기', emoji: '🦵', cat: 'rope', tip: '좌우로 벌렸다 모아 뛰기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_lrcross', name: '좌우벌려교차뛰기', emoji: '✖️', cat: 'rope', tip: '벌린 발을 교차로 바꾸기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_alt', name: '번갈아뛰기', emoji: '🏃', cat: 'rope', tip: '제자리 구보처럼 발을 번갈아',
+      t: { b: { n: 30, u: '회' } } },
+    { id: 'rope_untie', name: '엇걸어풀어뛰기', emoji: '➰', cat: 'rope', tip: '팔을 교차했다가 바로 풀기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_alttwo', name: '번갈아두박자뛰기', emoji: '🎵', cat: 'rope', tip: '번갈아 뛰며 두 박자 리듬',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_fswing', name: '앞흔들어뛰기', emoji: '↕️', cat: 'rope', tip: '앞으로 크게 흔들며 뛰기',
+      t: { b: { n: 30, u: '초' } } },
+    { id: 'rope_backmoa', name: '뒤들어모아뛰기', emoji: '🔄', cat: 'rope', tip: '뒤로 돌려 모아 뛰기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_sswing', name: '옆흔들어뛰기', emoji: '↔️', cat: 'rope', tip: '옆으로 흔들어 리듬 만들기',
+      t: { b: { n: 30, u: '초' } } },
+    { id: 'rope_rps', name: '가위바위보뛰기', emoji: '✊', cat: 'rope', tip: '가위·바위·보를 크게',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_slow', name: '느린스윙', emoji: '🐢', cat: 'rope', tip: '천천히 크게, 손목은 편하게',
+      t: { b: { n: 30, u: '초' } } },
+    { id: 'rope_fast', name: '빠른스윙', emoji: '⚡', cat: 'rope', tip: '작고 빠르게, 리듬 유지',
+      t: { b: { n: 20, u: '초' } } },
+    { id: 'rope_reverse', name: '되돌리기', emoji: '↩️', cat: 'rope', tip: '돌린 방향을 정확히 되돌리기',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_reversejump', name: '되돌려뛰기', emoji: '🔁', cat: 'rope', tip: '되돌리며 그대로 뛰기',
+      t: { b: { n: 20, u: '회' } } },
 
-    /* ---------- 초급 · 스텝 ---------- */
-    { id: 'rope_jog', name: '번갈아 뛰기(구보)', emoji: '🏃', cat: 'rope_step', tip: '제자리 달리듯 발을 번갈아',
-      t: { b: { n: 30, u: '회' }, i: { n: 50, u: '회' }, a: { n: 80, u: '회' } } },
-    { id: 'rope_one_foot', name: '한 발 뛰기', emoji: '🦩', cat: 'rope_step', tip: '한 발로 중심 잡고, 발바닥으로 가볍게',
-      t: { b: { n: 15, u: '회' }, i: { n: 30, u: '회' }, a: { n: 45, u: '회' } } },
-    { id: 'rope_v_step', name: 'V스텝 뛰기', emoji: '✅', cat: 'rope_step', tip: '앞으로 V자로 벌렸다 모으기',
-      t: { b: { n: 10, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
-    { id: 'rope_rps', name: '가위바위보 뛰기', emoji: '✊', cat: 'rope_step', tip: '가위·바위·보를 크게, 리듬은 그대로',
-      t: { b: { n: 15, u: '회' }, i: { n: 25, u: '회' }, a: { n: 35, u: '회' } } },
-    { id: 'rope_back_jog', name: '제자리 뒤로 구보', emoji: '↩️', cat: 'rope_step', tip: '뒤로 뛰어도 발끝은 가볍게',
-      t: { b: { n: 15, u: '회' }, i: { n: 30, u: '회' }, a: { n: 45, u: '회' } } },
-    { id: 'rope_toe_touch', name: '토우 터치 뛰기', emoji: '👟', cat: 'rope_step', tip: '발끝을 앞으로 톡톡, 상체는 세우기',
-      t: { b: { n: 8, u: '회' }, i: { n: 16, u: '회' }, a: { n: 24, u: '회' } } },
-    { id: 'rope_ski', name: '스키(좌우) 뛰기', emoji: '⛷️', cat: 'rope_step', tip: '좌우로 살짝 점프, 무릎은 붙여서',
-      t: { b: { n: 12, u: '회' }, i: { n: 25, u: '회' }, a: { n: 40, u: '회' } } },
-    { id: 'rope_twist', name: '트위스트 뛰기', emoji: '🌀', cat: 'rope_step', tip: '허리를 좌우로, 발은 제자리',
-      t: { b: { n: 10, u: '회' }, i: { n: 20, u: '회' }, a: { n: 30, u: '회' } } },
+    /* ---------- 중급 ---------- */
+    { id: 'rope_2jung', name: '2중뛰기', emoji: '⚡', cat: 'rope', boss: true, tip: '높이 뜨고 두 번 넘기기',
+      t: { i: { n: 10, u: '회' } } },
+    { id: 'rope_dswing', name: '더블스윙', emoji: '🌀', cat: 'rope', tip: '스윙을 두 번, 손목으로',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_co', name: 'CO', emoji: '⭕', cat: 'rope', tip: '팔 교차 정확히, 리듬 유지',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_cc', name: 'CC', emoji: '✖️', cat: 'rope', tip: '교차 자세 유지, 발은 가볍게',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_so', name: 'SO', emoji: '↔️', cat: 'rope', tip: '옆 교차 타이밍에 집중',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_sc', name: 'SC', emoji: '🔀', cat: 'rope', tip: '교차와 스텝을 자연스럽게',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_dc', name: 'DC', emoji: '💥', cat: 'rope', boss: true, tip: '더블 교차, 손목 빠르게',
+      t: { i: { n: 10, u: '회' } } },
+    { id: 'rope_15so', name: '1.5중 SO', emoji: '↔️', cat: 'rope', tip: '1.5박 리듬으로 옆 교차',
+      t: { i: { n: 10, u: '회' } } },
+    { id: 'rope_15sc', name: '1.5중 SC', emoji: '🔀', cat: 'rope', tip: '1.5박 리듬으로 교차 스텝',
+      t: { i: { n: 10, u: '회' } } },
 
-    /* ---------- 스윙 ---------- */
-    { id: 'rope_side_swing', name: '옆흔들어뛰기', emoji: '↔️', cat: 'rope_swing', tip: '옆으로 크게 흔들고 발은 제자리',
-      t: { b: { n: 15, u: '회' }, i: { n: 30, u: '회' }, a: { n: 45, u: '회' } } },
-    { id: 'rope_front_swing', name: '앞흔들어뛰기', emoji: '↕️', cat: 'rope_swing', tip: '앞뒤로 흔들어 리듬 만들기',
-      t: { b: { n: 15, u: '회' }, i: { n: 30, u: '회' }, a: { n: 45, u: '회' } } },
-    { id: 'rope_side_cross', name: '사이드 스윙 크로스', emoji: '✖️', cat: 'rope_swing', tip: '옆 스윙 후 몸 앞에서 교차',
-      t: { i: { n: 10, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'rope_figure8', name: '8자 스윙', emoji: '♾️', cat: 'rope_swing', tip: '8자를 그리며 손목으로 돌리기',
-      t: { i: { n: 15, u: '회' }, a: { n: 30, u: '회' } } },
-
-    /* ---------- 중급 · 엇갈이 ---------- */
-    { id: 'rope_cross_x', name: '엇걸었다 풀어뛰기(X자)', emoji: '❌', cat: 'rope_cross', tip: '팔을 몸 앞에서 교차하고 한 번 뜨기',
-      t: { i: { n: 10, u: '회' }, a: { n: 25, u: '회' } } },
-    { id: 'rope_back_cross', name: '뒤로 엇걸어 뛰기', emoji: '🔙', cat: 'rope_cross', tip: '뒤로 돌리며 팔을 교차',
-      t: { i: { n: 8, u: '회' }, a: { n: 18, u: '회' } } },
-    { id: 'rope_alt_x', name: '한 발 번갈아 X자', emoji: '🦵', cat: 'rope_cross', tip: '한 발씩 번갈아 X자로',
-      t: { i: { n: 8, u: '회' }, a: { n: 16, u: '회' } } },
-    { id: 'rope_continuous_cross', name: '연속 엇걸어 뛰기', emoji: '➰', cat: 'rope_cross', tip: '풀지 않고 계속 교차, 리듬 유지',
-      t: { a: { n: 30, u: '회' } } },
-    { id: 'rope_front_back_cross', name: '앞뒤 크로스 콤보', emoji: '🔀', cat: 'rope_cross', tip: '앞 크로스-뒤 크로스 번갈아',
-      t: { a: { n: 20, u: '회' } } },
-
-    /* ---------- 2단 뛰기 ---------- */
-    { id: 'rope_double_challenge', name: '2단 뛰기(쌩쌩이) 도전', emoji: '⚡', cat: 'rope_double', tip: '한 번 뜨고 두 번 넘기기, 손목 빠르게',
-      t: { i: { n: 5, u: '회' }, a: { n: 10, u: '회' } } },
-    { id: 'rope_double_continuous', name: '연속 2단 뛰기(쌩쌩이)', emoji: '🔥', cat: 'rope_double', boss: true, tip: '높이 뜨고 손목만 빠르게',
-      t: { a: { n: 25, u: '회' } } },
-    { id: 'rope_triple', name: '3단 뛰기 도전', emoji: '💥', cat: 'rope_double', boss: true, tip: '아주 높이 뜨고 세 번, 도전!',
+    /* ---------- 상급 ---------- */
+    { id: 'rope_toad', name: '토드', emoji: '🐸', cat: 'rope', tip: '토드 자세로 정확히, 착지 가볍게',
       t: { a: { n: 5, u: '회' } } },
-    { id: 'rope_cross_double', name: 'X자 2단 뛰기(크로스 더블)', emoji: '✖️', cat: 'rope_double', boss: true, tip: '교차한 채로 두 번 넘기기',
-      t: { a: { n: 8, u: '회' } } },
-    { id: 'rope_back_double', name: '뒤로 2단 뛰기', emoji: '🔄', cat: 'rope_double', boss: true, tip: '뒤로 두 번, 착지 충격 흡수',
-      t: { a: { n: 8, u: '회' } } },
-    { id: 'rope_double_alt', name: '고속 2단 번갈아', emoji: '🌪️', cat: 'rope_double', tip: '2단과 기본을 번갈아, 속도 조절',
-      t: { i: { n: 10, u: '회' }, a: { n: 20, u: '회' } } },
-    { id: 'rope_one_foot_double', name: '한발 2단 뛰기', emoji: '🦩', cat: 'rope_double', tip: '한 발로 두 번, 중심 유지',
-      t: { a: { n: 6, u: '회' } } }
+    { id: 'rope_3jung', name: '3중뛰기', emoji: '💥', cat: 'rope', boss: true, tip: '아주 높이 뜨고 세 번, 도전!',
+      t: { a: { n: 3, u: '회' } } },
+    { id: 'rope_toadswing', name: '토드스윙', emoji: '🐸', cat: 'rope', tip: '토드 자세에서 스윙까지',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_eb', name: 'EB', emoji: '✖️', cat: 'rope', tip: '자세 정확히, 리듬 놓치지 않기',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_as', name: 'AS', emoji: '↔️', cat: 'rope', tip: '발 동작 정확히, 중심 유지',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_cl', name: 'CL', emoji: '➰', cat: 'rope', tip: '교차 타이밍에 집중',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_toaddouble', name: '토드2중뛰기', emoji: '🐸', cat: 'rope', boss: true, tip: '토드로 두 번, 손목 빠르게',
+      t: { a: { n: 3, u: '회' } } },
+    { id: 'rope_megan', name: '메간', emoji: '🔥', cat: 'rope', boss: true, tip: '메간 자세, 높이와 리듬 함께',
+      t: { a: { n: 3, u: '회' } } },
+    { id: 'rope_ooc', name: 'OOC', emoji: '🔁', cat: 'rope', tip: '연속 교차, 손목은 작게',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_oco', name: 'OCO', emoji: '🔀', cat: 'rope', tip: '교차 순서 정확히',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_cco', name: 'CCO', emoji: '✖️', cat: 'rope', tip: '두 번 교차 후 풀기',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_coc', name: 'COC', emoji: '➰', cat: 'rope', tip: '교차-풀기-교차 리듬',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_scc', name: 'SCC', emoji: '↔️', cat: 'rope', tip: '옆 교차 두 번, 리듬 유지',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_sco', name: 'SCO', emoji: '🔀', cat: 'rope', tip: '옆 교차 후 풀기까지',
+      t: { a: { n: 5, u: '회' } } },
+    { id: 'rope_inverse', name: '인벌스토드', emoji: '🐸', cat: 'rope', boss: true, tip: '인벌스 토드, 자세 흔들리지 않게',
+      t: { a: { n: 3, u: '회' } } },
+    { id: 'rope_elephant', name: '엘리펀트토드', emoji: '🐘', cat: 'rope', boss: true, tip: '엘리펀트 토드, 크게 벌려 정확히',
+      t: { a: { n: 3, u: '회' } } }
   ];
 
   /* =========================================================
@@ -279,6 +295,8 @@
   }
 
   function normalizeDifficulty(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, '');
+    if (s === 'all' || s === 'random' || s === '랜덤' || s === '랜덤(all)' || s === '🎲') return 'all';
     var d = difficultyById(v);
     return d ? d.id : DEFAULT_DIFFICULTY;
   }
@@ -323,9 +341,16 @@
   /* =========================================================
    * 4. 덱 · 카드
    * ======================================================= */
+  function hasAnyTier(e) {
+    return !!(e && e.t && (e.t.b || e.t.i || e.t.a));
+  }
+
+  /* 난이도별 덱. 'all'은 모든 난이도를 합칩니다. */
   function deckFor(difficulty, deck) {
-    var d = difficultyById(difficulty) || difficultyById(DEFAULT_DIFFICULTY);
     var src = deck || DECK;
+    var id = normalizeDifficulty(difficulty);
+    if (id === 'all') return src.filter(hasAnyTier);
+    var d = difficultyById(id) || difficultyById(DEFAULT_DIFFICULTY);
     return src.filter(function (e) {
       return e && e.t && e.t[d.key] && e.t[d.key].n > 0;
     });
@@ -358,7 +383,7 @@
     var diff = normalizeDifficulty(difficulty);
     if (n < 3) return 0;
     if (diff === 'beginner') return n >= 5 ? 1 : 0;
-    if (diff === 'advanced') return n >= 6 ? 2 : 1;
+    if (diff === 'advanced' || diff === 'all') return n >= 6 ? 2 : 1;
     return 1;
   }
 
@@ -370,16 +395,20 @@
     return avail[i];
   }
 
+  var TIER_KEY_TO_ID = { b: 'beginner', i: 'intermediate', a: 'advanced' };
+
+  function randomTierOf(ex, rng) {
+    var keys = ['b', 'i', 'a'].filter(function (k) { return ex.t && ex.t[k]; });
+    if (!keys.length) return DEFAULT_DIFFICULTY;
+    var k = keys[Math.min(keys.length - 1, Math.floor(rng() * keys.length))];
+    return TIER_KEY_TO_ID[k] || DEFAULT_DIFFICULTY;
+  }
+
   /* 카드 뽑기: 분류를 고르게 섞고, 같은 종목은 한 번만, BOSS는 정해진 장수만큼. */
-  function draw(opts) {
-    opts = opts || {};
-    var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-    var count = clampCount(opts.count);
-    var diff = normalizeDifficulty(opts.difficulty);
-    var pool = deckFor(diff, opts.deck || DECK);
-    if (!pool.length) return [];
+  function pickExercises(pool, count, rng, bossCount, allowBossInFill) {
     var used = {};
     var picked = [];
+    if (!pool.length || count <= 0) return picked;
 
     /* 분류별 목표 장수 (고르게 나눠 담기) */
     var poolCats = poolCategories(pool);
@@ -389,9 +418,8 @@
     for (var i = 0; i < count; i++) q[order[i % order.length]] += 1;
 
     /* 1) BOSS 카드 먼저 (서로 다른 분류로) */
-    var quota = opts.boss === false ? 0 : bossQuota(count, diff);
     var bossCats = [];
-    for (var b = 0; b < quota; b++) {
+    for (var b = 0; b < bossCount; b++) {
       var bossPool = pool.filter(function (e) {
         return e.boss && !used[e.id] && bossCats.indexOf(e.cat) < 0;
       });
@@ -405,7 +433,7 @@
       used[bossEx.id] = 1;
       bossCats.push(bossEx.cat);
       if (q[bossEx.cat] > 0) q[bossEx.cat] -= 1;
-      picked.push(resolveCard(bossEx, diff));
+      picked.push(bossEx);
     }
 
     /* 2) 남은 자리는 목표 장수가 많은 분류부터 */
@@ -417,18 +445,92 @@
         var tops = cats.filter(function (c) { return q[c] === maxq; });
         cat = tops[Math.min(tops.length - 1, Math.floor(rng() * tops.length))];
       }
-      var cands = cat ? pool.filter(function (e) { return e.cat === cat && !e.boss && !used[e.id]; }) : [];
+      var cands = cat ? pool.filter(function (e) {
+        return e.cat === cat && (!e.boss || allowBossInFill) && !used[e.id];
+      }) : [];
       var ex = takeFrom(cands, used, rng);
       if (!ex && cat) ex = takeFrom(pool.filter(function (e) { return e.cat === cat && !used[e.id]; }), used, rng);
-      if (!ex) ex = takeFrom(pool.filter(function (e) { return !e.boss; }), used, rng);
+      if (!ex) ex = takeFrom(pool.filter(function (e) { return !e.boss || allowBossInFill; }), used, rng);
       if (!ex) ex = takeFrom(pool, used, rng);
       if (!ex) break;
       used[ex.id] = 1;
       if (q[ex.cat] > 0) q[ex.cat] -= 1;
-      picked.push(resolveCard(ex, diff));
+      picked.push(ex);
     }
+    return picked;
+  }
 
-    return shuffle(picked, rng);
+  /* 난이도 섞기 설정 (0~8). 합계가 8장을 넘지 않게 정리합니다. */
+  function normalizeMix(mix) {
+    mix = mix || {};
+    function c(v) {
+      var n = parseInt(v, 10);
+      if (!isFinite(n) || n < 0) return 0;
+      return Math.min(CARD_MAX, n);
+    }
+    var out = { b: c(mix.b), i: c(mix.i), a: c(mix.a) };
+    out.b = Math.min(out.b, CARD_MAX);
+    out.i = Math.min(out.i, CARD_MAX - out.b);
+    out.a = Math.min(out.a, CARD_MAX - out.b - out.i);
+    return out;
+  }
+
+  function mixSum(mix) {
+    var m = normalizeMix(mix);
+    return m.b + m.i + m.a;
+  }
+
+  /* 난이도 랜덤(ALL): 전체에서 뽑거나, 초급·중급·상급 장수를 지정해 뽑기 */
+  function drawAll(opts, rng, count, deck) {
+    var pool = deckFor('all', deck);
+    if (!pool.length) return [];
+    var mix = normalizeMix(opts.mix);
+    var sum = mix.b + mix.i + mix.a;
+    var total = sum > 0 ? Math.min(CARD_MAX, Math.max(count, sum)) : count;
+    var used = {};
+    var out = [];
+
+    if (sum > 0) {
+      ['b', 'i', 'a'].forEach(function (k) {
+        var want = mix[k];
+        if (!want) return;
+        var tierPool = pool.filter(function (e) { return e.t && e.t[k] && !used[e.id]; });
+        var picks = pickExercises(tierPool, Math.min(want, tierPool.length), rng, 0, true);
+        picks.forEach(function (ex) {
+          used[ex.id] = 1;
+          out.push(resolveCard(ex, TIER_KEY_TO_ID[k]));
+        });
+      });
+      if (out.length < total) {
+        var restPool = pool.filter(function (e) { return !used[e.id]; });
+        var rest = pickExercises(restPool, total - out.length, rng, 0, true);
+        rest.forEach(function (ex) {
+          used[ex.id] = 1;
+          out.push(resolveCard(ex, randomTierOf(ex, rng)));
+        });
+      }
+    } else {
+      var picks = pickExercises(pool, total, rng, opts.boss === false ? 0 : bossQuota(total, 'all'), false);
+      picks.forEach(function (ex) {
+        out.push(resolveCard(ex, randomTierOf(ex, rng)));
+      });
+    }
+    return shuffle(out, rng);
+  }
+
+  function draw(opts) {
+    opts = opts || {};
+    var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    var count = clampCount(opts.count);
+    var diff = normalizeDifficulty(opts.difficulty);
+    var deck = opts.deck || DECK;
+    if (diff === 'all') return drawAll(opts, rng, count, deck);
+
+    var pool = deckFor(diff, deck);
+    if (!pool.length) return [];
+    var quota = opts.boss === false ? 0 : bossQuota(count, diff);
+    var picks = pickExercises(pool, count, rng, quota, false);
+    return shuffle(picks.map(function (ex) { return resolveCard(ex, diff); }), rng);
   }
 
   /* 카드 한 장만 다시 뽑기: 화면의 다른 카드와 겹치지 않는 종목으로 */
@@ -448,7 +550,8 @@
     /* 같은 분류를 먼저 (화면의 부위 균형 유지), 없으면 아무거나 */
     var sameCat = opts.cat ? avail.filter(function (e) { return e.cat === opts.cat; }) : [];
     var pick = takeFrom(sameCat.length ? sameCat : avail, {}, rng);
-    return pick ? resolveCard(pick, diff) : null;
+    if (!pick) return null;
+    return resolveCard(pick, diff === 'all' ? randomTierOf(pick, rng) : diff);
   }
 
   /* =========================================================
@@ -507,7 +610,10 @@
     else if (name.length > 16) errors.push('이름은 16자까지 쓸 수 있어요');
 
     var cat = catIds.indexOf(input.cat) >= 0 ? input.cat : null;
-    if (!cat) errors.push('분류를 골라 주세요');
+    if (!cat) {
+      if (mode === 'rope') cat = 'rope';
+      else errors.push('분류를 골라 주세요');
+    }
 
     var parsed = parseTarget(input.target);
     if (!parsed) errors.push('목표는 "20회"·"30초"처럼 숫자+단위로 넣어 주세요');
@@ -649,6 +755,8 @@
     clampCount: clampCount,
     difficultyById: difficultyById,
     normalizeDifficulty: normalizeDifficulty,
+    normalizeMix: normalizeMix,
+    mixSum: mixSum,
     categoryById: categoryById,
     modeById: modeById,
     normalizeMode: normalizeMode,

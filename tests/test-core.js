@@ -289,73 +289,142 @@
   eq('모드: 줄넘기', C.normalizeMode('줄넘기'), 'rope');
   eq('모드: 2가지', C.MODE_IDS.length, 2);
   eq('서킷 분류 5개', C.categoryIds('circuit'), C.CATEGORY_IDS);
-  eq('줄넘기 분류 5개', C.categoryIds('rope'), C.ROPE_CATEGORY_IDS);
+  eq('줄넘기 분류 1개', C.categoryIds('rope'), ['rope']);
   eq('모드별 기본 덱', C.baseDeck('rope'), C.ROPE_DECK);
 
-  ok('줄넘기 덱 25개 이상', C.ROPE_DECK.length >= 25, String(C.ROPE_DECK.length));
+  eq('줄넘기 덱 43개', C.ROPE_DECK.length, 43);
   var ropeIds = {};
   var dupRope = null;
   C.ROPE_DECK.forEach(function (e) { if (ropeIds[e.id]) dupRope = e.id; ropeIds[e.id] = 1; });
   ok('줄넘기 id 중복 없음', dupRope === null, '중복: ' + dupRope);
   var badRope = C.ROPE_DECK.filter(function (e) {
-    if (!e.id || !e.name || !e.emoji || C.ROPE_CATEGORY_IDS.indexOf(e.cat) < 0 || !e.tip || !e.t) return true;
+    if (!e.id || !e.name || !e.tip || e.cat !== 'rope' || !e.t) return true;
     var keys = Object.keys(e.t);
-    if (!keys.length) return true;
-    return keys.some(function (k) {
-      return ['b', 'i', 'a'].indexOf(k) < 0 || !(e.t[k].n > 0) || ['회', '초'].indexOf(e.t[k].u) < 0;
-    });
+    if (keys.length !== 1 || ['b', 'i', 'a'].indexOf(keys[0]) < 0) return true;
+    return !(e.t[keys[0]].n > 0) || ['회', '초'].indexOf(e.t[keys[0]].u) < 0;
   });
   eq('줄넘기 덱 필수값', badRope.map(function (e) { return e.id; }), []);
 
-  ['beginner', 'intermediate', 'advanced'].forEach(function (d) {
-    var pool = C.deckFor(d, C.ROPE_DECK);
-    ok('줄넘기 ' + d + ' 10개 이상', pool.length >= 10, '실제 ' + pool.length);
-    var cats = {};
-    pool.forEach(function (e) { cats[e.cat] = 1; });
-    ok('줄넘기 ' + d + ' 3분류 이상', Object.keys(cats).length >= 3, Object.keys(cats).join(','));
-  });
-  var ropeB = C.deckFor('beginner', C.ROPE_DECK).map(function (e) { return e.id; });
-  var ropeI = C.deckFor('intermediate', C.ROPE_DECK).map(function (e) { return e.id; });
-  var ropeA = C.deckFor('advanced', C.ROPE_DECK).map(function (e) { return e.id; });
-  ok('줄넘기 초급엔 2단 없음', !ropeB.some(function (id) { return id.indexOf('double') >= 0 || id === 'rope_triple'; }));
-  ok('줄넘기 고급에 2단 보스', ropeA.indexOf('rope_double_continuous') >= 0 && ropeA.indexOf('rope_triple') >= 0 && ropeA.indexOf('rope_cross_double') >= 0);
-  eq('줄넘기 초급 종목 15개', ropeB.length, 15);
-  eq('줄넘기 중급 종목 22개', ropeI.length, 22);
-  eq('줄넘기 고급 종목 29개', ropeA.length, 29);
+  var ropeB = C.deckFor('beginner', C.ROPE_DECK);
+  var ropeI = C.deckFor('intermediate', C.ROPE_DECK);
+  var ropeA = C.deckFor('advanced', C.ROPE_DECK);
+  eq('줄넘기 초급 18개', ropeB.length, 18);
+  eq('줄넘기 중급 9개', ropeI.length, 9);
+  eq('줄넘기 상급 16개', ropeA.length, 16);
+  eq('줄넘기 18+9+16=43', ropeB.length + ropeI.length + ropeA.length, C.ROPE_DECK.length);
 
-  var ropeDraw = C.draw({ count: 5, difficulty: 'advanced', deck: C.ROPE_DECK, rng: seeded(31) });
-  eq('줄넘기 뽑기: 5장', ropeDraw.length, 5);
-  ok('줄넘기 뽑기: 모두 줄넘기 종목', ropeDraw.every(function (c) { return C.ROPE_CATEGORY_IDS.indexOf(c.cat) >= 0; }));
-  eq('줄넘기 뽑기: 중복 없음', new Set(ropeDraw.map(function (c) { return c.id; })).size, 5);
-  eq('줄넘기 뽑기: 고급 BOSS 1장', ropeDraw.filter(function (c) { return c.boss; }).length, 1);
-  eq('줄넘기 뽑기: 5분류 골고루', new Set(ropeDraw.map(function (c) { return c.cat; })).size, 5);
+  var multiTier = C.ROPE_DECK.filter(function (e) { return Object.keys(e.t).length !== 1; });
+  eq('줄넘기 종목은 한 난이도에만', multiTier.map(function (e) { return e.id; }), []);
+
+  var bNames = ropeB.map(function (e) { return e.name; });
+  var iNames = ropeI.map(function (e) { return e.name; });
+  var aNames = ropeA.map(function (e) { return e.name; });
+  ok('초급 기술 이름', ['모아뛰기', '앞뒤이동뛰기', '좌우이동뛰기', '트위스트뛰기', '앞뒤벌려모아뛰기',
+    '좌우벌려모아뛰기', '좌우벌려교차뛰기', '번갈아뛰기', '엇걸어풀어뛰기', '번갈아두박자뛰기',
+    '앞흔들어뛰기', '뒤들어모아뛰기', '옆흔들어뛰기', '가위바위보뛰기', '느린스윙', '빠른스윙',
+    '되돌리기', '되돌려뛰기'].every(function (n) { return bNames.indexOf(n) >= 0; }), bNames.join(','));
+  eq('중급 기술 9개', iNames, ['2중뛰기', '더블스윙', 'CO', 'CC', 'SO', 'SC', 'DC', '1.5중 SO', '1.5중 SC']);
+  ok('상급 기술 이름', ['토드', '3중뛰기', '토드스윙', 'EB', 'AS', 'CL', '토드2중뛰기', '메간',
+    'OOC', 'OCO', 'CCO', 'COC', 'SCC', 'SCO', '인벌스토드', '엘리펀트토드'].every(function (n) { return aNames.indexOf(n) >= 0; }), aNames.join(','));
+
+  ok('초급엔 중급 기술 없음', bNames.indexOf('2중뛰기') < 0 && bNames.indexOf('DC') < 0);
+  ok('중급엔 상급 기술 없음', iNames.indexOf('토드') < 0 && iNames.indexOf('메간') < 0);
+  ok('상급엔 초급 기술 없음', aNames.indexOf('모아뛰기') < 0 && aNames.indexOf('번갈아뛰기') < 0);
+  ok('중급 BOSS 2개', ropeI.filter(function (e) { return e.boss; }).length === 2);
+  ok('상급 BOSS 5개', ropeA.filter(function (e) { return e.boss; }).length === 5, String(ropeA.filter(function (e) { return e.boss; }).length));
+  ok('초급 BOSS 없음', ropeB.every(function (e) { return !e.boss; }));
+
+  var ropeDraw = C.draw({ count: 6, difficulty: 'advanced', deck: C.ROPE_DECK, rng: seeded(31) });
+  eq('줄넘기 뽑기: 6장', ropeDraw.length, 6);
+  ok('줄넘기 뽑기: 모두 줄넘기 종목', ropeDraw.every(function (c) { return c.cat === 'rope'; }));
+  eq('줄넘기 뽑기: 중복 없음', new Set(ropeDraw.map(function (c) { return c.id; })).size, 6);
+  eq('줄넘기 뽑기: 상급 BOSS 2장', ropeDraw.filter(function (c) { return c.boss; }).length, 2);
+  eq('줄넘기 뽑기: 상급만', ropeDraw.every(function (c) { return ropeA.some(function (e) { return e.id === c.id; }); }), true);
 
   var ropeReroll = C.rerollCard({
     currentId: ropeDraw[0].id, otherIds: ropeDraw.slice(1).map(function (c) { return c.id; }),
     difficulty: 'advanced', deck: C.ROPE_DECK, cat: ropeDraw[0].cat, rng: seeded(8)
   });
   ok('줄넘기 리롤: 화면과 안 겹침', ropeReroll && ropeDraw.slice(1).every(function (c) { return c.id !== ropeReroll.id; }));
-  ok('줄넘기 리롤: 줄넘기 종목', ropeReroll && C.ROPE_CATEGORY_IDS.indexOf(ropeReroll.cat) >= 0);
+  ok('줄넘기 리롤: 상급 종목', ropeReroll && ropeA.some(function (e) { return e.id === ropeReroll.id; }));
 
   var ropeDeck = C.buildDeck({ mode: 'rope' });
   eq('줄넘기 덱 빌드', ropeDeck.length, C.ROPE_DECK.length);
-  var customRope = [{ id: 'c_rope1', name: '크로스 2단', emoji: '🪢', cat: 'rope_double', target: '10회', tiers: ['advanced'], boss: true }];
-  var mergedRope = C.buildDeck({ mode: 'rope', custom: customRope, disabled: ['rope_two_foot'] });
-  eq('줄넘기 덱 + 내 종목', mergedRope.length, C.ROPE_DECK.length - 1 + 1);
+  var customRope = [{ id: 'c_rope1', name: '커스텀 2단', cat: 'rope', target: '10회', tiers: ['advanced'], boss: true }];
+  var mergedRope = C.buildDeck({ mode: 'rope', custom: customRope, disabled: ['rope_moa'] });
+  eq('줄넘기 덱 + 내 종목 (끈 것 반영)', mergedRope.length, C.ROPE_DECK.length - 1 + 1);
   ok('줄넘기 내 종목 포함', mergedRope.some(function (e) { return e.id === 'c_rope1'; }));
-  ok('줄넘기 내 종목 고급 전용', C.deckFor('advanced', mergedRope).some(function (e) { return e.id === 'c_rope1'; }) &&
+  ok('줄넘기 내 종목 상급 전용', C.deckFor('advanced', mergedRope).some(function (e) { return e.id === 'c_rope1'; }) &&
     !C.deckFor('intermediate', mergedRope).some(function (e) { return e.id === 'c_rope1'; }));
-  eq('서킷 덱엔 줄넘기 내 종목 안 들어감', C.buildDeck({ mode: 'circuit', custom: customRope }).length, C.DECK.length);
+  var circWithRope = C.buildDeck({ mode: 'circuit', custom: customRope });
+  eq('서킷 덱 길이 유지', circWithRope.length, C.DECK.length);
+  ok('서킷 덱에 줄넘기 내 종목 없음', !circWithRope.some(function (e) { return e.id === 'c_rope1'; }));
 
-  var ropeCustom = C.makeCustomExercise({ name: '크로스', cat: 'rope_cross', target: '10회' }, { mode: 'rope' });
-  ok('줄넘기 내 종목 생성', ropeCustom.ok && ropeCustom.exercise.cat === 'rope_cross');
-  eq('줄넘기 내 종목 기본 아이콘', ropeCustom.exercise.emoji, '🪢');
-  ok('모드에 안 맞는 분류는 거부', C.makeCustomExercise({ name: '테스트', cat: 'rope_cross', target: '10회' }, { mode: 'circuit' }).ok === false);
-  ok('줄넘기 모드에 서킷 분류는 거부', C.makeCustomExercise({ name: '테스트', cat: 'cardio', target: '10회' }, { mode: 'rope' }).ok === false);
+  var ropeCustom = C.makeCustomExercise({ name: '커스텀', target: '15회', tiers: ['advanced'] }, { mode: 'rope' });
+  ok('줄넘기 내 종목 생성', ropeCustom.ok && ropeCustom.exercise.cat === 'rope');
+  eq('줄넘기 내 종목 아이콘', ropeCustom.exercise.emoji, '🪢');
+  eq('줄넘기 모드에 다른 분류를 넣어도 줄넘기', C.makeCustomExercise({ name: '테스트', cat: 'cardio', target: '10회' }, { mode: 'rope' }).exercise.cat, 'rope');
+  ok('서킷 모드에 줄넘기 분류는 거부', C.makeCustomExercise({ name: '테스트', cat: 'rope', target: '10회' }, { mode: 'circuit' }).ok === false);
 
-  var catsPool = C.poolCategories(ropeDeck);
-  eq('줄넘기 풀 분류', catsPool, C.ROPE_CATEGORY_IDS);
+  eq('줄넘기 풀 분류', C.poolCategories(C.ROPE_DECK), ['rope']);
   eq('서킷 풀 분류', C.poolCategories(C.DECK), C.CATEGORY_IDS);
+
+  /* ---------------- 랜덤(ALL) 난이도 ---------------- */
+  eq('난이도: 랜덤(ALL)', C.normalizeDifficulty('랜덤(ALL)'), 'all');
+  eq('난이도: 🎲', C.normalizeDifficulty('🎲'), 'all');
+  eq('난이도: all', C.normalizeDifficulty('all'), 'all');
+  eq('전체 덱', C.deckFor('all', C.DECK).length, C.DECK.length);
+  eq('전체 덱(줄넘기)', C.deckFor('all', C.ROPE_DECK).length, C.ROPE_DECK.length);
+  eq('BOSS: all 4장 1', C.bossQuota(4, 'all'), 1);
+  eq('BOSS: all 6장 2', C.bossQuota(6, 'all'), 2);
+
+  var allDraw = C.draw({ count: 5, difficulty: 'all', deck: C.DECK, rng: seeded(42) });
+  eq('랜덤 뽑기: 5장', allDraw.length, 5);
+  eq('랜덤 뽑기: 중복 없음', new Set(allDraw.map(function (c) { return c.id; })).size, 5);
+  ok('랜덤 뽑기: 카드마다 난이도', allDraw.every(function (c) { return ['beginner', 'intermediate', 'advanced'].indexOf(c.tier) >= 0; }));
+  ok('랜덤 뽑기: 목표 있음', allDraw.every(function (c) { return c.amount > 0 && !!c.target; }));
+  var tierSet = {};
+  for (var ad = 0; ad < 200; ad++) {
+    C.draw({ count: 5, difficulty: 'all', deck: C.DECK, rng: seeded(ad + 1) }).forEach(function (c) { tierSet[c.tier] = 1; });
+  }
+  eq('랜덤 뽑기: 세 난이도 다 나옴', Object.keys(tierSet).sort(), ['advanced', 'beginner', 'intermediate']);
+
+  var mixDraw = C.draw({ count: 4, difficulty: 'all', deck: C.DECK, mix: { b: 2, i: 1, a: 1 }, rng: seeded(7) });
+  eq('섞기: 4장', mixDraw.length, 4);
+  eq('섞기: 초급 2', mixDraw.filter(function (c) { return c.tier === 'beginner'; }).length, 2);
+  eq('섞기: 중급 1', mixDraw.filter(function (c) { return c.tier === 'intermediate'; }).length, 1);
+  eq('섞기: 상급 1', mixDraw.filter(function (c) { return c.tier === 'advanced'; }).length, 1);
+  ok('섞기: 초급 카드는 초급 덱 종목', mixDraw.filter(function (c) { return c.tier === 'beginner'; })
+    .every(function (c) { return C.deckFor('beginner', C.DECK).some(function (e) { return e.id === c.id; }); }));
+
+  var mixOver = C.draw({ count: 4, difficulty: 'all', deck: C.DECK, mix: { b: 3, i: 2, a: 2 }, rng: seeded(3) });
+  eq('섞기: 합계가 크면 합계만큼', mixOver.length, 7);
+  eq('섞기: 7장 중복 없음', new Set(mixOver.map(function (c) { return c.id; })).size, 7);
+
+  var mixFill = C.draw({ count: 4, difficulty: 'all', deck: C.DECK, mix: { b: 1, i: 0, a: 0 }, rng: seeded(5) });
+  eq('섞기: 한 장만 지정하면 나머지 자동', mixFill.length, 4);
+  eq('섞기: 지정한 초급 1', mixFill.filter(function (c) { return c.tier === 'beginner'; }).length, 1);
+
+  eq('섞기 0이면 전체 랜덤', C.draw({ count: 4, difficulty: 'all', deck: C.DECK, mix: { b: 0, i: 0, a: 0 }, rng: seeded(6) }).length, 4);
+
+  eq('섞기 정리: 합계 8 초과 차단', C.normalizeMix({ b: 5, i: 5, a: 5 }), { b: 5, i: 3, a: 0 });
+  eq('섞기 정리: 음수/문자', C.normalizeMix({ b: -2, i: '3', a: 'x' }), { b: 0, i: 3, a: 0 });
+  eq('섞기 합계', C.mixSum({ b: 2, i: 1, a: 1 }), 4);
+
+  var ropeMix = C.draw({ count: 3, difficulty: 'all', deck: C.ROPE_DECK, mix: { b: 1, i: 1, a: 1 }, rng: seeded(11) });
+  eq('줄넘기 섞기: 3장', ropeMix.length, 3);
+  eq('줄넘기 섞기: 초급1·중급1·상급1', [
+    ropeMix.filter(function (c) { return c.tier === 'beginner'; }).length,
+    ropeMix.filter(function (c) { return c.tier === 'intermediate'; }).length,
+    ropeMix.filter(function (c) { return c.tier === 'advanced'; }).length
+  ], [1, 1, 1]);
+
+  var allReroll = C.rerollCard({
+    currentId: allDraw[0].id, otherIds: allDraw.slice(1).map(function (c) { return c.id; }),
+    difficulty: 'all', deck: C.DECK, rng: seeded(9)
+  });
+  ok('랜덤 리롤: 새 카드', allReroll && allDraw.slice(1).every(function (c) { return c.id !== allReroll.id; }));
+  ok('랜덤 리롤: 난이도 지정됨', allReroll && ['beginner', 'intermediate', 'advanced'].indexOf(allReroll.tier) >= 0 && allReroll.amount > 0);
 
   /* ---------------- 타이머 ---------------- */
   var st = C.buildTimerStations(3, 30, 10);

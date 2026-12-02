@@ -23,6 +23,7 @@
     difficulty: C.DEFAULT_DIFFICULTY,
     sound: true,
     timerSec: 30,
+    mix: { b: 0, i: 0, a: 0 },
     custom: { circuit: [], rope: [] },
     disabled: { circuit: [], rope: [] },
     cards: [],
@@ -93,6 +94,7 @@
       App.sound = s.sound !== false;
       var sec = num(s.timerSec, 30);
       App.timerSec = C.TIMER_PRESETS.indexOf(sec) >= 0 ? sec : 30;
+      App.mix = C.normalizeMix(s.mix);
     } catch (e) {}
     App.custom = readModeMap(LS.custom, LS.customV1, function (x) { return x && x.name && x.target; });
     App.disabled = readModeMap(LS.disabled, LS.disabledV1, function (x) { return typeof x === 'string'; });
@@ -119,7 +121,7 @@
 
   function saveSettings() {
     safeSet(LS.settings, JSON.stringify({
-      mode: App.mode, count: App.count, difficulty: App.difficulty, sound: App.sound, timerSec: App.timerSec
+      mode: App.mode, count: App.count, difficulty: App.difficulty, sound: App.sound, timerSec: App.timerSec, mix: App.mix
     }));
   }
   function saveCustom() { safeSet(LS.custom, JSON.stringify(App.custom)); }
@@ -153,6 +155,9 @@
       b.classList.toggle('on', b.dataset.mode === App.mode);
     });
     el.brandSub.textContent = C.modeById(App.mode).sub;
+    var advBtn = document.querySelector('#diffs .diff[data-diff="advanced"] span');
+    if (advBtn) advBtn.textContent = App.mode === 'rope' ? '상급' : '고급';
+    if (el.mixALabel) el.mixALabel.textContent = App.mode === 'rope' ? '상급' : '고급';
     el.heroTitle.innerHTML = App.mode === 'rope'
       ? '오늘의 줄넘기는 <span>카드로 정한다</span>'
       : '오늘의 서킷은 <span>카드로 정한다</span>';
@@ -162,6 +167,7 @@
     el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
     el.soundBtn.classList.toggle('off', !App.sound);
     el.timerBtn.textContent = timerLabel();
+    renderMix();
     $$('#presetGroup .preset').forEach(function (b) {
       b.classList.toggle('on', num(b.dataset.sec, 0) === App.timerSec);
     });
@@ -169,6 +175,34 @@
 
   function timerLabel() {
     return '⏱️ ' + App.timerSec + '초 ' + (App.mode === 'rope' ? '줄넘기' : '서킷') + ' 타이머';
+  }
+
+  /* 난이도 섞기 바 (🎲 랜덤일 때만) */
+  function renderMix() {
+    if (!el.mixBar) return;
+    var on = App.difficulty === 'all';
+    el.mixBar.hidden = !on;
+    if (!on) return;
+    var m = C.normalizeMix(App.mix);
+    el.mixB.textContent = m.b;
+    el.mixI.textContent = m.i;
+    el.mixA.textContent = m.a;
+    var sum = m.b + m.i + m.a;
+    $$('#mixBar .mix-step').forEach(function (row) {
+      var k = row.dataset.tier;
+      row.querySelector('[data-mix="-1"]').disabled = m[k] <= 0;
+      row.querySelector('[data-mix="1"]').disabled = sum >= C.CARD_MAX;
+    });
+    el.mixSum.textContent = sum
+      ? ('총 ' + sum + '장' + (App.count > sum ? ' + 자동 ' + (App.count - sum) + '장' : ''))
+      : '전체 랜덤 (모든 난이도 섞기)';
+    el.mixReset.disabled = sum === 0;
+  }
+
+  /* 줄넘기 모드에서는 고급을 '상급'으로 부릅니다 */
+  function diffLabel(d) {
+    if (!d) return '';
+    return (App.mode === 'rope' && d.ropeLabel) ? d.ropeLabel : d.label;
   }
 
   function setMode(m) {
@@ -194,6 +228,9 @@
   function cardHTML(c, i) {
     var acc = C.categoryById(c.cat).color;
     var rope = App.mode === 'rope';
+    var tierInfo = C.difficultyById(c.tier) || C.difficultyById(App.difficulty) || C.DIFFICULTIES[1];
+    var showTier = rope || App.difficulty === 'all';
+    var badge = showTier ? (tierInfo.emoji + ' ' + diffLabel(tierInfo)) : (c.catIcon + ' ' + c.catLabel);
     var body = rope
       ? '<div class="rname">' + esc(c.name) + '</div>' +
         '<div class="btarget">' + c.amount + '<small>' + esc(c.unit) + '</small></div>' +
@@ -216,7 +253,7 @@
           '</div>' +
           '<div class="face back">' +
             '<div class="bhead">' +
-              '<span class="bcat">' + c.catIcon + ' ' + c.catLabel + '</span>' +
+              '<span class="bcat">' + badge + '</span>' +
               (c.boss ? '<span class="bboss">🔥 BOSS</span>' : '') +
             '</div>' +
             body +
@@ -307,7 +344,11 @@
       toast('뽑을 종목이 부족해요. 📝 종목 관리에서 종목을 다시 켜 주세요.');
       return;
     }
-    var cards = C.draw({ count: App.count, difficulty: App.difficulty, deck: deck });
+    if (App.difficulty === 'all') {
+      var ms = C.mixSum(App.mix);
+      if (ms > App.count) { App.count = Math.min(C.CARD_MAX, ms); saveSettings(); updateHeader(); }
+    }
+    var cards = C.draw({ count: App.count, difficulty: App.difficulty, deck: deck, mix: App.mix });
     if (!cards.length) {
       toast('뽑을 종목이 없어요. 📝 종목 관리에서 종목을 확인해 주세요.');
       return;
@@ -315,10 +356,15 @@
     if (cards.length < App.count) {
       toast('종목이 ' + cards.length + '개뿐이라 ' + cards.length + '장만 뽑았어요');
     }
+    if (cards.length > App.count) {
+      App.count = Math.min(C.CARD_MAX, cards.length);
+      saveSettings();
+      updateHeader();
+    }
     App.cards = cards.map(function (c) {
       return {
         id: c.id, name: c.name, emoji: c.emoji, cat: c.cat, catLabel: c.catLabel, catIcon: c.catIcon,
-        amount: c.amount, unit: c.unit, target: c.target, tip: c.tip, boss: c.boss, custom: c.custom,
+        amount: c.amount, unit: c.unit, target: c.target, tip: c.tip, boss: c.boss, custom: c.custom, tier: c.tier,
         flipped: false
       };
     });
@@ -416,7 +462,7 @@
       var c = {
         id: next.id, name: next.name, emoji: next.emoji, cat: next.cat, catLabel: next.catLabel,
         catIcon: next.catIcon, amount: next.amount, unit: next.unit, target: next.target,
-        tip: next.tip, boss: next.boss, custom: next.custom, flipped: true
+        tip: next.tip, boss: next.boss, custom: next.custom, tier: next.tier, flipped: true
       };
       App.cards[i] = c;
       var tmp = document.createElement('div');
@@ -583,6 +629,7 @@
     el.mgrMode.textContent = C.modeById(App.mode).emoji + ' ' + C.modeById(App.mode).label;
     el.mgrMode.dataset.mode = App.mode;
     el.fEmojiField.style.display = App.mode === 'rope' ? 'none' : '';
+    el.fCatField.style.display = App.mode === 'rope' ? 'none' : '';
     el.mPool.textContent = poolSize();
     el.mCustomCount.textContent = myC.length;
     el.mCustomHint.textContent = myC.length ? myC.length + '개' : '0개';
@@ -607,26 +654,47 @@
       }).join('');
     }
 
-    /* 기본 종목 */
+    /* 기본 종목 (줄넘기는 난이도별로 묶어서) */
     var q = (el.mSearch.value || '').trim().toLowerCase();
     var html = '';
-    C.categoryIds(App.mode).forEach(function (cid) {
-      var cat = C.CATEGORIES[cid];
-      var list = base.filter(function (e) { return e.cat === cid; });
+    var groups;
+    if (App.mode === 'rope') {
+      groups = C.DIFFICULTIES.map(function (d) {
+        var list = base.filter(function (e) { return e.t && e.t[d.key]; });
+        return { label: d.emoji + ' ' + diffLabel(d) + ' · ' + list.length + '개', list: list };
+      });
+    } else {
+      groups = C.categoryIds(App.mode).map(function (cid) {
+        var cat = C.CATEGORIES[cid];
+        return { label: cat.icon + ' ' + cat.label, list: base.filter(function (e) { return e.cat === cid; }) };
+      });
+    }
+    groups.forEach(function (g) {
+      var list = g.list;
       if (q) list = list.filter(function (e) { return e.name.toLowerCase().indexOf(q) >= 0; });
       if (!list.length) return;
-      html += '<div class="cat-head">' + cat.icon + ' ' + cat.label + '</div>';
+      html += '<div class="cat-head">' + g.label + '</div>';
       list.forEach(function (e) {
         var on = off.indexOf(e.id) < 0;
         html += '<div class="mrow" data-bid="' + e.id + '">' +
           (App.mode === 'rope' ? '' : '<span class="remoji">' + e.emoji + '</span>') +
           '<div class="rmain"><b>' + esc(e.name) + (e.boss ? ' <span class="bossmark">🔥BOSS</span>' : '') + '</b>' +
-          '<small>' + tierLine(e) + '</small></div>' +
+          '<small>' + builtinLine(e) + '</small></div>' +
           '<button class="toggle' + (on ? ' on' : '') + '" data-toggle="' + e.id + '">' + (on ? '사용 중' : '꺼짐') + '</button>' +
           '</div>';
       });
     });
     el.builtinList.innerHTML = html || '<div class="mrow"><div class="rmain"><small>검색 결과가 없어요</small></div></div>';
+  }
+
+  function builtinLine(e) {
+    if (App.mode === 'rope') {
+      return Object.keys(e.t).map(function (k) {
+        var d = C.DIFFICULTIES.filter(function (x) { return x.key === k; })[0];
+        return d ? d.emoji + ' ' + e.t[k].n + e.t[k].u : '';
+      }).join(' ');
+    }
+    return tierLine(e);
   }
 
   /* 모드에 맞는 분류 칩 (서킷 5개 / 줄넘기 5개) */
@@ -703,11 +771,32 @@
       b.addEventListener('click', function () {
         App.difficulty = C.normalizeDifficulty(b.dataset.diff);
         saveSettings(); updateHeader();
-        if (App.phase === 'dealt') toast(C.difficultyById(App.difficulty).emoji + ' ' + C.difficultyById(App.difficulty).label + ' 난이도 — 다시 뽑으면 적용됩니다');
+        if (App.phase === 'dealt') toast(App.difficulty === 'all' ? '🎲 랜덤 난이도 — 다시 뽑으면 적용됩니다' : (C.difficultyById(App.difficulty).emoji + ' ' + C.difficultyById(App.difficulty).label + ' 난이도 — 다시 뽑으면 적용됩니다'));
       });
     });
 
     el.startBtn.addEventListener('click', startDraw);
+    el.mixBar.addEventListener('click', function (e) {
+      var mb = e.target.closest ? e.target.closest('[data-mix]') : null;
+      if (mb) {
+        var row = mb.closest('.mix-step');
+        var k = row.getAttribute('data-tier');
+        var d = num(mb.getAttribute('data-mix'), 0);
+        var m = C.normalizeMix(App.mix);
+        var sum = m.b + m.i + m.a;
+        if (d > 0 && sum >= C.CARD_MAX) { toast('카드는 최대 ' + C.CARD_MAX + '장까지예요'); return; }
+        App.mix = { b: m.b, i: m.i, a: m.a };
+        App.mix[k] = Math.max(0, m[k] + d);
+        var s2 = C.mixSum(App.mix);
+        if (s2 > App.count) App.count = Math.min(C.CARD_MAX, s2);
+        saveSettings(); updateHeader(); Sfx.tap();
+        return;
+      }
+      if (e.target.closest && e.target.closest('#mixReset')) {
+        App.mix = { b: 0, i: 0, a: 0 };
+        saveSettings(); updateHeader(); Sfx.tap();
+      }
+    });
     el.againBtn.addEventListener('click', startDraw);
     el.flipAllBtn.addEventListener('click', flipAll);
 
@@ -890,6 +979,13 @@
     el.poolCount = $('#poolCount');
     el.cardChipN = $('#cardChipN');
     el.modeSwitch = $('#modeSwitch');
+    el.mixBar = $('#mixBar');
+    el.mixB = $('#mixB');
+    el.mixI = $('#mixI');
+    el.mixA = $('#mixA');
+    el.mixSum = $('#mixSum');
+    el.mixReset = $('#mixReset');
+    el.mixALabel = $('#mixALabel');
     el.brandSub = $('#brandSub');
     el.heroTitle = $('#heroTitle');
     el.heroDesc = $('#heroDesc');
@@ -934,6 +1030,7 @@
     el.fName = $('#fName');
     el.fTarget = $('#fTarget');
     el.fCat = $('#fCat');
+    el.fCatField = $('#fCatField');
     el.fTiers = $('#fTiers');
     el.fEmojiField = $('#fEmojiField');
     el.fBoss = $('#fBoss');

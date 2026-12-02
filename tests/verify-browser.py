@@ -432,14 +432,17 @@ def run():
         rp.wait_for_timeout(350)
         check("줄넘기: 모드 전환", rp.eval_on_selector("#modeSwitch .mode-pill.on", "e => e.dataset.mode") == "rope")
         check("줄넘기: 부제 변경", "줄넘기" in rp.inner_text("#brandSub"), rp.inner_text("#brandSub"))
-        check("줄넘기: 중급 종목 22", rp.inner_text("#poolCount") == "22", rp.inner_text("#poolCount"))
+        check("줄넘기: 중급 종목 9", rp.inner_text("#poolCount") == "9", rp.inner_text("#poolCount"))
         check("줄넘기: 히어로 문구", "줄넘기" in rp.inner_text("#heroTitle"), rp.inner_text("#heroTitle"))
         check("줄넘기: 타이머 이름", "줄넘기" in rp.inner_text("#timerBtn"), rp.inner_text("#timerBtn"))
         check("줄넘기: 모드 저장", rp.evaluate("() => JSON.parse(localStorage.getItem('cp_settings_v1')||'{}').mode") == "rope")
         check("줄넘기: 첫 화면 카드 없음", rp.eval_on_selector_all(".card", "els => els.length") == 0)
 
+        rp.click("#diffs .diff[data-diff='beginner']")
+        check("줄넘기: 초급 종목 18", rp.inner_text("#poolCount") == "18", rp.inner_text("#poolCount"))
         rp.click("#diffs .diff[data-diff='advanced']")
-        check("줄넘기: 고급 종목 29", rp.inner_text("#poolCount") == "29", rp.inner_text("#poolCount"))
+        rp.click("#diffs .diff[data-diff='advanced']")
+        check("줄넘기: 고급 종목 16", rp.inner_text("#poolCount") == "16", rp.inner_text("#poolCount"))
         rp.click("#cntPlus")
         rp.click("#startBtn")
         wait_cards(rp, 5)
@@ -455,7 +458,7 @@ def run():
         cats = rp.eval_on_selector_all(".card .bcat", "els => els.map(e => e.textContent.trim())")
         check("줄넘기: 5장 모두 뒤집힘", len([n for n in names if n]) == 5, str(names))
         check("줄넘기: 종목 중복 없음", len(set(names)) == 5, str(names))
-        check("줄넘기: 분류가 줄넘기 분류", all(any(k in c for k in ["기본", "스텝", "스윙", "엇갈이", "2단"]) for c in cats), str(cats))
+        check("줄넘기: 난이도 배지", all("상급" in c for c in cats), str(cats))
         rboss = rp.eval_on_selector_all(".card.boss", "els => els.length")
         check("줄넘기: BOSS 카드 1장", rboss == 1, str(rboss))
         check("줄넘기: 가로 넘침 없음", no_h_overflow(rp))
@@ -472,28 +475,27 @@ def run():
         # 종목 관리 (줄넘기)
         rp.click("#mgrBtn")
         rp.wait_for_selector("#mgrModal.show")
-        check("줄넘기 관리: 기본 29", rp.inner_text("#mBuiltinTotal") == "29", rp.inner_text("#mBuiltinTotal"))
+        check("줄넘기 관리: 기본 43", rp.inner_text("#mBuiltinTotal") == "43", rp.inner_text("#mBuiltinTotal"))
         chips = rp.eval_on_selector_all("#fCat button", "els => els.map(e => e.textContent.trim())")
-        check("줄넘기 관리: 분류 칩 5개", len(chips) == 5 and any("엇갈이" in c for c in chips) and not any("유산소" in c for c in chips), str(chips))
-        check("줄넘기 관리: 기본 목록", rp.eval_on_selector_all("#builtinList .mrow", "els => els.length") >= 29)
+        check("줄넘기 관리: 분류 고르기 숨김", rp.eval_on_selector("#fCatField", "e => getComputedStyle(e).display") == "none", str(chips))
+        check("줄넘기 관리: 기본 목록 43", rp.eval_on_selector_all("#builtinList .mrow", "els => els.length") == 43)
         check("줄넘기 관리: 아이콘 고르기 숨김", rp.eval_on_selector("#fEmojiField", "e => getComputedStyle(e).display") == "none")
 
         rp.fill("#fName", "크로스 콤보")
         rp.fill("#fTarget", "15회")
-        rp.click("#fCat button[data-cat='rope_cross']")
         rp.click("#fAdd")
         rp.wait_for_timeout(400)
         check("줄넘기: 내 종목 추가", "크로스 콤보" in rp.inner_text("#customList"), rp.inner_text("#customList")[:120])
         stored = rp.evaluate("() => (JSON.parse(localStorage.getItem('cp_custom_v2')||'{}').rope||[]).map(x=>x.name)")
         check("줄넘기: 줄넘기 칸에 저장", "크로스 콤보" in stored, str(stored))
         check("줄넘기: 서킷 칸은 비어 있음", rp.evaluate("() => (JSON.parse(localStorage.getItem('cp_custom_v2')||'{}').circuit||[]).length") == 0)
-        check("줄넘기: 종목 수 +1", rp.inner_text("#mPool") == "30", rp.inner_text("#mPool"))
+        check("줄넘기: 종목 수 +1", rp.inner_text("#mPool") == "17", rp.inner_text("#mPool"))
         rp.click("#mgrClose")
         rp.wait_for_timeout(200)
 
         # 풀에 실제로 들어가는지 결정적으로 확인
         rp.evaluate("""() => {
-            const keep = ['rope_two_foot', 'rope_jog', 'rope_side_swing'];
+            const keep = ['rope_toad', 'rope_eb', 'rope_as'];
             const off = CircuitCore.ROPE_DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0);
             localStorage.setItem('cp_disabled_v2', JSON.stringify({ circuit: [], rope: off }));
         }""")
@@ -520,7 +522,99 @@ def run():
         rctx.close()
 
         # ---------------------------------------------------------------
-        section("5. 모바일 390x844")
+        section("5. 랜덤(ALL) 난이도 · 난이도 섞기")
+        # ---------------------------------------------------------------
+        actx = browser.new_context(viewport={"width": 1280, "height": 720})
+        ap = actx.new_page()
+        aerrs = []
+        ap.on("console", lambda x: aerrs.append("console: " + x.text) if x.type == "error" else None)
+        ap.on("pageerror", lambda e: aerrs.append("pageerror: " + str(e)))
+        ap.goto(BASE + "/index.html", wait_until="load")
+        ap.evaluate("() => localStorage.clear()")
+        ap.reload(wait_until="load")
+        ap.wait_for_timeout(300)
+
+        check("랜덤: 난이도 버튼 4개", ap.eval_on_selector_all("#diffs .diff", "els => els.length") == 4)
+        check("랜덤: 처음엔 섞기 바 숨김", ap.eval_on_selector("#mixBar", "e => e.hidden") is True)
+        ap.click("#diffs .diff[data-diff='all']")
+        ap.wait_for_timeout(250)
+        check("랜덤: 선택됨", ap.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "all")
+        check("랜덤: 섞기 바 표시", ap.eval_on_selector("#mixBar", "e => !e.hidden"))
+        check("랜덤: 전체 종목 43", ap.inner_text("#poolCount") == "43", ap.inner_text("#poolCount"))
+        check("랜덤: 기본값 0", [ap.inner_text("#mixB"), ap.inner_text("#mixI"), ap.inner_text("#mixA")] == ["0", "0", "0"])
+        check("랜덤: 기본 문구", "전체 랜덤" in ap.inner_text("#mixSum"), ap.inner_text("#mixSum"))
+
+        ap.click("#startBtn")
+        wait_cards(ap, 4)
+        ap.wait_for_timeout(1500)
+        ap.click("#flipAllBtn")
+        wait_cards(ap, 4, 4, timeout=6000)
+        ap.wait_for_timeout(500)
+        rnames = card_names(ap)
+        check("랜덤 뽑기: 4장", len([n for n in rnames if n]) == 4, str(rnames))
+        check("랜덤 뽑기: 중복 없음", len(set(rnames)) == 4, str(rnames))
+        tb = ap.eval_on_selector_all(".card .bcat", "els => els.map(e => e.textContent.trim())")
+        check("랜덤 뽑기: 카드마다 난이도 배지", all(any(k in t for k in ["초급", "중급", "고급", "상급"]) for t in tb), str(tb))
+
+        # 초급 2 + 중급 1 + 상급 1
+        ap.click("#mixBar .mix-step[data-tier='b'] [data-mix='1']")
+        ap.click("#mixBar .mix-step[data-tier='b'] [data-mix='1']")
+        ap.click("#mixBar .mix-step[data-tier='i'] [data-mix='1']")
+        ap.click("#mixBar .mix-step[data-tier='a'] [data-mix='1']")
+        ap.wait_for_timeout(250)
+        check("섞기: 값 반영", [ap.inner_text("#mixB"), ap.inner_text("#mixI"), ap.inner_text("#mixA")] == ["2", "1", "1"])
+        check("섞기: 총 4장 표시", "총 4장" in ap.inner_text("#mixSum"), ap.inner_text("#mixSum"))
+        check("섞기: 카드 수 4장", ap.inner_text("#cntVal") == "4장", ap.inner_text("#cntVal"))
+
+        ap.click("#startBtn")
+        wait_cards(ap, 4)
+        ap.wait_for_timeout(1500)
+        ap.click("#flipAllBtn")
+        wait_cards(ap, 4, 4, timeout=6000)
+        ap.wait_for_timeout(500)
+        tb2 = ap.eval_on_selector_all(".card .bcat", "els => els.map(e => e.textContent.trim())")
+        check("섞기: 초급 2장", sum(1 for t in tb2 if "초급" in t) == 2, str(tb2))
+        check("섞기: 중급 1장", sum(1 for t in tb2 if "중급" in t) == 1, str(tb2))
+        check("섞기: 상급 1장", sum(1 for t in tb2 if "상급" in t or "고급" in t) == 1, str(tb2))
+        check("섞기: 중복 없음", len(set(card_names(ap))) == 4, str(card_names(ap)))
+
+        # 카드 수를 줄여도 섞기 합계만큼 뽑기
+        ap.click("#cntMinus")
+        ap.click("#cntMinus")
+        check("섞기: 카드 수 2로 줄임", ap.inner_text("#cntVal") == "2장", ap.inner_text("#cntVal"))
+        ap.click("#startBtn")
+        wait_cards(ap, 4)
+        ap.wait_for_timeout(1500)
+        check("섞기: 합계(4장)로 자동 복귀", ap.inner_text("#cntVal") == "4장", ap.inner_text("#cntVal"))
+        check("섞기: 4장 뽑힘", ap.eval_on_selector_all(".card", "els => els.length") == 4)
+
+        # 자동(전체 랜덤)으로 초기화
+        ap.click("#mixReset")
+        ap.wait_for_timeout(250)
+        check("섞기 초기화: 0으로", [ap.inner_text("#mixB"), ap.inner_text("#mixI"), ap.inner_text("#mixA")] == ["0", "0", "0"])
+        check("섞기 초기화: 전체 랜덤 문구", "전체 랜덤" in ap.inner_text("#mixSum"), ap.inner_text("#mixSum"))
+
+        # 저장 유지
+        ap.click("#mixBar .mix-step[data-tier='b'] [data-mix='1']")
+        ap.click("#mixBar .mix-step[data-tier='a'] [data-mix='1']")
+        ap.wait_for_timeout(200)
+        ap.reload(wait_until="load")
+        ap.wait_for_timeout(350)
+        check("랜덤: 새로고침 후 유지", ap.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "all")
+        check("랜덤: 섞기 값 유지", [ap.inner_text("#mixB"), ap.inner_text("#mixA")] == ["1", "1"],
+              str([ap.inner_text("#mixB"), ap.inner_text("#mixA")]))
+        check("랜덤: 섞기 바 유지", ap.eval_on_selector("#mixBar", "e => !e.hidden"))
+
+        # 다른 난이도에서는 숨김
+        ap.click("#diffs .diff[data-diff='beginner']")
+        ap.wait_for_timeout(250)
+        check("일반 난이도: 섞기 바 숨김", ap.eval_on_selector("#mixBar", "e => e.hidden") is True)
+        check("랜덤: JS 오류 0건", len(aerrs) == 0, " | ".join(aerrs[:3]))
+        ap.evaluate("() => localStorage.clear()")
+        actx.close()
+
+        # ---------------------------------------------------------------
+        section("6. 모바일 390x844")
         # ---------------------------------------------------------------
         m = browser.new_context(
             viewport={"width": 390, "height": 844},
@@ -598,6 +692,37 @@ def run():
                 return r.left >= -1 && r.right <= window.innerWidth + 1;
             });
         }"""))
+
+        # 모바일 줄넘기 모드
+        mp.click("#modeSwitch .mode-pill[data-mode='rope']")
+        mp.wait_for_timeout(350)
+        check("모바일 줄넘기: 전환", mp.eval_on_selector("#modeSwitch .mode-pill.on", "e => e.dataset.mode") == "rope")
+        check("모바일 줄넘기: 종목 9", mp.inner_text("#poolCount") == "9", mp.inner_text("#poolCount"))
+        for _ in range(4):
+            mp.click("#cntMinus")
+        mp.click("#startBtn")
+        wait_cards(mp, 4)
+        mp.wait_for_timeout(1400)
+        mp.click("#flipAllBtn")
+        wait_cards(mp, 4, 4, timeout=6000)
+        mp.wait_for_timeout(500)
+        check("모바일 줄넘기: 카드 4장", mp.eval_on_selector_all(".card.rope", "els => els.length") == 4)
+        check("모바일 줄넘기: 아이콘 없이 제목", mp.eval_on_selector_all(".card .rname", "els => els.length") == 4 and
+              mp.eval_on_selector_all(".card .bemoji", "els => els.length") == 0)
+        check("모바일 줄넘기: 가로 넘침 없음", no_h_overflow(mp))
+        check("모바일 줄넘기: 카드 화면 폭 안", mp.evaluate("""() => {
+            return Array.from(document.querySelectorAll('.card')).every(c => {
+                const r = c.getBoundingClientRect();
+                return r.left >= -1 && r.right <= window.innerWidth + 1;
+            });
+        }"""))
+        mp.click("#diffs .diff[data-diff='all']")
+        mp.wait_for_timeout(250)
+        check("모바일 랜덤: 섞기 바 표시", mp.eval_on_selector("#mixBar", "e => !e.hidden"))
+        check("모바일 랜덤: 가로 넘침 없음", no_h_overflow(mp))
+        mp.click("#mixBar .mix-step[data-tier='b'] [data-mix='1']")
+        mp.wait_for_timeout(200)
+        check("모바일 랜덤: 섞기 조절", mp.inner_text("#mixB") == "1", mp.inner_text("#mixB"))
         check("모바일: JS 오류 0건", len(merrs) == 0, " | ".join(merrs[:3]))
         m.close()
 

@@ -35,6 +35,8 @@
 
 - **앞면(뒷모습)**: 아이보리 바탕 + 실버 격자 무늬 + 이중 프레임 + 금빛 문장(⚡) + 카드 번호(`01`~`08`).
 - **뒷면(운동 카드)**: 분류 배지 · 카드 다시 뽑기(↻) · 일러스트 무대(도복 입은 선수 캐릭터) · 종목 이름 · 목표 배지(`15회` / `30초`) · 한 줄 자세 팁.
+- 일러스트는 **43종목 모두 전용 캐릭터 그림**(`img/ex/{id}.webp`, 512×512 투명 WebP, 장당 약 20~40KB)이고,
+  내가 추가한 종목은 그림 대신 **분류 색 배지**로 표시됩니다.
 - 어려운 종목은 **🔥 BOSS 카드** — 샴페인골드 테두리와 홀로그램 시트, 금빛 `🔥 BOSS` 리본.
 - **줄넘기 모드**는 동작 그림 없이 **큰 기술 이름 + 목표 + 팁**만, 청록(teal) 카드로 깔끔하게.
 
@@ -143,18 +145,18 @@ python3 -m http.server 8080
 ```
 circuit-pick/
 ├─ index.html            홈 · 화면 · 스타일 (화이트 카드 테마)
-├─ css/poses.css         선수 캐릭터 색/도형 + 동작 애니메이션 keyframes
+├─ img/ex/{id}.webp      43종목 캐릭터 일러스트 (512×512 투명 WebP · frontkick = 기준 그림)
 ├─ js/core.js            종목 덱 · 뽑기/리롤 규칙 · 서킷 타이머 · 타바타 타임라인/큐 (순수 로직)
-├─ js/poses.js           동작별 SVG 선수 캐릭터 마크업
 ├─ js/sfx.js             Web Audio 합성 효과음 (외부 음원 없음)
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v2)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v3 · 그림 43장까지 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 249개
-   ├─ verify-browser.py  Playwright 검증 259개
+   ├─ test-core.js       단위 테스트 240개
+   ├─ verify-browser.py  Playwright 검증 269개
+   ├─ make-ex-art.py     종목 일러스트 다시 만들기 (images + Pillow)
    └─ make-icons.py      아이콘 PNG 생성
 ```
 
@@ -166,7 +168,7 @@ python -m playwright install chromium
 python3 tests/verify-browser.py
 ```
 
-검증 항목: 카드 수 클램프(2~8) · 난이도별 덱 · 랜덤(ALL)과 난이도 섞기 · 중복 없는 뽑기 · 분류 균형 · BOSS 장수 ·
+검증 항목: 43종목 일러스트 로드(파일·크기·WebP) · 서비스 워커 오프라인 캐시 · 카드 수 클램프(2~8) · 난이도별 덱 · 랜덤(ALL)과 난이도 섞기 · 중복 없는 뽑기 · 분류 균형 · BOSS 장수 ·
 내 종목 추가/저장/복원 · 개별 리롤 · 줄넘기 모드 · 홈 허브 이동 · 카드 섞기→한 장씩 나눠주기 연출 ·
 타바타 타임라인·큐·TTS 멘트·음악 더킹·일시정지·초기화 · 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
 

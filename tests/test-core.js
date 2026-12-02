@@ -257,31 +257,20 @@
   var solo = C.rerollCard({ currentId: 'c_solo', otherIds: [], difficulty: 'beginner', deck: soloDeck });
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
-  /* ---------------- 동작 애니메이션(SVG 포즈) ---------------- */
-  var P = isNode ? require('../js/poses.js') : root.Poses;
-  if (P) {
-    var badPose = C.DECK.filter(function (e) { return P.TYPES.indexOf(P.typeFor(e)) < 0; });
-    eq('모든 기본 종목에 동작 매핑', badPose.map(function (e) { return e.id; }), []);
-    var unmapped = C.DECK.filter(function (e) { return !P.BY_ID[e.id]; });
-    eq('기본 종목은 1:1 동작 지정', unmapped.map(function (e) { return e.id; }), []);
-    ok('동작 종류 20가지 이상', P.TYPES.length >= 20, String(P.TYPES.length));
-    var used = {};
-    C.DECK.forEach(function (e) { used[P.typeFor(e)] = 1; });
-    ok('카드에서 쓰는 동작 12가지 이상', Object.keys(used).length >= 12, Object.keys(used).join(','));
-
-    var svg = P.svg('jack');
-    ok('SVG 출력: svg·fig·동작클래스', svg.indexOf('<svg') === 0 && svg.indexOf('class="fig"') > 0 && svg.indexOf('p-jack') > 0);
-    ok('SVG 출력: 머리·팔·다리', svg.indexOf('class="head"') > 0 && svg.indexOf('a-l') > 0 && svg.indexOf('l-l') > 0);
-    eq('내 종목: 아이콘으로 동작 선택', P.typeFor({ cat: 'upper', emoji: '🥊' }), 'kick_round');
-    eq('내 종목: 분류로 동작 선택', P.typeFor({ cat: 'core' }), 'core');
-    eq('내 종목: 모르면 기본 동작', P.typeFor({ cat: 'unknown', emoji: '🐉' }), 'jack');
-    ok('모르는 동작 이름은 jack으로', P.svg('nope').indexOf('p-jack') > 0);
-    var sideOk = P.svg('kick_front').indexOf(' side') > 0;
-    var groundOk = P.svg('plank').indexOf(' ground') > 0;
-    ok('옆모습/누운 자세 도형 구분', sideOk && groundOk);
-    ok('포즈 클래스가 카드 무대 클래스와 안 겹침', P.svg('jack').indexOf(' front') < 0, P.svg('jack').slice(0, 90));
-  } else {
-    ok('포즈 모듈 로드', false, 'window.Poses 없음');
+  /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
+  ok('서킷 종목 43개', C.DECK.length === 43, String(C.DECK.length));
+  var badArtId = C.DECK.filter(function (e) { return !/^[a-z0-9_]+$/.test(String(e.id)); });
+  eq('일러스트 파일 이름 규칙(영문 id)', badArtId.map(function (e) { return e.id; }), []);
+  var dupDeckId = {};
+  var dupDeck = null;
+  C.DECK.forEach(function (e) { if (dupDeckId[e.id]) dupDeck = e.id; dupDeckId[e.id] = 1; });
+  ok('일러스트 id 중복 없음(1종목 1그림)', dupDeck === null, '중복: ' + dupDeck);
+  if (isNode) {
+    var fs = require('fs');
+    var pathMod = require('path');
+    var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
+    var missingArt = C.DECK.filter(function (e) { return !fs.existsSync(pathMod.join(exDir, e.id + '.webp')); });
+    eq('일러스트 파일 43장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

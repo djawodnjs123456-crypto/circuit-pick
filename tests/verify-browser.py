@@ -19,6 +19,7 @@ import functools
 import http.server
 import json
 import math
+import mimetypes
 import os
 import socketserver
 import struct
@@ -35,6 +36,8 @@ if os.path.isdir(_libs):
     os.environ["LD_LIBRARY_PATH"] = _libs + ((":" + os.environ["LD_LIBRARY_PATH"]) if os.environ.get("LD_LIBRARY_PATH") else "")
 
 from playwright.sync_api import sync_playwright
+
+mimetypes.add_type("image/webp", ".webp")
 
 PORT = 8823
 BASE = f"http://127.0.0.1:{PORT}"
@@ -252,36 +255,42 @@ def run():
         check("전체 뒤집기: 분류가 골고루", len(set(cats)) == 4, str(cats))
         check("전체 뒤집기: 버튼이 '모두 뒤집힘'", "모두" in page.inner_text("#flipAllBtn"), page.inner_text("#flipAllBtn"))
 
-        # 동작 애니메이션(SVG 포즈)
-        pose_cov = page.evaluate("""() => {
-            const bad = CircuitCore.DECK.filter(e => Poses.TYPES.indexOf(Poses.typeFor(e)) < 0).map(e => e.id);
-            const used = new Set(CircuitCore.DECK.map(e => Poses.typeFor(e)));
-            return { types: Poses.TYPES.length, used: used.size, bad };
+        # 동작 일러스트 (캐릭터 그림)
+        art_files = page.evaluate("""async () => {
+            const ids = CircuitCore.DECK.map(e => e.id);
+            const out = [];
+            for (const id of ids) {
+                const r = await fetch('img/ex/' + id + '.webp');
+                const buf = await r.blob();
+                out.push({ id: id, ok: r.ok, type: r.headers.get('content-type') || '', size: buf.size });
+            }
+            return out;
         }""")
-        check("동작: 모든 기본 종목에 포즈 매핑", len(pose_cov["bad"]) == 0, str(pose_cov["bad"]))
-        check("동작: 포즈 종류 20가지 이상", pose_cov["types"] >= 20, str(pose_cov["types"]))
-        check("동작: 실제 쓰는 포즈 15가지 이상", pose_cov["used"] >= 15, str(pose_cov["used"]))
-        pose_cards = page.evaluate("""() => Array.from(document.querySelectorAll('.card')).map(card => {
-            const svg = card.querySelector('svg.pose');
-            if (!svg) return { ok: false };
-            const parts = ['.fig', '.torso', '.a-l', '.a-r', '.l-l', '.l-r'];
-            const running = parts.some(sel => {
-                const el = svg.querySelector(sel);
-                return el && getComputedStyle(el).animationName !== 'none';
-            });
-            const r = svg.getBoundingClientRect();
-            return { ok: true, type: svg.dataset.type, running, w: Math.round(r.width), h: Math.round(r.height) };
+        check("일러스트: 43종목 모두 그림 파일 있음", len(art_files) == 43 and all(a["ok"] for a in art_files),
+              str([a["id"] for a in art_files if not a["ok"]]))
+        check("일러스트: WebP 형식", all("image/webp" in a["type"] for a in art_files),
+              str(sorted(set(a["type"] for a in art_files))))
+        big = [(a["id"], round(a["size"] / 1024)) for a in art_files if a["size"] > 40960]
+        check("일러스트: 파일 크기 40KB 이하", not big, str(big))
+        art_cards = page.evaluate("""() => Array.from(document.querySelectorAll('.card')).map(card => {
+            const img = card.querySelector('img.ex-art');
+            if (!img) return { ok: false };
+            const r = img.getBoundingClientRect();
+            return { ok: true, complete: img.complete, nw: img.naturalWidth,
+                     src: img.getAttribute('src'), w: Math.round(r.width), h: Math.round(r.height) };
         })""")
-        check("동작: 카드마다 SVG 포즈", all(p["ok"] for p in pose_cards), str(pose_cards))
-        check("동작: 실제 재생 중(애니메이션)", all(p.get("running") for p in pose_cards), str(pose_cards))
-        check("동작: 카드마다 다른 포즈", len(set(p.get("type") for p in pose_cards)) >= 3,
-              str([p.get("type") for p in pose_cards]))
-        check("동작: 포즈가 카드 안에 충분한 크기", all(p.get("h", 0) >= 60 for p in pose_cards),
-              str([(p.get("w"), p.get("h")) for p in pose_cards]))
+        check("일러스트: 카드마다 캐릭터 그림", all(p["ok"] for p in art_cards), str(art_cards))
+        check("일러스트: 그림 로드 완료", all(p.get("complete") and p.get("nw", 0) > 0 for p in art_cards), str(art_cards))
+        check("일러스트: 종목별 그림 경로", all(p.get("src", "").startswith("img/ex/") for p in art_cards),
+              str([p.get("src") for p in art_cards]))
+        check("일러스트: 카드마다 다른 그림", len(set(p.get("src") for p in art_cards)) >= 3,
+              str([p.get("src") for p in art_cards]))
+        check("일러스트: 카드 안에 충분한 크기", all(p.get("h", 0) >= 90 for p in art_cards),
+              str([(p.get("w"), p.get("h")) for p in art_cards]))
 
-        # 스크린샷: 동작을 보기 좋은 순간에 멈춰서 촬영
-        pause = page.add_style_tag(content=".pose *{animation-delay:-.42s !important; animation-play-state:paused !important}")
-        page.wait_for_timeout(250)
+        # 스크린샷: 그림이 다 뜬 뒤 촬영
+        page.wait_for_function("() => Array.from(document.querySelectorAll('.card img.ex-art')).every(i => i.complete && i.naturalWidth > 0)", timeout=8000)
+        page.wait_for_timeout(300)
 
         # 개별 카드 다시 뽑기
         before = card_names(page)
@@ -485,6 +494,9 @@ def run():
         }""")
         check("풀 확인: 내 종목이 BOSS 카드", custom_card and custom_card["boss"] is True, str(custom_card))
         check("풀 확인: 내 종목 목표 25회", custom_card and custom_card["target"] == "25회", str(custom_card))
+        check("풀 확인: 내 종목은 그림 대신 배지", page.eval_on_selector_all(".card .ex-badge", "els => els.length") >= 1,
+              str(page.eval_on_selector_all(".card .ex-badge", "els => els.length")))
+        check("풀 확인: 카드에 깨진 그림 없음", page.evaluate("""() => Array.from(document.querySelectorAll('.card img')).every(i => i.complete && i.naturalWidth > 0)"""))
 
         page.evaluate("() => localStorage.clear()")
         ctx.close()
@@ -524,7 +536,7 @@ def run():
         wait_cards(rp, 5)
         rp.wait_for_timeout(1600)
         check("줄넘기: 카드 5장", rp.eval_on_selector_all(".card", "els => els.length") == 5)
-        check("줄넘기: 동작 그림 없음(이모지 카드)", rp.eval_on_selector_all(".card svg.pose", "els => els.length") == 0)
+        check("줄넘기: 동작 그림 없음(이모지 카드)", rp.eval_on_selector_all(".card img.ex-art", "els => els.length") == 0)
         check("줄넘기: 큰 제목(이모지 없음)", rp.eval_on_selector_all(".card .rname", "els => els.length") == 5 and rp.eval_on_selector_all(".card .bemoji", "els => els.length") == 0)
         check("줄넘기: 카드 클래스", rp.eval_on_selector_all(".card.rope", "els => els.length") == 5)
         rp.click("#flipAllBtn")
@@ -742,19 +754,11 @@ def run():
         wait_cards(mp, 4, 4, timeout=5000)
         mp.wait_for_timeout(1200)
         check("모바일: 전체 뒤집기", mp.eval_on_selector_all(".card.flipped", "els => els.length") == 4)
-        check("모바일: 동작 포즈 표시", mp.eval_on_selector_all(".card svg.pose", "els => els.length") == 4)
-        check("모바일: 동작 재생 중", mp.evaluate("""() => Array.from(document.querySelectorAll('.card svg.pose')).every(svg => {
-            const parts = ['.fig', '.torso', '.a-l', '.a-r', '.l-l', '.l-r'];
-            return parts.some(sel => {
-                const el = svg.querySelector(sel);
-                return el && getComputedStyle(el).animationName !== 'none';
-            });
-        })"""))
-        mpause = mp.add_style_tag(content=".pose *{animation-delay:-.42s !important; animation-play-state:paused !important}")
+        check("모바일: 동작 그림 표시", mp.eval_on_selector_all(".card img.ex-art", "els => els.length") == 4)
+        check("모바일: 동작 그림 로드", mp.evaluate("""() => Array.from(document.querySelectorAll('.card img.ex-art')).every(img => img.complete && img.naturalWidth > 0)"""))
         mp.wait_for_timeout(250)
         mp.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile-play.png"))
         print("     📸 downloads/circuit-pick-mobile-play.png")
-        mpause.evaluate("el => el.remove()")
 
         # 모바일 종목 관리
         mp.click("#mgrBtn")
@@ -1019,6 +1023,63 @@ def run():
         check("타바타: JS 오류 0건", len(terrs) == 0, " | ".join(terrs[:3]))
         tp.evaluate("() => localStorage.clear()")
         tctx.close()
+
+        # ---------------------------------------------------------------
+        section("8. 서비스 워커 · 오프라인 캐시 (circuitpick-v3)")
+        # ---------------------------------------------------------------
+        sctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        sp = sctx.new_page()
+        serrs = []
+        sp.on("pageerror", lambda e: serrs.append("pageerror: " + str(e)))
+        sp.goto(BASE + "/index.html", wait_until="load")
+        sp.evaluate("() => localStorage.clear()")
+        sw = sp.evaluate("""async () => {
+            if (!('serviceWorker' in navigator)) return { ok: false, why: 'no sw' };
+            await navigator.serviceWorker.register('sw.js');
+            const reg = await navigator.serviceWorker.ready;
+            const keys = await caches.keys();
+            const name = keys.find(k => k.indexOf('circuitpick') === 0);
+            const cache = await caches.open(name);
+            const reqs = await cache.keys();
+            const urls = reqs.map(r => new URL(r.url).pathname);
+            return {
+                ok: !!reg.active, name: name,
+                total: urls.length,
+                images: urls.filter(u => u.indexOf('/img/ex/') >= 0).length,
+                hasFront: urls.some(u => u.endsWith('/img/ex/frontkick.webp')),
+                hasApp: urls.some(u => u.endsWith('/js/app.js'))
+            };
+        }""")
+        check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
+        check("서비스 워커: 캐시 이름 circuitpick-v3", sw.get("name") == "circuitpick-v3", str(sw.get("name")))
+        check("서비스 워커: 43종목 그림 캐시", sw.get("images") == 43, str(sw.get("images")))
+        check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
+
+        sp.reload(wait_until="load")
+        sp.wait_for_timeout(400)
+        sctx.set_offline(True)
+        try:
+            sp.reload(wait_until="load")
+            sp.wait_for_timeout(600)
+            enter(sp, "circuit")
+            sp.click("#startBtn")
+            wait_cards(sp, 4)
+            sp.wait_for_timeout(1400)
+            sp.click("#flipAllBtn")
+            wait_cards(sp, 4, 4, timeout=6000)
+            sp.wait_for_timeout(600)
+            offline_ok = sp.evaluate("""() => {
+                const imgs = Array.from(document.querySelectorAll('.card img.ex-art'));
+                return { n: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length };
+            }""")
+            check("오프라인: 카드 뽑기 동작", sp.eval_on_selector_all(".card", "els => els.length") == 4)
+            check("오프라인: 그림 4장 모두 표시", offline_ok["n"] == 4 and offline_ok["loaded"] == 4, str(offline_ok))
+            sp.screenshot(path=os.path.join(SHOTS, "circuit-pick-offline.png"))
+            print("     📸 downloads/circuit-pick-offline.png")
+        finally:
+            sctx.set_offline(False)
+        check("서비스 워커: JS 오류 0건", len(serrs) == 0, " | ".join(serrs[:3]))
+        sctx.close()
 
         browser.close()
 

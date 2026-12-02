@@ -7,7 +7,19 @@
 
   var C = window.CircuitCore;
   var Sfx = window.Sfx;
-  var P = window.Poses;
+
+  /* 기본 종목 일러스트 (img/ex/{id}.webp) — 내 종목은 그림 없이 배지로 표시 */
+  var EX_ART = {};
+  C.DECK.forEach(function (e) { EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
+
+  function exerciseArt(c) {
+    var src = EX_ART[c.id];
+    if (src) {
+      return '<img class="ex-art" src="' + src + '" alt="' + esc(c.name) + '"' +
+        ' width="512" height="512" loading="eager" decoding="async" draggable="false">';
+    }
+    return '<span class="ex-badge" aria-hidden="true">' + (c.emoji || '🥋') + '</span>';
+  }
 
   var LS = {
     custom: 'cp_custom_v2',
@@ -310,9 +322,7 @@
     var target = '<div class="btarget"><b>' + c.amount + '</b><small>' + esc(c.unit) + '</small></div>';
     var stage = rope
       ? '<div class="bstage"><div class="rname">' + esc(c.name) + '</div></div>'
-      : '<div class="bstage"><div class="bpose">' +
-          (P ? P.svg(P.typeFor(c)) : '<span class="bemoji">' + c.emoji + '</span>') +
-        '</div></div>';
+      : '<div class="bstage">' + exerciseArt(c) + '</div>';
     var foot = '<div class="bfoot">' +
         '<div class="brow">' +
           (rope ? '' : '<div class="bname">' + esc(c.name) + '</div>') +

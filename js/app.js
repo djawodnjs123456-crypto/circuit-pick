@@ -1124,8 +1124,8 @@
         var cat = C.categoryById(c.cat);
         return '<div class="mrow" data-cid="' + esc(c.id) + '">' +
           (App.mode === 'rope' ? '' : '<span class="remoji">' + esc(c.emoji || '🥋') + '</span>') +
-          '<div class="rmain"><b>' + esc(c.name) + (c.boss ? ' <span class="bossmark">🔥BOSS</span>' : '') + '</b>' +
-          '<small>' + cat.icon + ' ' + cat.label + ' · ' + esc(c.target) + (c.scale ? ' (난이도 자동 조정)' : '') + ' · ' + tierLine(c) + '</small></div>' +
+          '<div class="rmain"><b>' + esc(c.name) + '</b>' +
+          '<small>' + (c.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + cat.icon + ' ' + cat.label + ' · ' + esc(c.target) + (c.scale ? ' (난이도 자동 조정)' : '') + ' · ' + tierLine(c) + '</small></div>' +
           '<button class="del" data-del="' + esc(c.id) + '">🗑️ 삭제</button>' +
           '</div>';
       }).join('');
@@ -1156,8 +1156,8 @@
         var on = off.indexOf(e.id) < 0;
         html += '<div class="mrow" data-bid="' + e.id + '">' +
           (App.mode === 'rope' ? '' : '<span class="remoji">' + e.emoji + '</span>') +
-          '<div class="rmain"><b>' + esc(e.name) + (e.boss ? ' <span class="bossmark">🔥BOSS</span>' : '') + '</b>' +
-          '<small>' + builtinLine(e) + '</small></div>' +
+          '<div class="rmain"><b>' + esc(e.name) + '</b>' +
+          '<small>' + (e.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + builtinLine(e) + '</small></div>' +
           '<button class="toggle' + (on ? ' on' : '') + '" data-toggle="' + e.id + '">' + (on ? '사용 중' : '꺼짐') + '</button>' +
           '<button class="del ico" data-bdel="' + e.id + '" title="목록에서 지우기" aria-label="' + esc(e.name) + ' 목록에서 지우기">🗑️</button>' +
           '</div>';

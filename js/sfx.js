@@ -122,6 +122,13 @@
     noise(0.5, 0.07, 5200, 0.28, 0.8, 'highpass');
   }
 
+  /* ---------- 카드가 가운데 덱에서 날아오는 휙-딱 ---------- */
+  function dealCard(i) {
+    if (!ready()) return;
+    noise(0.1, 0.065, 2100 + (i || 0) * 190, 0, 1.15, 'bandpass');
+    tone(620 + (i || 0) * 45, 0.06, 0.075, 'triangle', 0.055);
+  }
+
   /* ---------- UI ---------- */
   function tap() {
     if (!ready()) return;
@@ -176,6 +183,51 @@
     tone(1040, 0.12, 0.06, 'sine', 0.16);
   }
 
+  /* ---------- 타바타 ---------- */
+  function tabataReady() {
+    if (!ready()) return;
+    tone(523, 0.14, 0.12, 'triangle');
+    tone(659, 0.2, 0.1, 'triangle', 0.11);
+  }
+
+  /* 짧은 카운트 비프 */
+  function tabataTick() {
+    if (!ready()) return;
+    tone(1180, 0.07, 0.1, 'square');
+  }
+
+  /* 운동 시작 휘슬: 올라가는 두 음 + 숨소리 */
+  function tabataWork() {
+    if (!ready()) return;
+    tone(880, 0.1, 0.2, 'square');
+    tone(1320, 0.16, 0.15, 'square', 0.09);
+    noise(0.16, 0.06, 3200, 0, 2.2, 'highpass');
+  }
+
+  /* 운동 끝 휘슬: 내려가는 두 음 */
+  function tabataStop() {
+    if (!ready()) return;
+    tone(1320, 0.12, 0.2, 'square');
+    tone(880, 0.18, 0.17, 'square', 0.1);
+    noise(0.28, 0.07, 2400, 0.02, 1.6, 'bandpass');
+  }
+
+  /* 휴식 알림 */
+  function tabataRest() {
+    if (!ready()) return;
+    tone(420, 0.16, 0.11, 'sine');
+    tone(330, 0.22, 0.1, 'sine', 0.14);
+  }
+
+  /* 마지막 라운드 종료 */
+  function tabataFinish() {
+    if (!ready()) return;
+    [523, 659, 784, 1047, 1319].forEach(function (f, i) {
+      tone(f, 0.3, 0.12, 'triangle', i * 0.1);
+    });
+    noise(0.5, 0.06, 5200, 0.1, 0.8, 'highpass');
+  }
+
   function setEnabled(v) {
     enabled = !!v;
     if (!enabled && master) {
@@ -193,6 +245,7 @@
     setEnabled: setEnabled,
     riffle: riffle,
     dealTick: dealTick,
+    dealCard: dealCard,
     flip: flip,
     tap: tap,
     beep: beep,
@@ -201,6 +254,12 @@
     stationEnd: stationEnd,
     restEnd: restEnd,
     fanfare: fanfare,
-    reroll: reroll
+    reroll: reroll,
+    tabataReady: tabataReady,
+    tabataTick: tabataTick,
+    tabataWork: tabataWork,
+    tabataStop: tabataStop,
+    tabataRest: tabataRest,
+    tabataFinish: tabataFinish
   };
 })(typeof window !== 'undefined' ? window : globalThis);

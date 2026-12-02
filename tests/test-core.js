@@ -287,7 +287,9 @@
   /* ---------------- 줄넘기 모드 ---------------- */
   eq('모드: 기본값', C.normalizeMode('nope'), 'circuit');
   eq('모드: 줄넘기', C.normalizeMode('줄넘기'), 'rope');
-  eq('모드: 2가지', C.MODE_IDS.length, 2);
+  eq('모드: 타바타', C.normalizeMode('타바타'), 'tabata');
+  eq('모드: 3가지', C.MODE_IDS.length, 3);
+  eq('모드: 타바타 이모지', C.normalizeMode('⏱️'), 'tabata');
   eq('서킷 분류 5개', C.categoryIds('circuit'), C.CATEGORY_IDS);
   eq('줄넘기 분류 1개', C.categoryIds('rope'), ['rope']);
   eq('모드별 기본 덱', C.baseDeck('rope'), C.ROPE_DECK);
@@ -440,6 +442,91 @@
   eq('시계: 30초', C.formatClock(30), '30');
   eq('시계: 65초', C.formatClock(65), '1:05');
   eq('시계: 600초', C.formatClock(600), '10:00');
+
+  /* ---------------- 타바타 타이머 ---------------- */
+  eq('타바타: 기본값', C.tabataDefaults(), { workout: 20, rest: 10, rounds: 8 });
+  eq('타바타: 운동 5초 단위 반올림', C.normalizeTabata({ workout: 22 }).workout, 20);
+  eq('타바타: 운동 최소 5초', C.normalizeTabata({ workout: 1 }).workout, 5);
+  eq('타바타: 운동 최대 180초', C.normalizeTabata({ workout: 999 }).workout, 180);
+  eq('타바타: 휴식 0초 허용', C.normalizeTabata({ rest: 0 }).rest, 0);
+  eq('타바타: 휴식 5초 단위', C.normalizeTabata({ rest: 13 }).rest, 15);
+  eq('타바타: 휴식 최대 120초', C.normalizeTabata({ rest: 500 }).rest, 120);
+  eq('타바타: 라운드 최소 1', C.normalizeTabata({ rounds: 0 }).rounds, 1);
+  eq('타바타: 라운드 최대 20', C.normalizeTabata({ rounds: 40 }).rounds, 20);
+  eq('타바타: 문자는 기본값', C.normalizeTabata({ workout: 'abc' }).workout, 20);
+
+  var tl = C.tabataTimeline({ workout: 20, rest: 10, rounds: 8 });
+  eq('타바타: 총 시간 (준비 5 + 8×20 + 7×10)', tl.total, 235);
+  eq('타바타: 단계 수 (준비 + 8운동 + 7휴식)', tl.steps.length, 16);
+  eq('타바타: 첫 단계는 준비 5초', [tl.steps[0].type, tl.steps[0].seconds, tl.steps[0].start], ['ready', 5, 0]);
+  eq('타바타: 첫 운동은 5초에 시작', [tl.steps[1].type, tl.steps[1].start, tl.steps[1].round], ['work', 5, 1]);
+  eq('타바타: 마지막 단계는 마지막 운동', [tl.steps[tl.steps.length - 1].type, tl.steps[tl.steps.length - 1].round], ['work', 8]);
+  eq('타바타: 마지막 라운드 뒤 휴식 없음', tl.steps.filter(function (s) { return s.type === 'rest'; }).length, 7);
+
+  var tlNoRest = C.tabataTimeline({ workout: 20, rest: 0, rounds: 3 });
+  eq('타바타: 휴식 0이면 운동만', tlNoRest.steps.length, 4);
+  eq('타바타: 휴식 0 총 시간', tlNoRest.total, 65);
+  eq('타바타: 1라운드 총 시간', C.tabataTimeline({ workout: 5, rest: 10, rounds: 1 }).total, 10);
+  eq('타바타: 1라운드는 휴식 없음', C.tabataTimeline({ workout: 5, rest: 10, rounds: 1 }).steps.length, 2);
+
+  var s0 = C.tabataStateAt(tl, 0);
+  eq('타바타 상태: 0초는 준비', s0.phase, 'ready');
+  eq('타바타 상태: 0초 카운트 5', s0.count, 5);
+  eq('타바타 상태: 0초 진행률 0', s0.totalProgress, 0);
+  eq('타바타 상태: 2.5초 카운트 3', C.tabataStateAt(tl, 2.5).count, 3);
+  var s5 = C.tabataStateAt(tl, 5);
+  eq('타바타 상태: 5초에 운동 시작', s5.phase, 'work');
+  eq('타바타 상태: 운동 첫 카운트 20', s5.count, 20);
+  eq('타바타 상태: 5초 라운드 1', s5.round, 1);
+  eq('타바타 상태: 운동 끝자락 카운트 1', C.tabataStateAt(tl, 24.5).count, 1);
+  var s25 = C.tabataStateAt(tl, 25);
+  eq('타바타 상태: 25초에 휴식', s25.phase, 'rest');
+  eq('타바타 상태: 휴식 카운트 10', s25.count, 10);
+  var s35 = C.tabataStateAt(tl, 35);
+  eq('타바타 상태: 35초에 2라운드', [s35.phase, s35.round], ['work', 2]);
+  var sDone = C.tabataStateAt(tl, 235);
+  eq('타바타 상태: 끝나면 done', sDone.phase, 'done');
+  eq('타바타 상태: 끝 카운트 0', sDone.count, 0);
+  eq('타바타 상태: 끝 남은 시간 0', sDone.totalRemain, 0);
+  eq('타바타 상태: 범위 밖 경과는 끝', C.tabataStateAt(tl, 9999).phase, 'done');
+  eq('타바타 상태: 음수 경과는 0', C.tabataStateAt(tl, -5).count, 5);
+  eq('타바타 상태: 12초 남은 시간 223', Math.round(C.tabataStateAt(tl, 12).totalRemain), 223);
+
+  var cues = C.tabataCues({ workout: 20, rest: 10, rounds: 8 });
+  var texts = cues.map(function (c) { return c.text; });
+  ok('타바타 큐: Are you ready?', texts.indexOf('Are you ready?') >= 0);
+  ok('타바타 큐: GO!', texts.indexOf('GO!') >= 0);
+  ok('타바타 큐: STOP!', texts.indexOf('STOP!') >= 0);
+  ok('타바타 큐: DONE!', texts.indexOf('DONE!') >= 0);
+  ok('타바타 큐: 완료 멘트', texts.indexOf('Workout complete! Great job!') >= 0);
+  ok('타바타 큐: Halfway there! (20초)', texts.indexOf('Halfway there!') >= 0);
+  ok('타바타 큐: 휴식 안내', texts.indexOf('Rest. Round 2 next.') >= 0);
+  eq('타바타 큐: 휴식 안내는 라운드 수만큼', texts.filter(function (t) { return /^Rest\./.test(t || ''); }).length, 7);
+  ok('타바타 큐: 시간순 정렬', cues.every(function (c, i) { return i === 0 || cues[i - 1].at <= c.at; }));
+  ok('타바타 큐: 모두 0초 이후', cues.every(function (c) { return c.at >= 0; }));
+  ok('타바타 큐: 마지막은 완료 멘트', cues[cues.length - 1].text === 'Workout complete! Great job!', cues[cues.length - 1].text);
+  ok('타바타 큐: 텍스트나 효과음 중 하나', cues.every(function (c) { return !!c.text || !!c.sfx; }));
+  ok('타바타 큐: 효과음 종류', ['ready', 'tick', 'workStart', 'workEnd', 'restStart', 'finish', 'complete'].every(function (k) {
+    return cues.some(function (c) { return c.sfx === k; });
+  }));
+  ok('타바타 큐: 모든 큐에 phase', cues.every(function (c) { return !!c.phase; }));
+  var half = cues.filter(function (c) { return c.text === 'Halfway there!'; })[0];
+  eq('타바타 큐: Halfway 시점 (5+10초)', half && half.at, 15);
+
+  var shortCues = C.tabataCues({ workout: 10, rest: 3, rounds: 2 });
+  ok('타바타 큐: 16초 미만엔 Halfway 없음', shortCues.every(function (c) { return c.text !== 'Halfway there!'; }));
+  ok('타바타 큐: 짧은 휴식은 남은 초만 카운트', shortCues.some(function (c) { return c.text === '3' && c.phase === 'rest'; }));
+  ok('타바타 큐: 짧은 휴식엔 안내 멘트 없음', shortCues.every(function (c) { return !/^Rest\./.test(c.text || ''); }));
+
+  var noRestCues = C.tabataCues({ workout: 20, rest: 0, rounds: 2 });
+  ok('타바타 큐: 휴식 0이면 STOP! 없음', noRestCues.every(function (c) { return c.text !== 'STOP!'; }));
+  eq('타바타 큐: 휴식 0이면 라운드마다 GO!', noRestCues.filter(function (c) { return c.text === 'GO!'; }).length, 2);
+
+  eq('타바타 배지: 준비', C.tabataBadge('ready'), '준비');
+  eq('타바타 배지: 운동', C.tabataBadge('work'), '🔥 WORK!');
+  eq('타바타 배지: 휴식', C.tabataBadge('rest'), '💧 REST');
+  eq('타바타 배지: 완료', C.tabataBadge('done'), '🎉 FINISH!');
+  eq('타바타 프리셋', [C.TABATA.workoutPresets, C.TABATA.restPresets], [[20, 30, 40], [10, 15, 20]]);
 
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });

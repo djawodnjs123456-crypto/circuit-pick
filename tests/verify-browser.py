@@ -18,10 +18,14 @@ CIRCUIT PICK 브라우저 검증
 import functools
 import http.server
 import json
+import math
 import os
 import socketserver
+import struct
 import sys
+import tempfile
 import threading
+import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WS = os.path.dirname(ROOT)
@@ -70,9 +74,24 @@ def no_h_overflow(page):
     }""")
 
 
+def make_wav(path, sec=2.0, freq=392.0, rate=22050):
+    """타바타 배경음악 테스트용 짧은 WAV"""
+    with wave.open(path, "w") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        frames = bytearray()
+        for i in range(int(rate * sec)):
+            v = int(12000 * math.sin(2 * math.pi * freq * i / rate))
+            frames += struct.pack("<h", v)
+        w.writeframes(bytes(frames))
+
+
 def wait_cards(page, n, flipped=None, timeout=15000):
     page.wait_for_function(
         """([n, flipped]) => {
+            const grid = document.querySelector('#grid');
+            if (!grid || grid.dataset.phase !== 'dealt') return false;
             const cards = document.querySelectorAll('.card');
             if (cards.length !== n) return false;
             if (flipped === null) return true;
@@ -82,6 +101,15 @@ def wait_cards(page, n, flipped=None, timeout=15000):
         arg=[n, flipped],
         timeout=timeout,
     )
+
+
+def enter(page, mode="circuit"):
+    """홈 허브에서 모드 화면으로 들어갑니다."""
+    if page.is_visible("#viewHome"):
+        page.click(f"#hubCards .hub-card[data-mode='{mode}']")
+        page.wait_for_timeout(300)
+    target = "#viewTabata" if mode == "tabata" else "#viewPlay"
+    page.wait_for_selector(target, state="visible", timeout=5000)
 
 
 def card_names(page):
@@ -125,6 +153,27 @@ def run():
         page.reload(wait_until="load")
         page.wait_for_timeout(400)
 
+        # ---- 홈 허브 ----
+        check("홈: 3장 런처 보임", page.is_visible("#viewHome"))
+        check("홈: 카드 3장", page.eval_on_selector_all("#hubCards .hub-card", "els => els.length") == 3)
+        check("홈: 카드 화면은 숨김", page.eval_on_selector("#viewPlay", "e => e.hidden"))
+        check("홈: 뒤로 버튼 숨김", page.eval_on_selector("#backBtn", "e => e.hidden"))
+        hubs = page.eval_on_selector_all("#hubCards .hub-card", "els => els.map(e => e.dataset.mode)")
+        check("홈: 서킷·줄넘기·타바타 순서", hubs == ["circuit", "rope", "tabata"], str(hubs))
+        check("홈: 제목", "CIRCUIT PICK" in page.inner_text("#viewHome h1"), page.inner_text("#viewHome h1"))
+        check("홈: 부제", "카드로 정하세요" in page.inner_text("#viewHome p"), page.inner_text("#viewHome p"))
+        htxt = page.inner_text("#hubCards")
+        check("홈: 43종목 문구", "43종목 랜덤 카드 뽑기" in htxt, htxt[:120])
+        check("홈: 급수별 문구", "급수별 기술 카드 뽑기" in htxt, htxt[:120])
+        check("홈: 노래+영어 문구", "노래 + 영어 카운트다운" in htxt, htxt[:120])
+        check("홈: 가로 넘침 없음", no_h_overflow(page))
+        page.screenshot(path=os.path.join(SHOTS, "circuit-pick-hub.png"))
+        print("     📸 downloads/circuit-pick-hub.png")
+
+        enter(page, "circuit")
+        check("홈: 서킷으로 진입", page.is_visible("#viewPlay") and page.eval_on_selector("#viewHome", "e => e.hidden"))
+        check("진입: 뒤로 홈 버튼 보임", page.is_visible("#backBtn"))
+
         check("첫 화면: 제목", page.title().find("서킷픽") >= 0, page.title())
         check("첫 화면: 카드 수 기본 4장", page.inner_text("#cntVal") == "4장", page.inner_text("#cntVal"))
         check("첫 화면: 난이도 기본 중급", page.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "intermediate")
@@ -136,8 +185,31 @@ def run():
         page.click("#startBtn")
         page.wait_for_selector("#shuffle.on", timeout=3000)
         check("뽑기: 섞는 연출 표시", page.eval_on_selector("#shuffle", "e => e.classList.contains('on')"))
+        check("뽑기: 가운데 덱 보임", page.is_visible(".sdeck"))
+        check("뽑기: 섞는 중 상태", page.eval_on_selector("#grid", "e => e.dataset.phase") == "shuffling",
+              page.eval_on_selector("#grid", "e => e.dataset.phase"))
+        dealing = False
+        try:
+            page.wait_for_function("() => document.querySelector('#grid').dataset.phase === 'dealing'", timeout=4000)
+            dealing = True
+        except Exception:
+            pass
+        check("뽑기: 카드가 한 장씩 날아오는 중", dealing)
+        flying = page.evaluate("""() => {
+            const st = document.querySelector('.stage').getBoundingClientRect();
+            const cx = st.left + st.width / 2, cy = st.top + st.height / 2;
+            return Array.from(document.querySelectorAll('.card')).filter(c => {
+                if (!c.style.transform) return false;
+                const r = c.getBoundingClientRect();
+                return Math.abs((r.left + r.width / 2) - cx) < st.width * 0.3 &&
+                       Math.abs((r.top + r.height / 2) - cy) < st.height * 0.3;
+            }).length;
+        }""")
+        check("뽑기: 가운데 덱에서 출발", flying >= 1, str(flying))
         wait_cards(page, 4)
-        page.wait_for_timeout(1600)
+        check("뽑기: 나눠주기 끝", page.eval_on_selector("#grid", "e => e.dataset.phase") == "dealt")
+        check("뽑기: 카드가 제자리에", page.evaluate("() => Array.from(document.querySelectorAll('.card')).every(c => !c.style.transform)"))
+        page.wait_for_timeout(300)
         check("뽑기: 카드 4장 펼쳐짐", page.eval_on_selector_all(".card", "els => els.length") == 4)
         check("뽑기: 모두 뒷면", page.eval_on_selector_all(".card.flipped", "els => els.length") == 0)
         check("뽑기: 아래 조작 바 표시", page.eval_on_selector("#bottomBar", "e => !e.hidden"))
@@ -340,6 +412,7 @@ def run():
         page.evaluate("() => localStorage.clear()")
         page.reload(wait_until="load")
         page.wait_for_timeout(300)
+        enter(page, "circuit")
         page.click("#mgrBtn")
         page.wait_for_selector("#mgrModal.show", timeout=3000)
         check("종목 관리: 모달 열림", page.eval_on_selector("#mgrModal", "e => e.classList.contains('show')"))
@@ -380,6 +453,7 @@ def run():
         # 새로고침 후 유지
         page.reload(wait_until="load")
         page.wait_for_timeout(300)
+        enter(page, "circuit")
         page.click("#mgrBtn")
         page.wait_for_selector("#mgrModal.show")
         check("저장 유지: 새로고침 후에도 내 종목", "테스트 셔틀런" in page.inner_text("#customList"))
@@ -395,6 +469,7 @@ def run():
         }""")
         page.reload(wait_until="load")
         page.wait_for_timeout(300)
+        enter(page, "circuit")
         check("풀 확인: 남은 종목 4개", page.inner_text("#poolCount") == "4", page.inner_text("#poolCount"))
         page.click("#startBtn")
         wait_cards(page, 4)
@@ -426,8 +501,9 @@ def run():
         rp.evaluate("() => localStorage.clear()")
         rp.reload(wait_until="load")
         rp.wait_for_timeout(300)
+        enter(rp, "circuit")
 
-        check("줄넘기: 모드 버튼 2개", rp.eval_on_selector_all("#modeSwitch .mode-pill", "els => els.length") == 2)
+        check("줄넘기: 모드 버튼 3개", rp.eval_on_selector_all("#modeSwitch .mode-pill", "els => els.length") == 3)
         rp.click("#modeSwitch .mode-pill[data-mode='rope']")
         rp.wait_for_timeout(350)
         check("줄넘기: 모드 전환", rp.eval_on_selector("#modeSwitch .mode-pill.on", "e => e.dataset.mode") == "rope")
@@ -501,6 +577,7 @@ def run():
         }""")
         rp.reload(wait_until="load")
         rp.wait_for_timeout(400)
+        enter(rp, "rope")
         check("줄넘기: 새로고침 후 모드 유지", rp.eval_on_selector("#modeSwitch .mode-pill.on", "e => e.dataset.mode") == "rope")
         check("줄넘기: 남은 종목 4", rp.inner_text("#poolCount") == "4", rp.inner_text("#poolCount"))
         rp.click("#startBtn")
@@ -533,6 +610,7 @@ def run():
         ap.evaluate("() => localStorage.clear()")
         ap.reload(wait_until="load")
         ap.wait_for_timeout(300)
+        enter(ap, "circuit")
 
         check("랜덤: 난이도 버튼 4개", ap.eval_on_selector_all("#diffs .diff", "els => els.length") == 4)
         check("랜덤: 처음엔 섞기 바 숨김", ap.eval_on_selector("#mixBar", "e => e.hidden") is True)
@@ -600,6 +678,7 @@ def run():
         ap.wait_for_timeout(200)
         ap.reload(wait_until="load")
         ap.wait_for_timeout(350)
+        enter(ap, "circuit")
         check("랜덤: 새로고침 후 유지", ap.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "all")
         check("랜덤: 섞기 값 유지", [ap.inner_text("#mixB"), ap.inner_text("#mixA")] == ["1", "1"],
               str([ap.inner_text("#mixB"), ap.inner_text("#mixA")]))
@@ -632,6 +711,18 @@ def run():
         mp.wait_for_timeout(400)
 
         check("모바일: 가로 넘침 없음", no_h_overflow(mp))
+        check("모바일: 홈 허브 보임", mp.is_visible("#viewHome"))
+        check("모바일: 허브 카드 한 줄에 하나", mp.evaluate("""() => {
+            const c = Array.from(document.querySelectorAll('#hubCards .hub-card'));
+            return c.length === 3 && c[1].getBoundingClientRect().top >= c[0].getBoundingClientRect().bottom - 1
+                && c[2].getBoundingClientRect().top >= c[1].getBoundingClientRect().bottom - 1;
+        }"""))
+        check("모바일: 허브 카드가 화면 폭 안", mp.evaluate("""() => Array.from(document.querySelectorAll('#hubCards .hub-card'))
+            .every(c => { const r = c.getBoundingClientRect(); return r.left >= -1 && r.right <= window.innerWidth + 1; })"""))
+        mp.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile.png"))
+        print("     📸 downloads/circuit-pick-mobile.png")
+
+        enter(mp, "circuit")
         check("모바일: 첫 화면 제목", mp.title().find("서킷픽") >= 0)
         check("모바일: 설정 바 보임", mp.is_visible("#startBtn"))
         mp.click("#startBtn")
@@ -661,8 +752,8 @@ def run():
         })"""))
         mpause = mp.add_style_tag(content=".pose *{animation-delay:-.42s !important; animation-play-state:paused !important}")
         mp.wait_for_timeout(250)
-        mp.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile.png"))
-        print("     📸 downloads/circuit-pick-mobile.png")
+        mp.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile-play.png"))
+        print("     📸 downloads/circuit-pick-mobile-play.png")
         mpause.evaluate("el => el.remove()")
 
         # 모바일 종목 관리
@@ -723,8 +814,211 @@ def run():
         mp.click("#mixBar .mix-step[data-tier='b'] [data-mix='1']")
         mp.wait_for_timeout(200)
         check("모바일 랜덤: 섞기 조절", mp.inner_text("#mixB") == "1", mp.inner_text("#mixB"))
+
+        # 모바일 타바타
+        mp.click("#backBtn")
+        mp.wait_for_timeout(300)
+        check("모바일: 뒤로 홈", mp.is_visible("#viewHome"))
+        mp.click("#hubCards .hub-card[data-mode='tabata']")
+        mp.wait_for_timeout(350)
+        check("모바일 타바타: 열림", mp.is_visible("#viewTabata"))
+        check("모바일 타바타: 가로 넘침 없음", no_h_overflow(mp))
+        check("모바일 타바타: 큰 숫자 보임", mp.is_visible("#tabCount"))
+        check("모바일 타바타: 시작 버튼", mp.is_visible("#tabStart"))
+        check("모바일 타바타: 카운트가 화면 폭 안", mp.evaluate("""() => {
+            const r = document.querySelector('#tabCount').getBoundingClientRect();
+            return r.width > 0 && r.left >= -1 && r.right <= window.innerWidth + 1;
+        }"""))
+        mp.click("#tabStart")
+        mp.wait_for_timeout(400)
+        check("모바일 타바타: 시작됨", "WORK" in mp.inner_text("#tabBadge") or "준비" in mp.inner_text("#tabBadge"), mp.inner_text("#tabBadge"))
+        mp.click("#tabReset")
+        mp.wait_for_timeout(200)
+        mp.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile-tabata.png"))
+        print("     📸 downloads/circuit-pick-mobile-tabata.png")
+
         check("모바일: JS 오류 0건", len(merrs) == 0, " | ".join(merrs[:3]))
         m.close()
+
+        # ---------------------------------------------------------------
+        section("7. 타바타 타이머 (음악 + 영어 TTS)")
+        # ---------------------------------------------------------------
+        tctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        tp = tctx.new_page()
+        terrs = []
+        tp.on("console", lambda x: terrs.append("console: " + x.text) if x.type == "error" else None)
+        tp.on("pageerror", lambda e: terrs.append("pageerror: " + str(e)))
+        tp.goto(BASE + "/index.html", wait_until="load")
+        tp.evaluate("() => localStorage.clear()")
+        tp.reload(wait_until="load")
+        tp.wait_for_timeout(350)
+
+        tp.click("#hubCards .hub-card[data-mode='tabata']")
+        tp.wait_for_timeout(350)
+        check("타바타: 화면 열림", tp.is_visible("#viewTabata"))
+        check("타바타: 카드 화면 숨김", tp.eval_on_selector("#viewPlay", "e => e.hidden"))
+        check("타바타: 뒤로 홈 버튼", tp.is_visible("#backBtn"))
+        check("타바타: 기본 운동 20초", tp.inner_text("#tabWorkVal") == "20초", tp.inner_text("#tabWorkVal"))
+        check("타바타: 기본 휴식 10초", tp.inner_text("#tabRestVal") == "10초", tp.inner_text("#tabRestVal"))
+        check("타바타: 기본 8라운드", tp.inner_text("#tabRoundsVal") == "8R", tp.inner_text("#tabRoundsVal"))
+        check("타바타: 20초 프리셋 선택", tp.eval_on_selector("#tabWorkPresets button.on", "e => e.dataset.w") == "20")
+        check("타바타: 10초 휴식 프리셋 선택", tp.eval_on_selector("#tabRestPresets button.on", "e => e.dataset.r") == "10")
+        check("타바타: 준비 단계", "준비" in tp.inner_text("#tabBadge"), tp.inner_text("#tabBadge"))
+        check("타바타: 총 시간 표시", "남은 시간" in tp.inner_text("#tabTotal"), tp.inner_text("#tabTotal"))
+        check("타바타: 가로 넘침 없음", no_h_overflow(tp))
+        check("타바타: 노래 없이도 시작 가능", not tp.eval_on_selector("#tabStart", "e => e.disabled"))
+
+        tp.click("#tabWorkPlus")
+        check("타바타: 운동 +5초", tp.inner_text("#tabWorkVal") == "25초", tp.inner_text("#tabWorkVal"))
+        tp.click("#tabWorkMinus")
+        tp.click("#tabWorkMinus")
+        check("타바타: 운동 −5초씩", tp.inner_text("#tabWorkVal") == "15초", tp.inner_text("#tabWorkVal"))
+        for _ in range(2):
+            tp.click("#tabWorkMinus")
+        check("타바타: 운동 최소 5초", tp.inner_text("#tabWorkVal") == "5초", tp.inner_text("#tabWorkVal"))
+        check("타바타: 최소에서 − 잠김", tp.eval_on_selector("#tabWorkMinus", "e => e.disabled"))
+        tp.click("#tabWorkPresets button[data-w='30']")
+        check("타바타: 30초 프리셋", tp.inner_text("#tabWorkVal") == "30초", tp.inner_text("#tabWorkVal"))
+        tp.click("#tabRestPresets button[data-r='15']")
+        check("타바타: 휴식 15초 프리셋", tp.inner_text("#tabRestVal") == "15초", tp.inner_text("#tabRestVal"))
+        for _ in range(3):
+            tp.click("#tabRestMinus")
+        check("타바타: 휴식 0초까지", tp.inner_text("#tabRestVal") == "0초", tp.inner_text("#tabRestVal"))
+        check("타바타: 0초에서 − 잠김", tp.eval_on_selector("#tabRestMinus", "e => e.disabled"))
+        tp.click("#tabRoundsPlus")
+        check("타바타: 라운드 +1", tp.inner_text("#tabRoundsVal") == "9R", tp.inner_text("#tabRoundsVal"))
+        for _ in range(11):
+            tp.click("#tabRoundsPlus")
+        check("타바타: 라운드 최대 20", tp.inner_text("#tabRoundsVal") == "20R", tp.inner_text("#tabRoundsVal"))
+        check("타바타: 최대에서 + 잠김", tp.eval_on_selector("#tabRoundsPlus", "e => e.disabled"))
+
+        # 저장 유지
+        tp.reload(wait_until="load")
+        tp.wait_for_timeout(350)
+        enter(tp, "tabata")
+        check("타바타: 설정 저장 유지",
+              [tp.inner_text("#tabWorkVal"), tp.inner_text("#tabRestVal"), tp.inner_text("#tabRoundsVal")] == ["30초", "0초", "20R"],
+              str([tp.inner_text("#tabWorkVal"), tp.inner_text("#tabRestVal"), tp.inner_text("#tabRoundsVal")]))
+
+        # 기본값으로
+        tp.click("#tabWorkPresets button[data-w='20']")
+        tp.click("#tabRestPresets button[data-r='10']")
+        for _ in range(12):
+            tp.click("#tabRoundsMinus")
+        check("타바타: 기본값 복원", tp.inner_text("#tabRoundsVal") == "8R", tp.inner_text("#tabRoundsVal"))
+
+        # 음악 파일
+        wav = os.path.join(tempfile.gettempdir(), "cp_test_music.wav")
+        make_wav(wav)
+        tp.set_input_files("#tabMusicFile", wav)
+        tp.wait_for_timeout(400)
+        check("음악: 파일 이름 표시", "cp_test_music.wav" in tp.inner_text("#tabFile"), tp.inner_text("#tabFile"))
+        check("음악: 빼기 버튼 활성", not tp.eval_on_selector("#tabMusicClear", "e => e.disabled"))
+        check("음악: 오디오 로드", tp.evaluate("() => window.CircuitPickTest.state().music.loaded"))
+        tp.eval_on_selector("#tabVol", "e => { e.value = '40'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
+        tp.wait_for_timeout(200)
+        check("음악: 볼륨 40%", abs(tp.evaluate("() => window.CircuitPickTest.state().music.volume") - 0.4) < 0.03,
+              str(tp.evaluate("() => window.CircuitPickTest.state().music.volume")))
+        tp.eval_on_selector("#tabVol", "e => { e.value = '70'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
+        tp.wait_for_timeout(150)
+
+        # 짧은 세션: 5초 운동 · 휴식 0초 · 1라운드 → 10초
+        for _ in range(3):
+            tp.click("#tabWorkMinus")
+        for _ in range(2):
+            tp.click("#tabRestMinus")
+        for _ in range(7):
+            tp.click("#tabRoundsMinus")
+        check("타바타: 짧은 세션 준비",
+              [tp.inner_text("#tabWorkVal"), tp.inner_text("#tabRestVal"), tp.inner_text("#tabRoundsVal")] == ["5초", "0초", "1R"],
+              str([tp.inner_text("#tabWorkVal"), tp.inner_text("#tabRestVal"), tp.inner_text("#tabRoundsVal")]))
+
+        tp.click("#tabStart")
+        tp.wait_for_timeout(300)
+        st = tp.evaluate("() => window.CircuitPickTest.state()")
+        check("타바타: 시작하면 준비 카운트", st["phase"] == "ready" and 0 < st["count"] <= 5, str(st["phase"]) + "/" + str(st["count"]))
+        check("타바타: 시작 버튼 잠김", tp.eval_on_selector("#tabStart", "e => e.disabled"))
+        check("타바타: 일시정지 버튼 활성", not tp.eval_on_selector("#tabPause", "e => e.disabled"))
+        check("음악: 재생 시작", tp.evaluate("() => window.CircuitPickTest.state().music.playing"))
+        check("TTS: 준비 멘트", "Are you ready?" in tp.evaluate("() => window.CircuitPickTest.state().spoken"),
+              str(tp.evaluate("() => window.CircuitPickTest.state().spoken")))
+
+        samples = []
+        for _ in range(10):
+            tp.wait_for_timeout(200)
+            samples.append(tp.evaluate("() => window.CircuitPickTest.state().music.volume"))
+        check("음악: TTS 중 볼륨 낮춤(더킹)", min(samples) < 0.4, str([round(v, 2) for v in samples]))
+
+        tp.wait_for_timeout(9500)
+        fin = tp.evaluate("() => window.CircuitPickTest.state()")
+        spoken = fin["spoken"]
+        check("타바타: 끝나면 FINISH", fin["phase"] == "done", str(fin["phase"]))
+        check("타바타: 완료 배지", "FINISH" in tp.inner_text("#tabBadge"), tp.inner_text("#tabBadge"))
+        check("TTS: 5·4·3·2·1 카운트", all(n in spoken for n in ["5", "4", "3", "2", "1"]), str(spoken))
+        check("TTS: GO! 멘트", "GO!" in spoken, str(spoken))
+        check("TTS: 마지막 라운드 DONE!", "DONE!" in spoken, str(spoken))
+        check("TTS: 워크아웃 완료 멘트", "Workout complete! Great job!" in spoken, str(spoken))
+        check("TTS: 영어(en-US) 발화", (fin["last"] or {}).get("lang") == "en-US", str(fin["last"]))
+        check("타바타: 음악 정지", not fin["music"]["playing"])
+        check("타바타: 다시 시작 버튼", "다시" in tp.inner_text("#tabStart"), tp.inner_text("#tabStart"))
+
+        tp.click("#tabReset")
+        tp.wait_for_timeout(400)
+        rst = tp.evaluate("() => window.CircuitPickTest.state()")
+        check("타바타: 초기화", rst["phase"] == "ready" and rst["elapsed"] == 0, str(rst["phase"]) + "/" + str(rst["elapsed"]))
+        check("음악: 초기화하면 처음으로", rst["music"]["time"] == 0, str(rst["music"]))
+        check("타바타: 초기화 버튼 잠김", tp.eval_on_selector("#tabReset", "e => e.disabled"))
+
+        # 일시정지
+        tp.click("#tabStart")
+        tp.wait_for_timeout(700)
+        tp.click("#tabPause")
+        tp.wait_for_timeout(250)
+        p1 = tp.evaluate("() => window.CircuitPickTest.state()")
+        tp.wait_for_timeout(800)
+        p2 = tp.evaluate("() => window.CircuitPickTest.state()")
+        check("타바타: 일시정지 유지", abs(p1["elapsed"] - p2["elapsed"]) < 0.06, str(p1["elapsed"]) + " → " + str(p2["elapsed"]))
+        check("타바타: 계속 버튼", "계속" in tp.inner_text("#tabPause"), tp.inner_text("#tabPause"))
+        check("음악: 일시정지도 멈춤", not p2["music"]["playing"])
+        tp.click("#tabPause")
+        tp.wait_for_timeout(500)
+        check("타바타: 다시 진행", tp.evaluate("() => window.CircuitPickTest.state().running"))
+        tp.click("#tabReset")
+        tp.wait_for_timeout(200)
+
+        # WORK / REST 화면 (스크린샷)
+        tp.click("#tabWorkPresets button[data-w='20']")
+        tp.click("#tabRestPresets button[data-r='10']")
+        for _ in range(3):
+            tp.click("#tabRoundsPlus")
+        tp.wait_for_timeout(200)
+        tp.evaluate("() => window.CircuitPickTest.seek(12)")
+        tp.wait_for_timeout(300)
+        w = tp.evaluate("() => window.CircuitPickTest.state()")
+        check("타바타: WORK 단계", w["phase"] == "work", str(w["phase"]))
+        check("타바타: WORK 배지", "WORK" in tp.inner_text("#tabBadge"), tp.inner_text("#tabBadge"))
+        check("타바타: 라운드 표시", "ROUND 1" in tp.inner_text("#tabRound"), tp.inner_text("#tabRound"))
+        check("타바타: 진행 바", tp.eval_on_selector("#tabFill", "e => parseFloat(e.style.width) > 0"))
+        check("타바타: 남은 시간 표시", "남은 시간" in tp.inner_text("#tabTotal"), tp.inner_text("#tabTotal"))
+        tp.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata.png"))
+        print("     📸 downloads/circuit-pick-tabata.png")
+
+        tp.evaluate("() => window.CircuitPickTest.seek(26)")
+        tp.wait_for_timeout(300)
+        r = tp.evaluate("() => window.CircuitPickTest.state()")
+        check("타바타: REST 단계", r["phase"] == "rest", str(r["phase"]))
+        check("타바타: REST 배지", "REST" in tp.inner_text("#tabBadge"), tp.inner_text("#tabBadge"))
+        tp.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-rest.png"))
+        print("     📸 downloads/circuit-pick-tabata-rest.png")
+
+        tp.click("#tabReset")
+        tp.wait_for_timeout(200)
+        tp.click("#backBtn")
+        tp.wait_for_timeout(300)
+        check("타바타: 뒤로 홈", tp.is_visible("#viewHome") and tp.eval_on_selector("#viewTabata", "e => e.hidden"))
+        check("타바타: JS 오류 0건", len(terrs) == 0, " | ".join(terrs[:3]))
+        tp.evaluate("() => localStorage.clear()")
+        tctx.close()
 
         browser.close()
 
@@ -739,7 +1033,9 @@ def run():
             print("  ✗ " + name + "  << " + detail)
     print(f"\n{len(results) - len(failed)} / {len(results)} 통과" + ("  — 전부 통과!" if not failed else f"  (실패 {len(failed)})"))
 
-    for f in ["circuit-pick-home.png", "circuit-pick-revealed.png", "circuit-pick-rope.png", "circuit-pick-mobile.png"]:
+    for f in ["circuit-pick-hub.png", "circuit-pick-home.png", "circuit-pick-revealed.png", "circuit-pick-rope.png",
+              "circuit-pick-tabata.png", "circuit-pick-tabata-rest.png", "circuit-pick-mobile.png",
+              "circuit-pick-mobile-play.png", "circuit-pick-mobile-tabata.png"]:
         path = os.path.join(SHOTS, f)
         print(("  ✓ " if os.path.exists(path) else "  ✗ ") + f + f"  ({os.path.getsize(path)} bytes)" if os.path.exists(path) else f"  ✗ {f} 없음")
 

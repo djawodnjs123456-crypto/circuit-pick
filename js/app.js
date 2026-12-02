@@ -14,10 +14,12 @@
     disabled: 'cp_disabled_v2',
     customV1: 'cp_custom_v1',
     disabledV1: 'cp_disabled_v1',
-    settings: 'cp_settings_v1'
+    settings: 'cp_settings_v1',
+    tabata: 'cp_tabata_v1'
   };
 
   var App = {
+    view: 'home',
     mode: C.DEFAULT_MODE,
     count: C.DEFAULT_COUNT,
     difficulty: C.DEFAULT_DIFFICULTY,
@@ -26,6 +28,7 @@
     mix: { b: 0, i: 0, a: 0 },
     custom: { circuit: [], rope: [] },
     disabled: { circuit: [], rope: [] },
+    tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7 },
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -96,6 +99,7 @@
       App.timerSec = C.TIMER_PRESETS.indexOf(sec) >= 0 ? sec : 30;
       App.mix = C.normalizeMix(s.mix);
     } catch (e) {}
+    loadTabata();
     App.custom = readModeMap(LS.custom, LS.customV1, function (x) { return x && x.name && x.target; });
     App.disabled = readModeMap(LS.disabled, LS.disabledV1, function (x) { return typeof x === 'string'; });
     App.disabled.circuit = App.disabled.circuit.map(String);
@@ -127,6 +131,26 @@
   function saveCustom() { safeSet(LS.custom, JSON.stringify(App.custom)); }
   function saveDisabled() { safeSet(LS.disabled, JSON.stringify(App.disabled)); }
 
+  /* ---------- 타바타 설정 저장 ---------- */
+  function loadTabata() {
+    try {
+      var s = JSON.parse(safeGet(LS.tabata) || '{}') || {};
+      var n = C.normalizeTabata(s);
+      App.tabata = {
+        workout: n.workout,
+        rest: n.rest,
+        rounds: n.rounds,
+        volume: Math.max(0, Math.min(1, num(s.volume, 0.7)))
+      };
+    } catch (e) {}
+  }
+  function saveTabata() {
+    safeSet(LS.tabata, JSON.stringify({
+      workout: App.tabata.workout, rest: App.tabata.rest,
+      rounds: App.tabata.rounds, volume: App.tabata.volume
+    }));
+  }
+
   function myCustom() { return App.custom[App.mode] || (App.custom[App.mode] = []); }
   function myDisabled() { return App.disabled[App.mode] || (App.disabled[App.mode] = []); }
 
@@ -141,6 +165,14 @@
   }
 
   function updateHeader() {
+    $$('#modeSwitch .mode-pill').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.mode === App.mode);
+    });
+    el.brandSub.textContent = C.modeById(App.mode).sub;
+    el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
+    el.soundBtn.classList.toggle('off', !App.sound);
+    if (App.mode === 'tabata') return;
+
     var n = poolSize();
     el.poolCount.textContent = n;
     el.mgrBadge.textContent = n;
@@ -151,10 +183,6 @@
     $$('#diffs .diff').forEach(function (b) {
       b.classList.toggle('on', b.dataset.diff === App.difficulty);
     });
-    $$('#modeSwitch .mode-pill').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.mode === App.mode);
-    });
-    el.brandSub.textContent = C.modeById(App.mode).sub;
     var advBtn = document.querySelector('#diffs .diff[data-diff="advanced"] span');
     if (advBtn) advBtn.textContent = App.mode === 'rope' ? '상급' : '고급';
     if (el.mixALabel) el.mixALabel.textContent = App.mode === 'rope' ? '상급' : '고급';
@@ -164,8 +192,6 @@
     el.heroDesc.innerHTML = App.mode === 'rope'
       ? '초급·중급·고급 스킬을 카드로 뽑아요. <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여 펼쳐집니다. 하나씩 뒤집거나, 한 번에 모두 뒤집으세요.'
       : '카드 수와 난이도를 고르고 <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여서 펼쳐집니다. 하나씩 눌러 뒤집거나, 한 번에 모두 뒤집으세요.';
-    el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
-    el.soundBtn.classList.toggle('off', !App.sound);
     el.timerBtn.textContent = timerLabel();
     renderMix();
     $$('#presetGroup .preset').forEach(function (b) {
@@ -208,17 +234,67 @@
   function setMode(m) {
     m = C.normalizeMode(m);
     if (m === App.mode) return;
+    if (App.mode === 'tabata') tabataReset();
     App.mode = m;
     App.phase = 'idle';
     App.cards = [];
     App.drawToken++;
     App.flipToken++;
     stopTimer();
-    Form.cat = C.categoryIds(App.mode)[0];
+    var cats = C.categoryIds(App.mode);
+    if (cats.length) Form.cat = cats[0];
     saveSettings();
     updateHeader();
     renderStage();
     if (el.mgrModal.classList.contains('show')) renderManager();
+    Sfx.tap();
+  }
+
+  /* =========================================================
+   * 화면 전환 (홈 ↔ 플레이 ↔ 타바타)
+   * ======================================================= */
+  function applyView() {
+    var v = App.view;
+    el.viewHome.hidden = v !== 'home';
+    el.viewPlay.hidden = v !== 'play';
+    el.viewTabata.hidden = v !== 'tabata';
+    el.backBtn.hidden = v === 'home';
+    el.topMid.hidden = v !== 'play';
+    el.poolChip.hidden = v !== 'play';
+    el.cardChip.hidden = v !== 'play';
+    el.mgrBtn.hidden = v !== 'play';
+    if (v !== 'play') {
+      el.mixBar.hidden = true;
+      el.timerBar.hidden = true;
+      el.bottomBar.hidden = true;
+    } else {
+      renderMix();
+      el.bottomBar.hidden = !(App.phase === 'dealt' && App.cards.length > 0);
+    }
+    if (v === 'tabata') {
+      el.tabata = el.viewTabata;
+      renderTabataSettings();
+      renderTabataDisplay();
+    }
+  }
+
+  function enterMode(m) {
+    m = C.normalizeMode(m);
+    if (m !== App.mode) setMode(m);
+    App.view = m === 'tabata' ? 'tabata' : 'play';
+    applyView();
+    if (App.view === 'play') {
+      renderStage();
+      requestAnimationFrame(layout);
+    }
+  }
+
+  function goHome() {
+    if (App.view === 'home') return;
+    stopTimer();
+    tabataPause();
+    App.view = 'home';
+    applyView();
     Sfx.tap();
   }
 
@@ -231,33 +307,42 @@
     var tierInfo = C.difficultyById(c.tier) || C.difficultyById(App.difficulty) || C.DIFFICULTIES[1];
     var showTier = rope || App.difficulty === 'all';
     var badge = showTier ? (tierInfo.emoji + ' ' + diffLabel(tierInfo)) : (c.catIcon + ' ' + c.catLabel);
-    var body = rope
-      ? '<div class="rname">' + esc(c.name) + '</div>' +
-        '<div class="btarget">' + c.amount + '<small>' + esc(c.unit) + '</small></div>' +
-        '<div class="btip">' + esc(c.tip) + '</div>'
-      : '<div class="bpose">' + (P ? P.svg(P.typeFor(c)) : '<span class="bemoji">' + c.emoji + '</span>') + '</div>' +
-        '<div class="btarget">' + c.amount + '<small>' + esc(c.unit) + '</small></div>' +
-        '<div class="bname">' + esc(c.name) + '</div>' +
-        '<div class="btip">' + esc(c.tip) + '</div>';
+    var target = '<div class="btarget"><b>' + c.amount + '</b><small>' + esc(c.unit) + '</small></div>';
+    var stage = rope
+      ? '<div class="bstage"><div class="rname">' + esc(c.name) + '</div></div>'
+      : '<div class="bstage"><div class="bpose">' +
+          (P ? P.svg(P.typeFor(c)) : '<span class="bemoji">' + c.emoji + '</span>') +
+        '</div></div>';
+    var foot = '<div class="bfoot">' +
+        '<div class="brow">' +
+          (rope ? '' : '<div class="bname">' + esc(c.name) + '</div>') +
+          target +
+        '</div>' +
+        '<div class="btip">' + esc(c.tip) + '</div>' +
+      '</div>';
+    var face = rope ? ' rope' : '';
     return '' +
-      '<div class="card' + (c.flipped ? ' flipped' : '') + (c.boss ? ' boss' : '') + (rope ? ' rope' : '') + '"' +
+      '<div class="card cat-' + c.cat + (c.flipped ? ' flipped' : '') + (c.boss ? ' boss' : '') + face + '"' +
       ' data-i="' + i + '" role="button" tabindex="0" style="--acc:' + acc + ';--d:' + (i * 70) + 'ms"' +
       ' aria-label="' + (i + 1) + '번 카드' + (c.flipped ? ' · ' + esc(c.name) : ' · 눌러서 뒤집기') + '">' +
         '<div class="ci">' +
           '<div class="face front">' +
+            '<span class="fframe"></span>' +
+            '<span class="fsheen"></span>' +
             '<span class="fcorner tl"></span><span class="fcorner tr"></span>' +
             '<span class="fcorner bl"></span><span class="fcorner br"></span>' +
-            '<span class="femblem">⚡</span>' +
+            '<span class="femblem"><b>⚡</b></span>' +
             '<span class="fbrand">CIRCUIT<br><span>PICK</span></span>' +
-            '<span class="fno">' + (i + 1) + '번</span>' +
+            '<span class="fno">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
           '</div>' +
           '<div class="face back">' +
             '<div class="bhead">' +
               '<span class="bcat">' + badge + '</span>' +
               (c.boss ? '<span class="bboss">🔥 BOSS</span>' : '') +
+              '<button class="reroll" data-reroll="' + i + '" title="이 카드만 다시 뽑기" aria-label="' + (i + 1) + '번 카드만 다시 뽑기">↻</button>' +
             '</div>' +
-            body +
-            '<button class="reroll" data-reroll="' + i + '" title="이 카드만 다시 뽑기" aria-label="' + (i + 1) + '번 카드만 다시 뽑기">↻</button>' +
+            stage +
+            foot +
           '</div>' +
         '</div>' +
       '</div>';
@@ -270,7 +355,7 @@
   }
 
   function layout() {
-    if (App.phase !== 'dealt' || !App.cards.length) return;
+    if ((App.phase !== 'dealt' && App.phase !== 'dealing') || !App.cards.length) return;
     var stage = el.stage;
     var w = stage.clientWidth;
     var h = stage.clientHeight;
@@ -293,30 +378,24 @@
     el.grid.style.setProperty('--gap', gap + 'px');
   }
 
-  function renderStage() {
-    var showingCards = App.phase === 'dealt' && App.cards.length > 0;
+  function renderStage(skipGrid) {
+    if (App.mode === 'tabata') return;
+    var showingCards = (App.phase === 'dealt' || App.phase === 'dealing') && App.cards.length > 0;
     el.idle.classList.toggle('hidden', App.phase !== 'idle');
-    el.shuffle.classList.toggle('on', App.phase === 'shuffling');
-    el.bottomBar.hidden = !showingCards;
-    el.startBtn.disabled = App.phase === 'shuffling';
+    el.shuffle.classList.toggle('on', App.phase === 'shuffling' || App.phase === 'dealing');
+    el.bottomBar.hidden = App.phase !== 'dealt' || !showingCards;
+    el.startBtn.disabled = App.phase === 'shuffling' || App.phase === 'dealing';
     el.grid.dataset.n = showingCards ? String(App.cards.length) : '0';
+    el.grid.dataset.phase = App.phase;
 
     if (showingCards) {
-      el.grid.innerHTML = App.cards.map(cardHTML).join('');
-      $$('.card.dealing', el.grid).forEach(function (c) { c.classList.remove('dealing'); });
-      // 새로 뽑힌 카드에 차례대로 등장 애니메이션
-      $$('.card', el.grid).forEach(function (node, i) {
-        node.classList.add('dealing');
-        node.addEventListener('animationend', function once() {
-          node.classList.remove('dealing');
-          node.removeEventListener('animationend', once);
+      if (!skipGrid) {
+        el.grid.innerHTML = App.cards.map(cardHTML).join('');
+        requestAnimationFrame(function () {
+          layout();
+          setTimeout(layout, 60);
         });
-      });
-      // 이미 뒤집힌 카드(타이머 중 상태 유지 등)가 없으므로 그대로
-      requestAnimationFrame(function () {
-        layout();
-        setTimeout(layout, 60);
-      });
+      }
     } else {
       el.grid.innerHTML = '';
     }
@@ -336,7 +415,7 @@
    * 뽑기
    * ======================================================= */
   function startDraw() {
-    if (App.phase === 'shuffling') return;
+    if (App.phase === 'shuffling' || App.phase === 'dealing') return;
     stopTimer();
     var deck = activeDeck();
     var pool = C.deckFor(App.difficulty, deck);
@@ -370,21 +449,73 @@
     });
     App.flipToken++;
     App.phase = 'shuffling';
+    if (el.slabel) el.slabel.style.opacity = '';
     renderStage();
 
     Sfx.unlock();
     Sfx.riffle();
 
     var token = ++App.drawToken;
-    var wait = App.reduced ? 280 : 1180;
     setTimeout(function () {
       if (token !== App.drawToken) return;
-      App.phase = 'dealt';
+      App.phase = 'dealing';
       renderStage();
-      App.cards.forEach(function (_, i) {
-        setTimeout(function () { Sfx.dealTick(i); }, App.reduced ? 0 : i * 70);
+      dealCards(token);
+    }, App.reduced ? 180 : 760);
+  }
+
+  /* 가운데 덱에서 카드가 한 장씩 날아가 자리를 잡습니다. */
+  function dealCards(token) {
+    var nodes = $$('.card', el.grid);
+    if (!nodes.length) {
+      App.phase = 'dealt';
+      renderStage(true);
+      return;
+    }
+    layout();
+    if (el.slabel) el.slabel.style.opacity = '0';
+    var deck = el.sdeck ? el.sdeck.getBoundingClientRect() : null;
+    var stage = el.stage.getBoundingClientRect();
+    var cx = deck && deck.width ? deck.left + deck.width / 2 : stage.left + stage.width / 2;
+    var cy = deck && deck.height ? deck.top + deck.height / 2 : stage.top + stage.height / 2;
+    var step = App.reduced ? 18 : 90;
+    var fly = App.reduced ? 20 : 480;
+
+    var rects = nodes.map(function (n) { return n.getBoundingClientRect(); });
+    nodes.forEach(function (node, i) {
+      var r = rects[i];
+      var dx = cx - (r.left + r.width / 2);
+      var dy = cy - (r.top + r.height / 2);
+      var rot = ((i % 3) - 1) * 5;
+      node.style.transition = 'none';
+      node.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.72) rotate(' + rot + 'deg)';
+      node.style.opacity = '0.9';
+    });
+
+    requestAnimationFrame(function () {
+      nodes.forEach(function (node, i) {
+        setTimeout(function () {
+          if (token !== App.drawToken) return;
+          Sfx.dealCard(i);
+          node.style.transition = 'transform ' + fly + 'ms cubic-bezier(.2,.85,.3,1), opacity 260ms ease-out';
+          node.style.transform = 'translate(0,0) scale(1) rotate(0deg)';
+          node.style.opacity = '1';
+          if (i === nodes.length - 1) {
+            setTimeout(function () {
+              if (token !== App.drawToken) return;
+              nodes.forEach(function (n) { n.style.transform = ''; n.style.transition = ''; n.style.opacity = ''; });
+              el.shuffle.classList.add('fade');
+              setTimeout(function () {
+                if (token !== App.drawToken) return;
+                el.shuffle.classList.remove('fade');
+                App.phase = 'dealt';
+                renderStage(true);
+              }, App.reduced ? 30 : 300);
+            }, fly + 30);
+          }
+        }, i * step);
       });
-    }, wait);
+    });
   }
 
   /* =========================================================
@@ -601,6 +732,332 @@
   }
 
   /* =========================================================
+   * 타바타 타이머 (음악 + 영어 TTS)
+   * ======================================================= */
+  var Tab = {
+    timeline: null,
+    cues: [],
+    cueIdx: 0,
+    running: false,
+    paused: false,
+    done: false,
+    startedAt: 0,
+    elapsed: 0,
+    raf: 0,
+    audio: null,
+    url: null,
+    fileName: '',
+    volTimer: 0,
+    duckTimer: 0,
+    speakTimer: 0,
+    spoken: [],
+    last: null
+  };
+
+  function tabataSettings() { return C.normalizeTabata(App.tabata); }
+
+  function tabataPrepare() {
+    var s = tabataSettings();
+    Tab.timeline = C.tabataTimeline(s);
+    Tab.cues = C.tabataCues(s);
+    Tab.cueIdx = 0;
+  }
+
+  /* ---------- 음악 ---------- */
+  function ensureAudio() {
+    if (Tab.audio) return Tab.audio;
+    var a = new Audio();
+    a.loop = true;
+    a.preload = 'auto';
+    a.volume = App.tabata.volume;
+    Tab.audio = a;
+    return a;
+  }
+
+  function fadeVolume(level, ms) {
+    var a = Tab.audio;
+    if (!a || !Tab.url) return;
+    var target = Math.max(0, Math.min(1, App.tabata.volume * level));
+    clearInterval(Tab.volTimer);
+    var from = a.volume;
+    var dur = ms == null ? 170 : ms;
+    if (dur <= 0 || Math.abs(target - from) < 0.008) { a.volume = target; return; }
+    var t0 = Date.now();
+    Tab.volTimer = setInterval(function () {
+      var k = Math.min(1, (Date.now() - t0) / dur);
+      a.volume = from + (target - from) * k;
+      if (k >= 1) clearInterval(Tab.volTimer);
+    }, 28);
+  }
+
+  function playMusic() {
+    if (!Tab.url) return;
+    var a = ensureAudio();
+    a.volume = App.tabata.volume;
+    try {
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function stopMusic(rewind) {
+    if (!Tab.audio) return;
+    fadeVolume(1, 0);
+    try { Tab.audio.pause(); } catch (e) {}
+    if (rewind) { try { Tab.audio.currentTime = 0; } catch (e) {} }
+  }
+
+  function setMusicFile(file) {
+    stopMusic(true);
+    if (Tab.url) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} Tab.url = null; }
+    if (!file) {
+      Tab.fileName = '';
+      if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
+      renderTabataSettings();
+      return;
+    }
+    Tab.url = URL.createObjectURL(file);
+    Tab.fileName = file.name || '노래 파일';
+    var a = ensureAudio();
+    a.src = Tab.url;
+    try { a.load(); } catch (e) {}
+    renderTabataSettings();
+    if (Tab.running && !Tab.paused) playMusic();
+    toast('🎵 ' + Tab.fileName + ' 준비 완료');
+  }
+
+  function setVolume(v) {
+    App.tabata.volume = Math.max(0, Math.min(1, v));
+    if (Tab.audio) Tab.audio.volume = App.tabata.volume;
+    saveTabata();
+  }
+
+  /* ---------- 영어 코치 (TTS) + 음악 더킹 ---------- */
+  function pickVoice() {
+    var synth = window.speechSynthesis;
+    if (!synth || !synth.getVoices) return null;
+    var list;
+    try { list = synth.getVoices() || []; } catch (e) { return null; }
+    if (!list.length) return null;
+    var pref = ['Google US English', 'Microsoft Aria', 'Microsoft Zira', 'Samantha', 'Karen', 'Alex'];
+    var i, p;
+    for (p = 0; p < pref.length; p++) {
+      for (i = 0; i < list.length; i++) {
+        if (list[i].name && list[i].name.indexOf(pref[p]) >= 0) return list[i];
+      }
+    }
+    for (i = 0; i < list.length; i++) if (/^en[-_]US/i.test(list[i].lang || '')) return list[i];
+    for (i = 0; i < list.length; i++) if (/^en/i.test(list[i].lang || '')) return list[i];
+    return null;
+  }
+
+  function duck() {
+    clearTimeout(Tab.duckTimer);
+    fadeVolume(0.25, 130);
+  }
+
+  function restoreMusic() {
+    clearTimeout(Tab.duckTimer);
+    Tab.duckTimer = setTimeout(function () { fadeVolume(1, 240); }, 150);
+  }
+
+  function speak(text) {
+    if (!text) return;
+    Tab.spoken.push(text);
+    if (Tab.spoken.length > 40) Tab.spoken.shift();
+    Tab.last = { text: text, lang: 'en-US' };
+    if (!App.sound) return;
+    var synth = window.speechSynthesis;
+    if (!synth) return;
+    var u;
+    try { u = new SpeechSynthesisUtterance(text); } catch (e) { return; }
+    u.lang = 'en-US';
+    u.rate = 1.02;
+    u.pitch = 1;
+    u.volume = 1;
+    var v = pickVoice();
+    if (v) { try { u.voice = v; } catch (e) {} }
+    u.onstart = duck;
+    u.onend = restoreMusic;
+    u.onerror = restoreMusic;
+    duck();
+    try { synth.speak(u); } catch (e) { restoreMusic(); }
+    /* onend가 안 와도 음악은 돌아오게 (안전장치) */
+    clearTimeout(Tab.speakTimer);
+    Tab.speakTimer = setTimeout(restoreMusic, Math.max(950, 340 + text.length * 105));
+  }
+
+  function fireCue(c) {
+    if (c.sfx === 'ready') Sfx.tabataReady();
+    else if (c.sfx === 'tick') Sfx.tabataTick();
+    else if (c.sfx === 'workStart') Sfx.tabataWork();
+    else if (c.sfx === 'workEnd') Sfx.tabataStop();
+    else if (c.sfx === 'restStart') Sfx.tabataRest();
+    else if (c.sfx === 'finish') Sfx.tabataFinish();
+    else if (c.sfx === 'complete') Sfx.fanfare();
+    if (c.text) speak(c.text);
+  }
+
+  function pumpCues() {
+    while (Tab.cueIdx < Tab.cues.length && Tab.cues[Tab.cueIdx].at <= Tab.elapsed + 1e-9) {
+      fireCue(Tab.cues[Tab.cueIdx]);
+      Tab.cueIdx++;
+    }
+  }
+
+  /* ---------- 진행 ---------- */
+  function tabataStart() {
+    Sfx.unlock();
+    if (Tab.paused) {
+      Tab.paused = false;
+      Tab.startedAt = Date.now() - Tab.elapsed * 1000;
+      playMusic();
+      loopTabata();
+      renderTabataDisplay();
+      return;
+    }
+    if (Tab.running) return;
+    if (Tab.done) tabataReset();
+    if (!Tab.timeline) tabataPrepare();
+    Tab.elapsed = 0;
+    Tab.cueIdx = 0;
+    Tab.done = false;
+    Tab.running = true;
+    Tab.paused = false;
+    Tab.spoken = [];
+    Tab.startedAt = Date.now();
+    playMusic();
+    renderTabataDisplay();
+    pumpCues();
+    loopTabata();
+  }
+
+  function tabataPause() {
+    if (!Tab.running || Tab.paused) return;
+    Tab.elapsed = Math.min(Tab.timeline.total, (Date.now() - Tab.startedAt) / 1000);
+    Tab.paused = true;
+    cancelAnimationFrame(Tab.raf);
+    stopMusic(false);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    restoreMusic();
+    renderTabataDisplay();
+  }
+
+  function tabataReset() {
+    Tab.running = false;
+    Tab.paused = false;
+    Tab.done = false;
+    Tab.elapsed = 0;
+    Tab.cueIdx = 0;
+    cancelAnimationFrame(Tab.raf);
+    clearTimeout(Tab.speakTimer);
+    clearTimeout(Tab.duckTimer);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    stopMusic(true);
+    tabataPrepare();
+    renderTabataDisplay();
+  }
+
+  function finishTabata() {
+    Tab.elapsed = Tab.timeline.total;
+    pumpCues();
+    Tab.done = true;
+    Tab.running = false;
+    Tab.paused = false;
+    cancelAnimationFrame(Tab.raf);
+    stopMusic(false);
+    renderTabataDisplay();
+  }
+
+  function loopTabata() {
+    cancelAnimationFrame(Tab.raf);
+    function step() {
+      if (!Tab.running || Tab.paused) return;
+      Tab.elapsed = (Date.now() - Tab.startedAt) / 1000;
+      if (Tab.elapsed >= Tab.timeline.total) { finishTabata(); return; }
+      pumpCues();
+      renderTabataDisplay();
+      Tab.raf = requestAnimationFrame(step);
+    }
+    Tab.raf = requestAnimationFrame(step);
+  }
+
+  /* ---------- 설정 ---------- */
+  function applyTabataSettings() {
+    var n = C.normalizeTabata(App.tabata);
+    App.tabata.workout = n.workout;
+    App.tabata.rest = n.rest;
+    App.tabata.rounds = n.rounds;
+    saveTabata();
+    var wasActive = Tab.running || Tab.paused || Tab.done || Tab.elapsed > 0;
+    tabataReset();
+    renderTabataSettings();
+    if (wasActive) toast('⏱️ 설정을 바꿔 처음부터 다시 준비했어요');
+  }
+
+  function nudgeTabata(key, dir) {
+    var spec = key === 'workout' ? C.TABATA.workout : (key === 'rest' ? C.TABATA.rest : C.TABATA.rounds);
+    var s = tabataSettings();
+    s[key] = s[key] + dir * spec.step;
+    App.tabata[key] = s[key];
+    applyTabataSettings();
+    Sfx.tap();
+  }
+
+  function setTabataValue(key, val) {
+    App.tabata[key] = val;
+    applyTabataSettings();
+    Sfx.tap();
+  }
+
+  /* ---------- 그리기 ---------- */
+  function renderTabataSettings() {
+    var s = tabataSettings();
+    el.tabWorkVal.textContent = s.workout + '초';
+    el.tabRestVal.textContent = s.rest + '초';
+    el.tabRoundsVal.textContent = s.rounds + 'R';
+    el.tabWorkMinus.disabled = s.workout <= C.TABATA.workout.min;
+    el.tabWorkPlus.disabled = s.workout >= C.TABATA.workout.max;
+    el.tabRestMinus.disabled = s.rest <= C.TABATA.rest.min;
+    el.tabRestPlus.disabled = s.rest >= C.TABATA.rest.max;
+    el.tabRoundsMinus.disabled = s.rounds <= C.TABATA.rounds.min;
+    el.tabRoundsPlus.disabled = s.rounds >= C.TABATA.rounds.max;
+    $$('#tabWorkPresets button').forEach(function (b) {
+      b.classList.toggle('on', num(b.dataset.w, -1) === s.workout);
+    });
+    $$('#tabRestPresets button').forEach(function (b) {
+      b.classList.toggle('on', num(b.dataset.r, -1) === s.rest);
+    });
+    el.tabFile.textContent = Tab.fileName || '노래 없이 진행';
+    el.tabFile.classList.toggle('on', !!Tab.fileName);
+    el.tabMusicClear.disabled = !Tab.fileName;
+    el.tabVol.value = String(Math.round(App.tabata.volume * 100));
+  }
+
+  function renderTabataDisplay() {
+    if (!Tab.timeline) tabataPrepare();
+    var tl = Tab.timeline;
+    var st = C.tabataStateAt(tl, Tab.elapsed);
+    el.tabata.dataset.phase = st.phase;
+    el.tabBadge.textContent = C.tabataBadge(st.phase);
+    el.tabCount.textContent = String(st.count);
+    el.tabRound.textContent = st.phase === 'ready'
+      ? ('ROUND 1 / ' + st.rounds)
+      : (st.phase === 'done'
+        ? ('ROUND ' + st.rounds + ' / ' + st.rounds)
+        : ('ROUND ' + st.round + ' / ' + st.rounds));
+    el.tabTotal.textContent = '남은 시간 ' + C.formatClock(st.totalCount);
+    el.tabFill.style.width = (st.totalProgress * 100).toFixed(2) + '%';
+
+    var live = Tab.running && !Tab.paused;
+    el.tabStart.textContent = Tab.done ? '↻ 다시 시작' : '▶ 시작';
+    el.tabStart.disabled = live || Tab.paused;
+    el.tabPause.textContent = Tab.paused ? '▶ 계속' : '⏸ 일시정지';
+    el.tabPause.disabled = !Tab.running;
+    el.tabReset.disabled = !(Tab.running || Tab.paused || Tab.done || Tab.elapsed > 0);
+  }
+
+  /* =========================================================
    * 종목 관리
    * ======================================================= */
   function markForm() {
@@ -756,6 +1213,45 @@
    * 이벤트 연결
    * ======================================================= */
   function bind() {
+    /* 홈 · 모드 이동 */
+    $$('#hubCards .hub-card').forEach(function (b) {
+      b.addEventListener('click', function () {
+        Sfx.unlock();
+        enterMode(b.dataset.mode);
+      });
+    });
+    el.backBtn.addEventListener('click', goHome);
+    el.brandHome.addEventListener('click', goHome);
+
+    /* 타바타 */
+    el.tabWorkMinus.addEventListener('click', function () { nudgeTabata('workout', -1); });
+    el.tabWorkPlus.addEventListener('click', function () { nudgeTabata('workout', 1); });
+    el.tabRestMinus.addEventListener('click', function () { nudgeTabata('rest', -1); });
+    el.tabRestPlus.addEventListener('click', function () { nudgeTabata('rest', 1); });
+    el.tabRoundsMinus.addEventListener('click', function () { nudgeTabata('rounds', -1); });
+    el.tabRoundsPlus.addEventListener('click', function () { nudgeTabata('rounds', 1); });
+    $$('#tabWorkPresets button').forEach(function (b) {
+      b.addEventListener('click', function () { setTabataValue('workout', num(b.dataset.w, 20)); });
+    });
+    $$('#tabRestPresets button').forEach(function (b) {
+      b.addEventListener('click', function () { setTabataValue('rest', num(b.dataset.r, 10)); });
+    });
+    el.tabMusicBtn.addEventListener('click', function () { el.tabMusicFile.click(); });
+    el.tabMusicFile.addEventListener('change', function () {
+      var f = el.tabMusicFile.files && el.tabMusicFile.files[0];
+      setMusicFile(f || null);
+      el.tabMusicFile.value = '';
+    });
+    el.tabMusicClear.addEventListener('click', function () { setMusicFile(null); });
+    el.tabVol.addEventListener('input', function () {
+      setVolume(num(el.tabVol.value, 70) / 100);
+    });
+    el.tabStart.addEventListener('click', function () { tabataStart(); });
+    el.tabPause.addEventListener('click', function () {
+      if (Tab.paused) tabataStart(); else tabataPause();
+    });
+    el.tabReset.addEventListener('click', function () { tabataReset(); Sfx.tap(); });
+
     el.cntMinus.addEventListener('click', function () {
       App.count = C.clampCount(App.count - 1);
       saveSettings(); updateHeader();
@@ -765,7 +1261,7 @@
       saveSettings(); updateHeader();
     });
     $$('#modeSwitch .mode-pill').forEach(function (b) {
-      b.addEventListener('click', function () { setMode(b.dataset.mode); });
+      b.addEventListener('click', function () { enterMode(b.dataset.mode); });
     });
     $$('#diffs .diff').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -932,9 +1428,38 @@
       var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
         if (el.mgrModal.classList.contains('show')) { closeManager(); e.preventDefault(); }
+        else if (App.view !== 'home') { goHome(); e.preventDefault(); }
         return;
       }
       if (typing || el.mgrModal.classList.contains('show')) return;
+
+      /* 홈: 1·2·3 으로 모드 선택 */
+      if (App.view === 'home') {
+        if (/^[1-3]$/.test(e.key)) {
+          e.preventDefault();
+          enterMode(['circuit', 'rope', 'tabata'][num(e.key, 1) - 1]);
+        }
+        return;
+      }
+
+      /* 타바타: Space 시작/일시정지, R 초기화 */
+      if (App.mode === 'tabata' && App.view === 'tabata') {
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (tag === 'button') return;
+          e.preventDefault();
+          if (Tab.paused || !Tab.running) tabataStart();
+          else tabataPause();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          tabataReset();
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault(); toggleFull();
+        } else if (e.key === 's' || e.key === 'S') {
+          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); saveSettings(); updateHeader();
+        }
+        return;
+      }
+
       if (e.key === ' ' || e.key === 'Enter') {
         if (tag === 'button') return;
         e.preventDefault(); startDraw();
@@ -957,7 +1482,9 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && Timer.running && !Timer.paused) togglePause();
+      if (!document.hidden) return;
+      if (Timer.running && !Timer.paused) togglePause();
+      if (Tab.running && !Tab.paused) tabataPause();
     });
   }
 
@@ -975,6 +1502,15 @@
    * 초기화
    * ======================================================= */
   function cache() {
+    el.viewHome = $('#viewHome');
+    el.viewPlay = $('#viewPlay');
+    el.viewTabata = $('#viewTabata');
+    el.tabata = el.viewTabata;
+    el.hubCards = $('#hubCards');
+    el.backBtn = $('#backBtn');
+    el.brandHome = $('#brandHome');
+    el.topMid = $('.top-mid');
+    el.cardChip = $('#cardChip');
     el.poolChip = $('#poolChip');
     el.poolCount = $('#poolCount');
     el.cardChipN = $('#cardChipN');
@@ -1039,6 +1575,32 @@
     el.fAdd = $('#fAdd');
     el.toast = $('#toast');
     el.flash = $('#flash');
+    el.sdeck = $('.sdeck');
+    el.slabel = $('.slabel');
+
+    /* 타바타 */
+    el.tabWorkMinus = $('#tabWorkMinus');
+    el.tabWorkPlus = $('#tabWorkPlus');
+    el.tabWorkVal = $('#tabWorkVal');
+    el.tabRestMinus = $('#tabRestMinus');
+    el.tabRestPlus = $('#tabRestPlus');
+    el.tabRestVal = $('#tabRestVal');
+    el.tabRoundsMinus = $('#tabRoundsMinus');
+    el.tabRoundsPlus = $('#tabRoundsPlus');
+    el.tabRoundsVal = $('#tabRoundsVal');
+    el.tabMusicBtn = $('#tabMusicBtn');
+    el.tabMusicFile = $('#tabMusicFile');
+    el.tabMusicClear = $('#tabMusicClear');
+    el.tabFile = $('#tabFile');
+    el.tabVol = $('#tabVol');
+    el.tabBadge = $('#tabBadge');
+    el.tabCount = $('#tabCount');
+    el.tabRound = $('#tabRound');
+    el.tabTotal = $('#tabTotal');
+    el.tabFill = $('#tabFill');
+    el.tabStart = $('#tabStart');
+    el.tabPause = $('#tabPause');
+    el.tabReset = $('#tabReset');
   }
 
   function init() {
@@ -1055,8 +1617,50 @@
     renderFormChips();
     bind();
     updateHeader();
+    tabataPrepare();
+    renderTabataSettings();
+    renderTabataDisplay();
+    applyView();
     renderStage();
     layout();
+
+    /* 자동 검증용 상태 노출 (테스트 스크립트에서만 사용) */
+    window.CircuitPickTest = {
+      state: function () {
+        var st = Tab.timeline ? C.tabataStateAt(Tab.timeline, Tab.elapsed) : null;
+        return {
+          view: App.view,
+          mode: App.mode,
+          running: Tab.running,
+          paused: Tab.paused,
+          done: Tab.done,
+          elapsed: Tab.elapsed,
+          phase: st && st.phase,
+          count: st && st.count,
+          round: st && st.round,
+          total: Tab.timeline && Tab.timeline.total,
+          music: {
+            name: Tab.fileName,
+            loaded: !!Tab.url,
+            playing: !!(Tab.audio && Tab.url && !Tab.audio.paused),
+            volume: Tab.audio ? Tab.audio.volume : 0,
+            time: Tab.audio ? Tab.audio.currentTime : 0
+          },
+          spoken: Tab.spoken.slice(),
+          last: Tab.last
+        };
+      },
+      seek: function (sec) {
+        if (!Tab.timeline) tabataPrepare();
+        var v = Math.max(0, Math.min(Tab.timeline.total, Number(sec) || 0));
+        Tab.elapsed = v;
+        Tab.startedAt = Date.now() - v * 1000;
+        Tab.cueIdx = 0;
+        while (Tab.cueIdx < Tab.cues.length && Tab.cues[Tab.cueIdx].at <= v - 0.001) Tab.cueIdx++;
+        renderTabataDisplay();
+        return this.state();
+      }
+    };
 
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch(function () {});

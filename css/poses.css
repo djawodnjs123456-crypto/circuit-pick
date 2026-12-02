@@ -1,17 +1,40 @@
 /* =========================================================
    CIRCUIT PICK - 카드 동작 애니메이션
-   SVG 막대 인간 + CSS keyframes (외부 이미지 0)
+   도복 입은 선수 캐릭터 (캡슐 도형) + CSS keyframes (외부 이미지 0)
    ======================================================= */
 
 .pose{
   display:block; width:100%; height:100%; overflow:visible;
-  color:var(--acc,#69b4ff);
 }
-.pose .head{fill:currentColor}
-.pose .spine,
-.pose .arm line,
-.pose .leg line{stroke:currentColor; stroke-width:7.5; stroke-linecap:round; fill:none}
-.pose .gnd-line{stroke:rgba(255,255,255,.16); stroke-width:2; stroke-dasharray:3 5}
+
+/* 바닥 그림자 (입체감) */
+.pose .shadow{fill:rgba(15,23,42,.15)}
+
+/* 몸통: 흰 도복 캡슐 + 남색 테두리 */
+.pose .torso-out{stroke:#1e293b; stroke-width:15.5; stroke-linecap:round; fill:none}
+.pose .torso-in{stroke:#ffffff; stroke-width:12.1; stroke-linecap:round; fill:none}
+
+/* 팔·다리: 앞쪽은 코발트, 뒤쪽은 그늘진 슬레이트(깊이 구분) */
+.pose .limb{stroke-width:7.8; stroke-linecap:round; fill:none}
+.pose .limb.near{stroke:#2563eb}
+.pose .limb.far{stroke:#8497b4}
+
+.pose .hand{fill:#f7cba6; stroke:#1e293b; stroke-width:1.2}
+.pose .hand.far{fill:#e2ae86}
+.pose .head{fill:#f7cba6; stroke:#1e293b; stroke-width:1.8}
+.pose .hair{fill:#1e293b}
+.pose .band{fill:#2563eb}
+.pose .shoe{fill:#1e293b}
+.pose .shoe.far{fill:#64748b}
+
+/* 도복 디테일 */
+.pose .trim{fill:none; stroke:#1e293b; stroke-width:2.1; stroke-linejoin:round; stroke-linecap:round}
+.pose .belt{stroke:#111827; stroke-width:5.8; stroke-linecap:round; fill:none}
+.pose .beknot{fill:#111827}
+
+/* BOSS 카드는 띠·머리띠를 금빛으로 */
+.card.boss .pose .band{fill:#b45309}
+.card.boss .pose .beknot{fill:#b45309}
 
 /* 변환 기준점 (SVG 사용자 좌표) */
 .pose .fig,

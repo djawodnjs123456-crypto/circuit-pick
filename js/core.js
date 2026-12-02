@@ -19,7 +19,7 @@
 
   var CATEGORY_IDS = ['cardio', 'lower', 'upper', 'core', 'taekwondo'];
   var ROPE_CATEGORY_IDS = ['rope'];
-  var CATEGORY_IDS_BY_MODE = { circuit: CATEGORY_IDS, rope: ROPE_CATEGORY_IDS };
+  var CATEGORY_IDS_BY_MODE = { circuit: CATEGORY_IDS, rope: ROPE_CATEGORY_IDS, tabata: [] };
   var CATEGORY_ORDER = CATEGORY_IDS.concat(ROPE_CATEGORY_IDS);
   var CATEGORIES = {
     cardio: { id: 'cardio', label: '유산소', icon: '🏃', color: '#35e08a' },
@@ -28,14 +28,15 @@
     core: { id: 'core', label: '코어', icon: '🧘', color: '#b58cff' },
     taekwondo: { id: 'taekwondo', label: '태권도', icon: '🥋', color: '#ffd83d' },
     /* 줄넘기 모드 */
-    rope: { id: 'rope', label: '줄넘기', icon: '🪢', color: '#ffd83d' }
+    rope: { id: 'rope', label: '줄넘기', icon: '🪢', color: '#2dd4bf' }
   };
 
   var MODES = [
     { id: 'circuit', label: '서킷 트레이닝', emoji: '🏋️', sub: '서킷 트레이닝 랜덤 카드' },
-    { id: 'rope', label: '줄넘기', emoji: '🪢', sub: '줄넘기 스킬 랜덤 카드' }
+    { id: 'rope', label: '줄넘기', emoji: '🪢', sub: '줄넘기 스킬 랜덤 카드' },
+    { id: 'tabata', label: '타바타', emoji: '⏱️', sub: '타바타 타이머 · 음악 + 영어 코치' }
   ];
-  var MODE_IDS = ['circuit', 'rope'];
+  var MODE_IDS = ['circuit', 'rope', 'tabata'];
   var DEFAULT_MODE = 'circuit';
 
   var DIFFICULTIES = [
@@ -323,7 +324,10 @@
   }
 
   function baseDeck(mode) {
-    return normalizeMode(mode) === 'rope' ? ROPE_DECK : DECK;
+    var m = normalizeMode(mode);
+    if (m === 'rope') return ROPE_DECK;
+    if (m === 'tabata') return [];
+    return DECK;
   }
 
   /* 풀에 실제로 들어 있는 분류만 (줄넘기 모드는 분류가 다릅니다) */
@@ -671,6 +675,7 @@
     var mode = normalizeMode(opts.mode);
     var disabled = (opts.disabled || []).map(String);
     var custom = opts.custom || [];
+    if (mode === 'tabata') return [];
     var base = baseDeck(mode);
     var out = [];
     var ids = {};
@@ -729,6 +734,173 @@
   }
 
   /* =========================================================
+   * 6-2. 타바타 타이머
+   *   준비 5초 → (운동 N초 → 휴식 M초) × 라운드 → 끝
+   *   마지막 라운드 뒤에는 휴식 없이 바로 끝납니다.
+   * ======================================================= */
+  var TABATA = {
+    ready: 5,
+    workout: { min: 5, max: 180, step: 5, def: 20 },
+    rest: { min: 0, max: 120, step: 5, def: 10 },
+    rounds: { min: 1, max: 20, step: 1, def: 8 },
+    workoutPresets: [20, 30, 40],
+    restPresets: [10, 15, 20],
+    badges: {
+      ready: '준비',
+      work: '🔥 WORK!',
+      rest: '💧 REST',
+      done: '🎉 FINISH!'
+    }
+  };
+
+  function tabataClamp(v, spec) {
+    var n = Number(v);
+    if (!isFinite(n)) n = spec.def;
+    n = Math.round(n / spec.step) * spec.step;
+    if (n < spec.min) n = spec.min;
+    if (n > spec.max) n = spec.max;
+    return n;
+  }
+
+  /* {workout, rest, rounds} 를 범위·단위에 맞게 정리 */
+  function normalizeTabata(s) {
+    s = s || {};
+    return {
+      workout: tabataClamp(s.workout, TABATA.workout),
+      rest: tabataClamp(s.rest, TABATA.rest),
+      rounds: tabataClamp(s.rounds, TABATA.rounds)
+    };
+  }
+
+  function tabataDefaults() {
+    return normalizeTabata({});
+  }
+
+  /* 타임라인: 준비 + 라운드별 운동/휴식 단계 (초 단위 offset 포함) */
+  function tabataTimeline(settings) {
+    var s = normalizeTabata(settings);
+    var steps = [];
+    var t = 0;
+    steps.push({ type: 'ready', round: 0, nextRound: 1, seconds: TABATA.ready, start: 0 });
+    t = TABATA.ready;
+    for (var r = 1; r <= s.rounds; r++) {
+      steps.push({ type: 'work', round: r, seconds: s.workout, start: t });
+      t += s.workout;
+      if (s.rest > 0 && r < s.rounds) {
+        steps.push({ type: 'rest', round: r, nextRound: r + 1, seconds: s.rest, start: t });
+        t += s.rest;
+      }
+    }
+    return { settings: s, steps: steps, total: t };
+  }
+
+  /* 경과 초 → 지금 단계/남은 시간/진행률 */
+  function tabataStateAt(timeline, elapsedSec) {
+    var tl = timeline || tabataTimeline();
+    var e = Number(elapsedSec);
+    if (!isFinite(e) || e < 0) e = 0;
+    var total = tl.total;
+    var done = e >= total;
+    var idx = tl.steps.length - 1;
+    if (!done) {
+      for (var i = 0; i < tl.steps.length; i++) {
+        if (e < tl.steps[i].start + tl.steps[i].seconds) { idx = i; break; }
+      }
+    }
+    var st = tl.steps[idx];
+    var inStep = done ? st.seconds : Math.max(0, e - st.start);
+    var remain = done ? 0 : Math.max(0, st.seconds - inStep);
+    return {
+      phase: done ? 'done' : st.type,
+      type: done ? 'done' : st.type,
+      index: idx,
+      round: st.round,
+      rounds: tl.settings.rounds,
+      stepSeconds: st.seconds,
+      elapsed: Math.min(e, total),
+      remain: remain,
+      count: done ? 0 : Math.max(0, Math.ceil(remain - 1e-6)),
+      totalRemain: Math.max(0, total - e),
+      totalCount: Math.max(0, Math.ceil(total - e - 1e-6)),
+      totalProgress: total > 0 ? Math.min(1, e / total) : 1,
+      stepProgress: st.seconds > 0 ? Math.min(1, Math.max(0, inStep / st.seconds)) : 1,
+      done: done
+    };
+  }
+
+  /* 영어 코치 멘트 + 효과음 큐 (시간순) */
+  function tabataCues(settings) {
+    var tl = tabataTimeline(settings);
+    var s = tl.settings;
+    var cues = [];
+    function add(at, o) {
+      o = o || {};
+      var c = { at: Math.round(at * 1000) / 1000, i: cues.length };
+      if (o.text) c.text = o.text;
+      if (o.sfx) c.sfx = o.sfx;
+      if (o.phase) c.phase = o.phase;
+      if (o.round != null) c.round = o.round;
+      cues.push(c);
+    }
+
+    /* 준비 5초: "Are you ready? 5, 4, 3, 2, 1, GO!" */
+    add(0, { text: 'Are you ready?', phase: 'ready', sfx: 'ready' });
+    var readyNums = ['5', '4', '3', '2', '1'];
+    for (var i = 0; i < readyNums.length; i++) {
+      add(0.9 + i * 0.8, { text: readyNums[i], phase: 'ready', sfx: 'tick' });
+    }
+
+    tl.steps.forEach(function (st, k) {
+      if (st.type !== 'work' && st.type !== 'rest') return;
+      var prev = k > 0 ? tl.steps[k - 1] : null;
+      var end = st.start + st.seconds;
+
+      if (st.type === 'work') {
+        var isLast = st.round === s.rounds;
+        if (!prev || prev.type !== 'rest') {
+          add(st.start, { text: 'GO!', phase: 'work', sfx: 'workStart', round: st.round });
+        } else {
+          /* 휴식 끝에서 이미 "GO!" 했으니 소리만 */
+          add(st.start, { sfx: 'workStart', phase: 'work', round: st.round });
+        }
+        if (st.seconds >= 16) {
+          add(st.start + st.seconds / 2, { text: 'Halfway there!', phase: 'work', round: st.round });
+        }
+        [3, 2, 1].forEach(function (n) {
+          if (st.seconds > n) add(end - n, { text: String(n), phase: 'work', sfx: 'tick', round: st.round });
+        });
+        if (isLast) {
+          add(end, { text: 'DONE!', phase: 'done', sfx: 'finish', round: st.round });
+        } else if (s.rest === 0) {
+          add(end, { sfx: 'workEnd', phase: 'work', round: st.round });
+        } else {
+          add(end, { text: 'STOP!', phase: 'work', sfx: 'workEnd', round: st.round });
+        }
+      } else {
+        if (st.seconds >= 7) {
+          add(st.start, { text: 'Rest. Round ' + st.nextRound + ' next.', phase: 'rest', sfx: 'restStart', round: st.round });
+        } else {
+          add(st.start, { sfx: 'restStart', phase: 'rest', round: st.round });
+        }
+        var top = Math.min(5, st.seconds);
+        for (var n2 = top; n2 >= 1; n2--) {
+          add(end - n2, { text: String(n2), phase: 'rest', sfx: 'tick', round: st.round });
+        }
+        add(end, { text: 'GO!', phase: 'work', sfx: 'workStart', round: st.nextRound });
+      }
+    });
+
+    add(tl.total, { text: 'Workout complete! Great job!', phase: 'done', sfx: 'complete' });
+
+    cues.sort(function (a, b) { return (a.at - b.at) || (a.i - b.i); });
+    return cues;
+  }
+
+  function tabataBadge(phase) {
+    return TABATA.badges[phase] || TABATA.badges.ready;
+  }
+
+  /* =========================================================
    * 7. 내보내기
    * ======================================================= */
   return {
@@ -775,6 +947,14 @@
     buildDeck: buildDeck,
     buildTimerStations: buildTimerStations,
     formatClock: formatClock,
-    shuffle: shuffle
+    shuffle: shuffle,
+
+    TABATA: TABATA,
+    tabataDefaults: tabataDefaults,
+    normalizeTabata: normalizeTabata,
+    tabataTimeline: tabataTimeline,
+    tabataStateAt: tabataStateAt,
+    tabataCues: tabataCues,
+    tabataBadge: tabataBadge
   };
 });

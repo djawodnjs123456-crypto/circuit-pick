@@ -550,6 +550,45 @@
   eq('타바타 배지: 완료', C.tabataBadge('done'), '🎉 FINISH!');
   eq('타바타 프리셋', [C.TABATA.workoutPresets, C.TABATA.restPresets], [[20, 30, 40], [10, 15, 20]]);
 
+  /* ---------------- 카드 → 타바타 이어하기 (연결 큐) ---------------- */
+  var picked = [
+    { id: 'jumpingjack', name: '팔벌려높이뛰기', emoji: '⭐', cat: 'cardio', catLabel: '유산소', catIcon: '🏃', amount: 30, unit: '회', target: '30회', tip: '팔은 머리 위로', boss: false, tier: 'intermediate' },
+    { id: 'squat', name: '스쿼트 (앉았다 일어나기)', emoji: '🪑', cat: 'lower', catLabel: '하체', catIcon: '🦵', amount: 15, unit: '회', target: '15회', tip: '무릎은 발끝 방향', boss: false, tier: 'intermediate' },
+    { id: 'burpee', name: '버피테스트', emoji: '💥', cat: 'cardio', catLabel: '유산소', catIcon: '🏃', amount: 8, unit: '회', target: '8회', tip: '엎드렸다 일어나 점프', boss: true, tier: 'intermediate' },
+    { id: 'plank', name: '플랭크', emoji: '🧘', cat: 'core', catLabel: '코어', catIcon: '🧘', amount: 30, unit: '초', target: '30초', tip: '머리-엉덩이-발끝 일직선', boss: false, tier: 'intermediate' }
+  ];
+  var q1 = C.tabataQueueFromCards(picked);
+  eq('이어하기: 카드 순서 그대로 큐', q1.map(function (e) { return e.name; }),
+    ['팔벌려높이뛰기', '스쿼트 (앉았다 일어나기)', '버피테스트', '플랭크']);
+  eq('이어하기: 서킷 카드 그림 경로', q1[0].art, 'img/ex/jumpingjack.webp');
+  eq('이어하기: 큐에 카드 정보 유지', [q1[2].boss, q1[3].target, q1[0].catLabel], [true, '30초', '유산소']);
+  var ropeCard = C.tabataQueueFromCards([{ id: 'rope_2jung', name: '2중뛰기', emoji: '⚡', cat: 'rope', amount: 10, unit: '회', target: '10회' }])[0];
+  eq('이어하기: 줄넘기는 그림 없이 이름', [ropeCard.art, ropeCard.name, ropeCard.cat], [null, '2중뛰기', 'rope']);
+  var customCard = C.tabataQueueFromCards([{ id: 'c_abc', name: '내 동작', emoji: '🥋', cat: 'taekwondo', custom: true, amount: 10, unit: '회' }])[0];
+  eq('이어하기: 내 종목은 그림 없이 배지', [customCard.art, customCard.emoji], [null, '🥋']);
+  eq('이어하기: 빈 큐', C.tabataQueueFromCards([]), []);
+
+  eq('큐 순환: (round-1) % 4 — 1~4', [1, 2, 3, 4].map(function (r) { return C.tabataQueueIndex(4, r); }), [0, 1, 2, 3]);
+  eq('큐 순환: 5라운드째는 처음 동작', C.tabataQueueIndex(4, 5), 0);
+  eq('큐 순환: 2바퀴 8라운드 = 마지막 동작', C.tabataQueueIndex(4, 8), 3);
+  eq('큐 순환: 0·음수 라운드는 첫 동작', [C.tabataQueueIndex(4, 0), C.tabataQueueIndex(4, -3)], [0, 0]);
+  eq('큐 순환: 빈 큐는 -1', C.tabataQueueIndex(0, 3), -1);
+  eq('큐 동작: 3라운드', C.tabataQueueAt(q1, 3).name, '버피테스트');
+  eq('큐 동작: 2바퀴째 5라운드', C.tabataQueueAt(q1, 5).name, '팔벌려높이뛰기');
+  eq('단계별: 준비는 첫 동작', C.tabataQueueStep(q1, 'ready', 0).name, '팔벌려높이뛰기');
+  eq('단계별: 운동은 현재 라운드', C.tabataQueueStep(q1, 'work', 2).name, '스쿼트 (앉았다 일어나기)');
+  eq('단계별: 휴식은 다음 동작', C.tabataQueueStep(q1, 'rest', 1).name, '스쿼트 (앉았다 일어나기)');
+  eq('단계별: 마지막 휴식은 첫 동작(첫 번째로)', C.tabataQueueStep(q1, 'rest', 4).name, '팔벌려높이뛰기');
+  eq('단계별: 끝나면 없음', C.tabataQueueStep(q1, 'done', 4), null);
+  eq('단계별: 빈 큐는 없음', C.tabataQueueStep([], 'work', 1), null);
+
+  eq('큐 한 줄 표기', C.formatTabataQueue(q1), '1. 팔벌려높이뛰기 · 2. 스쿼트 (앉았다 일어나기) · 3. 버피테스트 · 4. 플랭크');
+  eq('큐 한 줄 표기: 빈 큐', C.formatTabataQueue([]), '');
+  eq('큐 라운드: 1바퀴 = 동작 수', [C.tabataQueueRounds(4, 1), C.tabataQueueRounds(8, 1)], [4, 8]);
+  eq('큐 라운드: 2바퀴 = 2 × 동작 수', C.tabataQueueRounds(4, 2), 8);
+  eq('큐 라운드: 최대 20', C.tabataQueueRounds(8, 3), 20);
+  eq('큐 라운드: 최소 1', C.tabataQueueRounds(1, 1), 1);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

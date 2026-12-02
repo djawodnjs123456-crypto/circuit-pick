@@ -122,6 +122,10 @@ def card_names(page):
     )
 
 
+def tstate(page):
+    return page.evaluate("() => window.CircuitPickTest.state()")
+
+
 def run():
     httpd = serve()
     print(f"serving {ROOT} at {BASE}")
@@ -1047,7 +1051,173 @@ def run():
         tctx.close()
 
         # ---------------------------------------------------------------
-        section("8. 서비스 워커 · 오프라인 캐시 (circuitpick-v4)")
+        section("8. 카드 → 타바타 이어하기 (서킷 · 줄넘기)")
+        # ---------------------------------------------------------------
+        lctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        lp = lctx.new_page()
+        lerrs = []
+        lp.on("console", lambda x: lerrs.append("console: " + x.text) if x.type == "error" else None)
+        lp.on("pageerror", lambda e: lerrs.append("pageerror: " + str(e)))
+        lp.goto(BASE + "/index.html", wait_until="load")
+        lp.evaluate("() => localStorage.clear()")
+        lp.reload(wait_until="load")
+        lp.wait_for_timeout(350)
+
+        enter(lp, "circuit")
+        check("이어하기: 뽑기 전에는 버튼 잠김", lp.eval_on_selector("#tabataLinkBtn", "e => e.disabled"))
+        lp.click("#startBtn")
+        wait_cards(lp, 4)
+        lp.wait_for_timeout(300)
+        check("이어하기: 카드 나눠지면 버튼 활성", not lp.eval_on_selector("#tabataLinkBtn", "e => e.disabled"))
+        lp.click("#flipAllBtn")
+        wait_cards(lp, 4, 4, timeout=6000)
+        lp.wait_for_timeout(500)
+        names = card_names(lp)
+        check("이어하기: 카드 4장 이름 확인", len([n for n in names if n]) == 4, str(names))
+        check("이어하기: 버튼 문구", "타바타로 이어하기" in lp.inner_text("#tabataLinkBtn"), lp.inner_text("#tabataLinkBtn"))
+
+        lp.click("#tabataLinkBtn")
+        lp.wait_for_timeout(600)
+        st = tstate(lp)
+        check("이어하기: 타바타 화면으로 이동", lp.is_visible("#viewTabata") and lp.eval_on_selector("#viewPlay", "e => e.hidden"))
+        check("이어하기: 자동 시작 안 함", st["running"] is False and st["paused"] is False and st["elapsed"] == 0 and st["phase"] == "ready",
+              str({k: st[k] for k in ["running", "paused", "elapsed", "phase"]}))
+        check("이어하기: 카드 순서 그대로 큐", st["queue"] == names, str(st["queue"]) + " / " + str(names))
+        check("이어하기: 라운드 = 동작 수", lp.inner_text("#tabRoundsVal") == "4R", lp.inner_text("#tabRoundsVal"))
+        check("이어하기: 운동·휴식 시간 유지",
+              [lp.inner_text("#tabWorkVal"), lp.inner_text("#tabRestVal")] == ["20초", "10초"],
+              str([lp.inner_text("#tabWorkVal"), lp.inner_text("#tabRestVal")]))
+        strip_txt = lp.inner_text("#tabQueueStrip")
+        check("이어하기: 연결 순서 줄 표시", all(str(i + 1) in strip_txt for i in range(4)) and all(n in strip_txt for n in names), strip_txt[:160])
+        check("이어하기: 순서 비우기 버튼", lp.is_visible("#tabQueueClear"))
+        laps_txt = lp.inner_text("#tabLaps")
+        check("이어하기: 1바퀴·2바퀴 칩", "1바퀴(4R)" in laps_txt and "2바퀴(8R)" in laps_txt, laps_txt)
+        check("이어하기: 준비 화면에 첫 동작", st["exercise"] == names[0] and st["exerciseLabel"] == "첫 동작",
+              str([st["exercise"], st["exerciseLabel"]]))
+        check("이어하기: 첫 동작 그림 로드", st["exerciseArt"] and st["exerciseArt"]["src"].startswith("img/ex/") and st["exerciseArt"]["loaded"],
+              str(st["exerciseArt"]))
+        check("이어하기: 가로 넘침 없음", no_h_overflow(lp))
+
+        # 시작해야만 진행 (검토 시간 확보)
+        lp.click("#tabStart")
+        lp.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        lp.wait_for_timeout(300)
+        st = tstate(lp)
+        check("이어하기: 시작하면 WORK", st["phase"] == "work", st["phase"])
+        check("이어하기: WORK 현재 동작 이름", st["exercise"] == names[0] and st["exerciseLabel"] == "지금 동작",
+              str([st["exercise"], st["exerciseLabel"]]))
+        check("이어하기: WORK 현재 동작 그림", st["exerciseArt"] and st["exerciseArt"]["loaded"], str(st["exerciseArt"]))
+        check("이어하기: ROUND 1 / 4", "ROUND 1 / 4" in lp.inner_text("#tabRound"), lp.inner_text("#tabRound"))
+        lp.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-linked.png"))
+        print("     📸 downloads/circuit-pick-tabata-linked.png")
+
+        # 휴식에는 다음 동작을 미리 보여 줌
+        lp.evaluate("() => window.CircuitPickTest.seek(26)")
+        lp.wait_for_timeout(300)
+        st = tstate(lp)
+        check("이어하기: REST 다음 동작", st["phase"] == "rest" and st["exercise"] == names[1] and st["exerciseLabel"] == "다음 동작",
+              str([st["phase"], st["exercise"], st["exerciseLabel"]]))
+        check("이어하기: REST 다음 동작 그림", st["exerciseArt"] and st["exerciseArt"]["loaded"], str(st["exerciseArt"]))
+
+        # 2바퀴: 라운드가 늘어나고 (round-1) % 4 로 처음 동작부터 다시
+        lp.click("#tabLaps button[data-laps='2']")
+        lp.wait_for_timeout(350)
+        st = tstate(lp)
+        check("이어하기: 2바퀴 = 8라운드", lp.inner_text("#tabRoundsVal") == "8R" and st["rounds"] == 8,
+              lp.inner_text("#tabRoundsVal") + "/" + str(st["rounds"]))
+        lp.evaluate("() => window.CircuitPickTest.seek(125)")
+        lp.wait_for_timeout(300)
+        st = tstate(lp)
+        check("이어하기: 5라운드는 다시 첫 동작", st["round"] == 5 and st["exercise"] == names[0],
+              str([st["round"], st["exercise"]]))
+
+        # 순서 비우기 → 일반 타바타
+        lp.click("#tabQueueClear")
+        lp.wait_for_timeout(300)
+        st = tstate(lp)
+        check("이어하기: 순서 비우기", st["queueLen"] == 0 and lp.eval_on_selector("#tabQueueBar", "e => e.hidden") is True)
+        check("이어하기: 비우면 현재 동작 숨김", st["exercise"] == "" and lp.eval_on_selector("#tabEx", "e => e.hidden") is True,
+              str(st["exercise"]))
+        check("이어하기: 일반 타바타 설정 유지", lp.inner_text("#tabWorkVal") == "20초", lp.inner_text("#tabWorkVal"))
+
+        # 줄넘기 카드도 같은 방식으로 (그림 없이 큰 이름)
+        lp.click("#backBtn")
+        lp.wait_for_timeout(300)
+        enter(lp, "rope")
+        lp.click("#startBtn")
+        wait_cards(lp, 4)
+        lp.click("#flipAllBtn")
+        wait_cards(lp, 4, 4, timeout=6000)
+        lp.wait_for_timeout(400)
+        rnames = card_names(lp)
+        lp.click("#tabataLinkBtn")
+        lp.wait_for_timeout(600)
+        st = tstate(lp)
+        check("이어하기: 줄넘기 카드도 연결", st["queue"] == rnames and st["queueLen"] == 4, str(st["queue"]) + " / " + str(rnames))
+        check("이어하기: 줄넘기는 그림 없이 이름", st["exercise"] == rnames[0] and st["exerciseArt"] is None and lp.is_visible("#tabExArt .tab-ex-emoji"),
+              str([st["exercise"], st["exerciseArt"]]))
+        check("이어하기: 줄넘기 라운드 = 카드 수", lp.inner_text("#tabRoundsVal") == "4R", lp.inner_text("#tabRoundsVal"))
+        check("이어하기: JS 오류 0건", len(lerrs) == 0, " | ".join(lerrs[:3]))
+        lp.evaluate("() => localStorage.clear()")
+        lctx.close()
+
+        # 모바일 390x844: 8장 연결
+        mctx2 = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        mp2 = mctx2.new_page()
+        merrs2 = []
+        mp2.on("console", lambda x: merrs2.append("console: " + x.text) if x.type == "error" else None)
+        mp2.on("pageerror", lambda e: merrs2.append("pageerror: " + str(e)))
+        mp2.goto(BASE + "/index.html", wait_until="load")
+        mp2.evaluate("() => localStorage.clear()")
+        mp2.reload(wait_until="load")
+        mp2.wait_for_timeout(350)
+        enter(mp2, "circuit")
+        for _ in range(4):
+            mp2.click("#cntPlus")
+        mp2.click("#startBtn")
+        wait_cards(mp2, 8, timeout=20000)
+        mp2.wait_for_timeout(300)
+        check("모바일 이어하기: 8장 뽑힘", mp2.eval_on_selector_all(".card", "els => els.length") == 8)
+        mp2.click("#flipAllBtn")
+        wait_cards(mp2, 8, 8, timeout=9000)
+        mp2.wait_for_timeout(400)
+        mnames = card_names(mp2)
+        check("모바일 이어하기: 가로 넘침 없음(카드 화면)", no_h_overflow(mp2))
+        mp2.click("#tabataLinkBtn")
+        mp2.wait_for_timeout(700)
+        st = tstate(mp2)
+        check("모바일 이어하기: 8동작 연결", st["queueLen"] == 8 and st["queue"] == mnames, str(st["queueLen"]))
+        check("모바일 이어하기: 8라운드", mp2.inner_text("#tabRoundsVal") == "8R", mp2.inner_text("#tabRoundsVal"))
+        check("모바일 이어하기: 가로 넘침 0", no_h_overflow(mp2))
+        check("모바일 이어하기: 연결 줄은 옆으로 스크롤", mp2.eval_on_selector("#tabQueueStrip", "e => e.scrollWidth > e.clientWidth"))
+        check("모바일 이어하기: 순서 줄이 화면 안", mp2.evaluate("""() => {
+            const bar = document.querySelector('#tabQueueBar').getBoundingClientRect();
+            return bar.left >= -1 && bar.right <= window.innerWidth + 1;
+        }"""))
+        check("모바일 이어하기: 첫 동작 그림", st["exercise"] == mnames[0] and st["exerciseArt"] and st["exerciseArt"]["loaded"],
+              str([st["exercise"], st["exerciseArt"]]))
+        mp2.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile-tabata-linked.png"))
+        print("     📸 downloads/circuit-pick-mobile-tabata-linked.png")
+        mp2.click("#tabStart")
+        mp2.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        mp2.wait_for_timeout(300)
+        st = tstate(mp2)
+        check("모바일 이어하기: WORK 현재 동작", st["exercise"] == mnames[0] and st["exerciseArt"] and st["exerciseArt"]["loaded"],
+              str([st["exercise"], st["exerciseArt"]]))
+        check("모바일 이어하기: WORK 가로 넘침 0", no_h_overflow(mp2))
+        check("모바일 이어하기: 타이머 화면이 세로로 넘치지 않음", mp2.evaluate("""() => {
+            const v = document.querySelector('#viewTabata');
+            const d = document.querySelector('#tabDisplay');
+            return v.scrollHeight <= v.clientHeight + 2 && d.scrollHeight <= d.clientHeight + 2;
+        }"""))
+        mp2.screenshot(path=os.path.join(SHOTS, "circuit-pick-mobile-tabata-linked-work.png"))
+        print("     📸 downloads/circuit-pick-mobile-tabata-linked-work.png")
+        check("모바일 이어하기: JS 오류 0건", len(merrs2) == 0, " | ".join(merrs2[:3]))
+        mp2.evaluate("() => localStorage.clear()")
+        mctx2.close()
+
+        # ---------------------------------------------------------------
+        section("9. 서비스 워커 · 오프라인 캐시 (circuitpick-v5)")
         # ---------------------------------------------------------------
         sctx = browser.new_context(viewport={"width": 1280, "height": 720})
         sp = sctx.new_page()
@@ -1073,7 +1243,7 @@ def run():
             };
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
-        check("서비스 워커: 캐시 이름 circuitpick-v4", sw.get("name") == "circuitpick-v4", str(sw.get("name")))
+        check("서비스 워커: 캐시 이름 circuitpick-v5", sw.get("name") == "circuitpick-v5", str(sw.get("name")))
         check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
@@ -1117,8 +1287,9 @@ def run():
     print(f"\n{len(results) - len(failed)} / {len(results)} 통과" + ("  — 전부 통과!" if not failed else f"  (실패 {len(failed)})"))
 
     for f in ["circuit-pick-hub.png", "circuit-pick-home.png", "circuit-pick-revealed.png", "circuit-pick-rope.png",
-              "circuit-pick-tabata.png", "circuit-pick-tabata-rest.png", "circuit-pick-mobile.png",
-              "circuit-pick-mobile-play.png", "circuit-pick-mobile-tabata.png"]:
+              "circuit-pick-tabata.png", "circuit-pick-tabata-rest.png", "circuit-pick-tabata-linked.png",
+              "circuit-pick-mobile.png", "circuit-pick-mobile-play.png", "circuit-pick-mobile-tabata.png",
+              "circuit-pick-mobile-tabata-linked.png", "circuit-pick-mobile-tabata-linked-work.png"]:
         path = os.path.join(SHOTS, f)
         print(("  ✓ " if os.path.exists(path) else "  ✗ ") + f + f"  ({os.path.getsize(path)} bytes)" if os.path.exists(path) else f"  ✗ {f} 없음")
 

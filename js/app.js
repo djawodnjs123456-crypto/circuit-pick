@@ -43,6 +43,7 @@
     disabled: { circuit: [], rope: [] },
     hidden: { circuit: [], rope: [] },
     tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7 },
+    tabataQueue: [],
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -294,6 +295,7 @@
     if (v === 'tabata') {
       el.tabata = el.viewTabata;
       renderTabataSettings();
+      renderTabataQueue();
       renderTabataDisplay();
     }
   }
@@ -427,6 +429,7 @@
     el.flipAllBtn.textContent = unflipped === 0 ? '✨ 모두 뒤집힘' : '✨ 전체 뒤집기' + (unflipped < App.cards.length ? ' (' + unflipped + ')' : '');
     el.timerBtn.textContent = Timer.running ? '⏹ 타이머 정지' : timerLabel();
     el.timerBtn.classList.toggle('on', Timer.running);
+    if (el.tabataLinkBtn) el.tabataLinkBtn.disabled = !(App.phase === 'dealt' && App.cards.length > 0);
   }
 
   /* =========================================================
@@ -769,7 +772,8 @@
     duckTimer: 0,
     speakTimer: 0,
     spoken: [],
-    last: null
+    last: null,
+    uiQueueIdx: -1
   };
 
   function tabataSettings() { return C.normalizeTabata(App.tabata); }
@@ -1050,6 +1054,133 @@
     el.tabFile.classList.toggle('on', !!Tab.fileName);
     el.tabMusicClear.disabled = !Tab.fileName;
     el.tabVol.value = String(Math.round(App.tabata.volume * 100));
+    renderLapsChips();
+  }
+
+  /* ---------- 카드 → 타바타 이어하기 ---------- */
+  function currentTabataState() {
+    if (!Tab.timeline) tabataPrepare();
+    return C.tabataStateAt(Tab.timeline, Tab.elapsed);
+  }
+
+  function queueStateIndex(st) {
+    var n = App.tabataQueue.length;
+    if (!n || !st || st.phase === 'done') return -1;
+    if (st.phase === 'work') return C.tabataQueueIndex(n, st.round);
+    if (st.phase === 'rest') return C.tabataQueueIndex(n, st.round + 1);
+    if (st.phase === 'ready') return 0;
+    return -1;
+  }
+
+  /* 연결된 순서 줄: 1. 팔벌려높이뛰기 · 2. 스쿼트 ... (옆으로 스크롤) */
+  function renderTabataQueue() {
+    var q = App.tabataQueue || [];
+    var on = q.length > 0;
+    if (el.tabQueueBar) el.tabQueueBar.hidden = !on;
+    if (!el.tabQueueStrip) return;
+    if (!on) {
+      if (el.tabQueueStrip.innerHTML) el.tabQueueStrip.innerHTML = '';
+      Tab.uiQueueIdx = -1;
+      return;
+    }
+    el.tabQueueStrip.innerHTML = q.map(function (e, i) {
+      return '<span class="tq-item" role="listitem" data-qi="' + i + '"><i>' + (i + 1) + '</i>' + esc(e.name) + '</span>';
+    }).join('');
+    Tab.uiQueueIdx = -2;
+    markQueueActive(queueStateIndex(currentTabataState()));
+  }
+
+  function markQueueActive(idx) {
+    if (idx === Tab.uiQueueIdx || !el.tabQueueStrip) return;
+    Tab.uiQueueIdx = idx;
+    var items = $$('.tq-item', el.tabQueueStrip);
+    items.forEach(function (n, i) { n.classList.toggle('on', i === idx); });
+    if (idx < 0) return;
+    var strip = el.tabQueueStrip;
+    var node = items[idx];
+    if (node && strip.scrollWidth > strip.clientWidth + 4) {
+      var sr = strip.getBoundingClientRect();
+      var nr = node.getBoundingClientRect();
+      var left = strip.scrollLeft + (nr.left - sr.left) - (strip.clientWidth - nr.width) / 2;
+      try { strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' }); } catch (e) { strip.scrollLeft = Math.max(0, left); }
+    }
+  }
+
+  /* 1바퀴(N) / 2바퀴(2N) 빠른 칩 (연결된 큐가 있을 때만) */
+  function renderLapsChips() {
+    if (!el.tabLaps) return;
+    var n = App.tabataQueue.length;
+    el.tabLaps.hidden = !n;
+    if (!n) return;
+    var rounds = tabataSettings().rounds;
+    $$('#tabLaps button').forEach(function (b) {
+      var laps = Math.max(1, num(b.dataset.laps, 1));
+      var r = C.tabataQueueRounds(n, laps);
+      b.textContent = laps + '바퀴(' + r + 'R)';
+      b.classList.toggle('on', rounds === r);
+    });
+  }
+
+  /* 타이머 카드 속 "지금 동작" — 그림(서킷) 또는 큰 이름(줄넘기) */
+  function renderTabataExercise(st) {
+    if (!el.tabEx) return;
+    var q = App.tabataQueue || [];
+    if (el.tabDisplay) el.tabDisplay.classList.toggle('linked', q.length > 0);
+    var ex = C.tabataQueueStep(q, st.phase, st.round);
+    var on = !!ex && st.phase !== 'done';
+    el.tabEx.hidden = !on;
+    if (!on) {
+      el.tabExArt.dataset.ex = '';
+      return;
+    }
+    var rest = st.phase === 'rest';
+    el.tabEx.dataset.phase = st.phase;
+    el.tabExK.textContent = rest ? '다음 동작' : (st.phase === 'ready' ? '첫 동작' : '지금 동작');
+    if (el.tabExName.textContent !== ex.name) el.tabExName.textContent = ex.name;
+    if (el.tabExArt.dataset.ex !== ex.id) {
+      el.tabExArt.dataset.ex = ex.id;
+      el.tabExArt.innerHTML = ex.art
+        ? '<img src="' + ex.art + '" alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
+        : '<span class="tab-ex-emoji" aria-hidden="true">' + esc(ex.emoji || '🪢') + '</span>';
+    }
+  }
+
+  /* 뽑아서 뒤집은 카드 → 타바타 큐. 시작은 자동으로 하지 않습니다. */
+  function linkToTabata() {
+    if (App.phase !== 'dealt' || !App.cards.length) {
+      toast('카드를 먼저 뽑아 주세요');
+      return;
+    }
+    var queue = C.tabataQueueFromCards(App.cards);
+    if (!queue.length) return;
+    App.tabataQueue = queue;
+    /* 라운드는 동작 수만큼(1바퀴). 운동·휴식·음악 설정은 그대로 둡니다. */
+    App.tabata.rounds = C.tabataQueueRounds(queue.length, 1);
+    saveTabata();
+    App.mode = 'tabata';
+    saveSettings();
+    App.view = 'tabata';
+    stopTimer();
+    tabataReset();
+    applyView();
+    updateHeader();
+    renderTabataSettings();
+    renderTabataQueue();
+    renderTabataDisplay();
+    Sfx.tap();
+    toast('🔥 ' + queue.length + '개 동작 연결 완료', 2600);
+  }
+
+  function clearTabataQueue(silent) {
+    App.tabataQueue = [];
+    Tab.uiQueueIdx = -1;
+    renderTabataQueue();
+    renderLapsChips();
+    renderTabataExercise(currentTabataState());
+    if (!silent) {
+      Sfx.tap();
+      toast('연결을 비웠어요 — 일반 타바타로 진행합니다');
+    }
   }
 
   function renderTabataDisplay() {
@@ -1073,6 +1204,9 @@
     el.tabPause.textContent = Tab.paused ? '▶ 계속' : '⏸ 일시정지';
     el.tabPause.disabled = !Tab.running;
     el.tabReset.disabled = !(Tab.running || Tab.paused || Tab.done || Tab.elapsed > 0);
+
+    renderTabataExercise(st);
+    markQueueActive(queueStateIndex(st));
   }
 
   /* =========================================================
@@ -1273,6 +1407,19 @@
       if (Tab.paused) tabataStart(); else tabataPause();
     });
     el.tabReset.addEventListener('click', function () { tabataReset(); Sfx.tap(); });
+
+    /* 카드 → 타바타 이어하기 */
+    el.tabataLinkBtn.addEventListener('click', linkToTabata);
+    el.tabQueueClear.addEventListener('click', function () { clearTabataQueue(); });
+    $$('#tabLaps button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var n = App.tabataQueue.length;
+        if (!n) return;
+        App.tabata.rounds = C.tabataQueueRounds(n, num(b.dataset.laps, 1));
+        applyTabataSettings();
+        Sfx.tap();
+      });
+    });
 
     el.cntMinus.addEventListener('click', function () {
       App.count = C.clampCount(App.count - 1);
@@ -1651,6 +1798,16 @@
     el.tabStart = $('#tabStart');
     el.tabPause = $('#tabPause');
     el.tabReset = $('#tabReset');
+    el.tabDisplay = $('#tabDisplay');
+    el.tabEx = $('#tabEx');
+    el.tabExArt = $('#tabExArt');
+    el.tabExK = $('#tabExK');
+    el.tabExName = $('#tabExName');
+    el.tabQueueBar = $('#tabQueueBar');
+    el.tabQueueStrip = $('#tabQueueStrip');
+    el.tabQueueClear = $('#tabQueueClear');
+    el.tabLaps = $('#tabLaps');
+    el.tabataLinkBtn = $('#tabataLinkBtn');
   }
 
   function init() {
@@ -1689,6 +1846,15 @@
           count: st && st.count,
           round: st && st.round,
           total: Tab.timeline && Tab.timeline.total,
+          rounds: tabataSettings().rounds,
+          queue: App.tabataQueue.map(function (e) { return e.name; }),
+          queueLen: App.tabataQueue.length,
+          exercise: (el.tabEx && !el.tabEx.hidden) ? el.tabExName.textContent : '',
+          exerciseLabel: (el.tabEx && !el.tabEx.hidden) ? el.tabExK.textContent : '',
+          exerciseArt: (function () {
+            var img = el.tabExArt && el.tabExArt.querySelector('img');
+            return img ? { src: img.getAttribute('src'), loaded: !!(img.complete && img.naturalWidth > 0) } : null;
+          })(),
           music: {
             name: Tab.fileName,
             loaded: !!Tab.url,

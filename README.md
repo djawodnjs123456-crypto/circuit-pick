@@ -70,6 +70,19 @@
 - 버튼: `▶ 시작` · `⏸ 일시정지`(다시 누르면 계속) · `⏹ 초기화`. 키보드는 `Space`(시작/일시정지), `R`(초기화).
 - 설정·볼륨은 **이 기기의 localStorage**(`cp_tabata_v1`)에 저장되어 다음에 그대로 이어집니다.
 
+### 🔥 카드 → 타바타 이어하기
+
+카드를 다 펼친 뒤 아래 **`🔥 타바타로 이어하기`** 를 누르면, 뽑은 동작이 **1번부터 순서 그대로** 타바타 라운드에 들어갑니다.
+
+- 화면만 넘어가고 **자동으로 시작하지 않습니다.** 운동·휴식 시간과 노래를 확인한 뒤 `▶ 시작` 을 누르세요.
+- 라운드는 동작 수에 맞춰 자동으로 바뀝니다(4동작 → 4라운드). 라운드 옆 **`1바퀴(N)` / `2바퀴(2N)`** 칩으로 한 바퀴 더 돌 수 있고,
+  **운동·휴식 시간과 배경음악은 그대로** 유지됩니다.
+- 타바타 화면 위에 **연결된 순서 줄**(`1. 팔벌려높이뛰기 · 2. 스쿼트 …`)이 생기고, 지금 차례가 검게 표시됩니다.
+  **`✕ 순서 비우기`** 를 누르면 평범한 타바타로 돌아갑니다.
+- 타이머 카드에는 **지금 동작**이 태권도 캐릭터 그림과 함께 크게 나오고, **휴식 시간에는 다음 동작**을 미리 보여 줍니다.
+  2바퀴째는 `(라운드 - 1) % 동작수` 로 1번 동작부터 다시 이어집니다.
+- 줄넘기 카드는 그림 대신 **기술 이름 + 🪢 배지**로 표시됩니다.
+
 ---
 
 ## 📝 종목 관리 (모드별로 따로 저장)
@@ -162,12 +175,12 @@ circuit-pick/
 ├─ js/sfx.js             Web Audio 합성 효과음 (외부 음원 없음)
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v4 · 그림 35장까지 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v5 · 그림 35장까지 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 260개
-   ├─ verify-browser.py  Playwright 검증 277개
+   ├─ test-core.js       단위 테스트 285개
+   ├─ verify-browser.py  Playwright 검증 319개
    ├─ make-ex-art.py     종목 일러스트 다시 만들기 (images + Pillow)
    └─ make-icons.py      아이콘 PNG 생성
 ```
@@ -182,8 +195,10 @@ python3 tests/verify-browser.py
 
 검증 항목: 35종목 일러스트 로드(파일·크기·WebP) · 서비스 워커 오프라인 캐시 · 카드 수 클램프(2~8) · 난이도별 덱 · 랜덤(ALL)과 난이도 섞기 · 중복 없는 뽑기 · 분류 균형 · BOSS 장수 ·
 내 종목 추가/저장/복원 · 기본 종목 지우기/복원 · 개별 리롤 · 줄넘기 모드 · 홈 허브 이동 · 카드 섞기→한 장씩 나눠주기 연출 ·
-타바타 타임라인·큐·TTS 멘트·음악 더킹·일시정지·초기화 · 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
+타바타 타임라인·큐·TTS 멘트·음악 더킹·일시정지·초기화 · 카드→타바타 이어하기(순서·자동시작 없음·현재/다음 동작·2바퀴 순환) · 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
 
 스크린샷은 `downloads/`에 저장됩니다:
 `circuit-pick-hub.png`, `circuit-pick-home.png`, `circuit-pick-revealed.png`, `circuit-pick-rope.png`,
-`circuit-pick-tabata.png`, `circuit-pick-tabata-rest.png`, `circuit-pick-mobile.png`, `circuit-pick-mobile-play.png`, `circuit-pick-mobile-tabata.png`
+`circuit-pick-tabata.png`, `circuit-pick-tabata-rest.png`, `circuit-pick-tabata-linked.png`,
+`circuit-pick-mobile.png`, `circuit-pick-mobile-play.png`, `circuit-pick-mobile-tabata.png`,
+`circuit-pick-mobile-tabata-linked.png`, `circuit-pick-mobile-tabata-linked-work.png`

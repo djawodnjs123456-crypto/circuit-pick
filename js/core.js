@@ -892,6 +892,72 @@
   }
 
   /* =========================================================
+   * 6-3. 카드 → 타바타 이어하기 (연결 큐)
+   *   뽑아서 뒤집은 카드를 순서 그대로(1..N) 타바타 라운드에 연결합니다.
+   *   큐가 2바퀴 이상이면 (round - 1) % N 으로 처음 동작부터 다시 이어집니다.
+   * ======================================================= */
+  /* 뽑은 카드 → 타바타 큐 (그림 경로 포함). 줄넘기·내 종목은 그림 없이 이름으로. */
+  function tabataQueueFromCards(cards) {
+    return (cards || []).filter(function (c) { return c && c.name; }).map(function (c) {
+      var cat = c.cat || 'cardio';
+      var catInfo = categoryById(cat);
+      var hasArt = cat !== 'rope' && !c.custom && !!c.id;
+      return {
+        id: String(c.id == null ? '' : c.id),
+        name: String(c.name),
+        emoji: c.emoji || (cat === 'rope' ? '🪢' : '🥋'),
+        cat: cat,
+        catLabel: c.catLabel || catInfo.label,
+        catIcon: c.catIcon || catInfo.icon,
+        amount: Number(c.amount) || 0,
+        unit: c.unit || '회',
+        target: c.target || (c.amount ? (c.amount + (c.unit || '회')) : ''),
+        tip: c.tip || '',
+        boss: !!c.boss,
+        tier: c.tier || null,
+        art: hasArt ? ('img/ex/' + c.id + '.webp') : null
+      };
+    });
+  }
+
+  /* 라운드 → 큐 인덱스. 0이 아닌 1부터 시작하고, 2바퀴째는 다시 0부터. */
+  function tabataQueueIndex(len, round) {
+    var n = Math.max(0, Math.floor(Number(len) || 0));
+    if (!n) return -1;
+    var r = Math.max(1, Math.floor(Number(round) || 1));
+    return (r - 1) % n;
+  }
+
+  function tabataQueueAt(queue, round) {
+    if (!queue || !queue.length) return null;
+    return queue[tabataQueueIndex(queue.length, round)];
+  }
+
+  /* 지금 보여줄 동작: 준비=첫 동작, 운동=현재 라운드, 휴식=다음 라운드 동작 */
+  function tabataQueueStep(queue, phase, round) {
+    if (!queue || !queue.length) return null;
+    if (phase === 'work') return tabataQueueAt(queue, round);
+    if (phase === 'rest') return tabataQueueAt(queue, Math.max(1, Math.floor(Number(round) || 0) + 1));
+    if (phase === 'ready') return queue[0];
+    return null;
+  }
+
+  /* "1. 팔벌려높이뛰기 · 2. 스쿼트 (앉았다 일어나기)" 처럼 한 줄로 */
+  function formatTabataQueue(queue) {
+    return (queue || []).map(function (e, i) {
+      return (i + 1) + '. ' + (e && e.name ? e.name : '');
+    }).join(' · ');
+  }
+
+  /* 큐 길이 × 바퀴 수 → 타바타 라운드(1~20) */
+  function tabataQueueRounds(queueLength, laps) {
+    var n = Math.max(0, Math.floor(Number(queueLength) || 0));
+    var l = Math.max(1, Math.floor(Number(laps) || 1));
+    var v = n ? n * l : TABATA.rounds.def;
+    return Math.max(TABATA.rounds.min, Math.min(TABATA.rounds.max, v));
+  }
+
+  /* =========================================================
    * 7. 내보내기
    * ======================================================= */
   return {
@@ -946,6 +1012,13 @@
     tabataTimeline: tabataTimeline,
     tabataStateAt: tabataStateAt,
     tabataCues: tabataCues,
-    tabataBadge: tabataBadge
+    tabataBadge: tabataBadge,
+
+    tabataQueueFromCards: tabataQueueFromCards,
+    tabataQueueIndex: tabataQueueIndex,
+    tabataQueueAt: tabataQueueAt,
+    tabataQueueStep: tabataQueueStep,
+    formatTabataQueue: formatTabataQueue,
+    tabataQueueRounds: tabataQueueRounds
   };
 });

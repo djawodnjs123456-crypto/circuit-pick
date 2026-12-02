@@ -1,0 +1,206 @@
+/*!
+ * CIRCUIT PICK - 효과음 (Web Audio API 합성)
+ * 외부 음원 파일 없이 브라우저에서 바로 소리를 만듭니다.
+ * 첫 사용자 동작에서 unlock()을 불러야 소리가 납니다.
+ */
+(function (root) {
+  'use strict';
+
+  var ctx = null;
+  var master = null;
+  var enabled = true;
+  var noiseBuf = null;
+
+  function AC() {
+    var Ctor = root.AudioContext || root.webkitAudioContext;
+    return Ctor ? new Ctor() : null;
+  }
+
+  function unlock() {
+    if (!enabled) return null;
+    if (!ctx) {
+      ctx = AC();
+      if (!ctx) return null;
+      master = ctx.createGain();
+      master.gain.value = 0.85;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended' && ctx.resume) {
+      try { ctx.resume(); } catch (e) {}
+    }
+    return ctx;
+  }
+
+  function ready() {
+    if (!enabled) return null;
+    if (!ctx) unlock();
+    return ctx;
+  }
+
+  function getNoise() {
+    if (noiseBuf || !ctx) return noiseBuf;
+    var len = Math.floor(ctx.sampleRate * 1.2);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+
+  function now() { return ctx ? ctx.currentTime : 0; }
+
+  function tone(freq, dur, gainVal, type, when, slideTo) {
+    if (!ready()) return;
+    var t0 = now() + (when || 0);
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainVal == null ? 0.2 : gainVal), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+
+  function noise(dur, gainVal, filterFreq, when, q, type) {
+    if (!ready()) return;
+    var t0 = now() + (when || 0);
+    var src = ctx.createBufferSource();
+    src.buffer = getNoise();
+    var bp = ctx.createBiquadFilter();
+    bp.type = type || 'bandpass';
+    bp.frequency.setValueAtTime(filterFreq || 2000, t0);
+    bp.Q.value = q == null ? 1.2 : q;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainVal == null ? 0.12 : gainVal), t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.02);
+  }
+
+  /* ---------- 카드 섞기 "촤라락~" ---------- */
+  function riffle() {
+    if (!ready()) return;
+    var total = 0.72;
+    var n = 18;
+    for (var i = 0; i < n; i++) {
+      var when = (i / n) * total + (Math.random() * 0.02);
+      noise(0.035, 0.06 + Math.random() * 0.05, 1600 + Math.random() * 2600, when, 1.6);
+    }
+    noise(0.5, 0.05, 900, 0.02, 0.9, 'highpass');
+    tone(180, 0.35, 0.05, 'triangle', 0.05, 320);
+  }
+
+  /* ---------- 카드 한 장 내려놓기 ---------- */
+  function dealTick(i) {
+    if (!ready()) return;
+    var when = (i || 0) * 0.075;
+    noise(0.03, 0.07, 2600 + (i || 0) * 140, when, 2.2);
+    tone(420 + (i || 0) * 24, 0.06, 0.05, 'triangle', when);
+  }
+
+  /* ---------- 카드 뒤집기 "짠!" ---------- */
+  function flip(boss) {
+    if (!ready()) return;
+    noise(0.18, 0.09, 1500, 0, 1.1, 'highpass');
+    tone(520, 0.12, 0.08, 'triangle', 0.02, 860);
+    if (!boss) {
+      tone(880, 0.16, 0.09, 'sine', 0.06);
+      tone(1320, 0.2, 0.06, 'sine', 0.1);
+      return;
+    }
+    /* BOSS: 낮은 쿵 + 금속 반짝임 + 상승 팡파르 */
+    tone(120, 0.55, 0.32, 'sine', 0, 46);
+    noise(0.4, 0.16, 420, 0.02, 0.7, 'lowpass');
+    tone(220, 0.5, 0.1, 'sawtooth', 0.04, 110);
+    [0.18, 0.26, 0.34, 0.44].forEach(function (t, k) {
+      tone(660 * Math.pow(1.19, k), 0.22, 0.07, 'triangle', t + 0.1);
+    });
+    tone(1568, 0.6, 0.05, 'sine', 0.4);
+    noise(0.5, 0.07, 5200, 0.28, 0.8, 'highpass');
+  }
+
+  /* ---------- UI ---------- */
+  function tap() {
+    if (!ready()) return;
+    tone(700, 0.05, 0.05, 'triangle');
+  }
+
+  function beep(freq, dur, vol, when, type) {
+    tone(freq || 880, dur || 0.1, vol == null ? 0.14 : vol, type || 'sine', when || 0);
+  }
+
+  function timerStart(isRest) {
+    if (!ready()) return;
+    if (isRest) {
+      tone(520, 0.12, 0.1, 'sine');
+      tone(392, 0.18, 0.09, 'sine', 0.12);
+    } else {
+      tone(660, 0.1, 0.12, 'triangle');
+      tone(990, 0.16, 0.1, 'triangle', 0.1);
+    }
+  }
+
+  function countdown() {
+    if (!ready()) return;
+    tone(1100, 0.09, 0.14, 'square');
+  }
+
+  function stationEnd() {
+    if (!ready()) return;
+    tone(880, 0.14, 0.16, 'triangle');
+    tone(1320, 0.22, 0.12, 'triangle', 0.12);
+  }
+
+  function restEnd() {
+    if (!ready()) return;
+    tone(660, 0.1, 0.13, 'sine');
+    tone(880, 0.14, 0.13, 'sine', 0.1);
+    tone(1100, 0.2, 0.11, 'sine', 0.2);
+  }
+
+  function fanfare() {
+    if (!ready()) return;
+    [523, 659, 784, 1047].forEach(function (f, i) {
+      tone(f, 0.28, 0.11, 'triangle', i * 0.09);
+    });
+  }
+
+  /* 카드 한 장 다시 뽑기: 짧은 딸깍 + 톡 */
+  function reroll() {
+    if (!ready()) return;
+    for (var i = 0; i < 5; i++) noise(0.03, 0.055, 2100 + i * 260, i * 0.035, 1.8);
+    tone(520, 0.1, 0.07, 'triangle', 0.05, 900);
+    tone(1040, 0.12, 0.06, 'sine', 0.16);
+  }
+
+  function setEnabled(v) {
+    enabled = !!v;
+    if (!enabled && master) {
+      try { master.gain.value = 0; } catch (e) {}
+    } else if (master) {
+      master.gain.value = 0.85;
+    }
+  }
+
+  function isEnabled() { return enabled; }
+
+  root.Sfx = {
+    unlock: unlock,
+    isEnabled: isEnabled,
+    setEnabled: setEnabled,
+    riffle: riffle,
+    dealTick: dealTick,
+    flip: flip,
+    tap: tap,
+    beep: beep,
+    timerStart: timerStart,
+    countdown: countdown,
+    stationEnd: stationEnd,
+    restEnd: restEnd,
+    fanfare: fanfare,
+    reroll: reroll
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

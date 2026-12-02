@@ -1,0 +1,277 @@
+/* =========================================================
+   CIRCUIT PICK - 카드 동작 애니메이션
+   SVG 막대 인간 + CSS keyframes (외부 이미지 0)
+   ======================================================= */
+
+.pose{
+  display:block; width:100%; height:100%; overflow:visible;
+  color:var(--acc,#69b4ff);
+}
+.pose .head{fill:currentColor}
+.pose .spine,
+.pose .arm line,
+.pose .leg line{stroke:currentColor; stroke-width:7.5; stroke-linecap:round; fill:none}
+.pose .gnd-line{stroke:rgba(255,255,255,.16); stroke-width:2; stroke-dasharray:3 5}
+
+/* 변환 기준점 (SVG 사용자 좌표) */
+.pose .fig,
+.pose .torso,
+.pose .arm,
+.pose .leg,
+.pose .shin{transform-box:view-box}
+.pose .fig{transform-origin:50px 56px}
+.pose .torso{transform-origin:50px 56px}
+.pose .arm{transform-origin:50px 33px}
+.pose .leg{transform-origin:50px 56px}
+.pose .shin{transform-origin:50px 71px}
+
+.pose.side .fig,
+.pose.side .torso{transform-origin:46px 56px}
+.pose.side .arm{transform-origin:44px 33px}
+.pose.side .leg{transform-origin:46px 56px}
+.pose.side .shin{transform-origin:49px 71px}
+
+.pose.ground .fig,
+.pose.ground .torso{transform-origin:64px 64px}
+.pose.ground .arm{transform-origin:34px 62px}
+.pose.ground .leg{transform-origin:64px 64px}
+.pose.ground .shin{transform-origin:79px 70px}
+
+/* ============ 1. 점핑잭 ============ */
+@keyframes pJjFig{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pJjAL{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-158deg)}}
+@keyframes pJjAR{0%,100%{transform:rotate(12deg)}50%{transform:rotate(158deg)}}
+@keyframes pJjLL{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(-21deg)}}
+@keyframes pJjLR{0%,100%{transform:rotate(5deg)}50%{transform:rotate(21deg)}}
+.p-jack .fig{animation:pJjFig 1.15s ease-in-out infinite}
+.p-jack .a-l{animation:pJjAL 1.15s ease-in-out infinite}
+.p-jack .a-r{animation:pJjAR 1.15s ease-in-out infinite}
+.p-jack .l-l{animation:pJjLL 1.15s ease-in-out infinite}
+.p-jack .l-r{animation:pJjLR 1.15s ease-in-out infinite}
+
+/* ============ 2. 달리기 / 무릎 들기 ============ */
+@keyframes pRunFig{0%,100%{transform:translateY(0)}25%,75%{transform:translateY(-2.5px)}}
+@keyframes pRunLL{0%,100%{transform:rotate(-42deg)}50%{transform:rotate(30deg)}}
+@keyframes pRunLR{0%,100%{transform:rotate(30deg)}50%{transform:rotate(-42deg)}}
+@keyframes pRunSL{0%,100%{transform:rotate(40deg)}50%{transform:rotate(-4deg)}}
+@keyframes pRunSR{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(40deg)}}
+@keyframes pRunAL{0%,100%{transform:rotate(36deg)}50%{transform:rotate(-34deg)}}
+@keyframes pRunAR{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(36deg)}}
+.p-run .fig{animation:pRunFig .64s ease-in-out infinite}
+.p-run .l-l{animation:pRunLL .64s ease-in-out infinite}
+.p-run .l-r{animation:pRunLR .64s ease-in-out infinite}
+.p-run .s-l{animation:pRunSL .64s ease-in-out infinite}
+.p-run .s-r{animation:pRunSR .64s ease-in-out infinite}
+.p-run .a-l{animation:pRunAL .64s ease-in-out infinite}
+.p-run .a-r{animation:pRunAR .64s ease-in-out infinite}
+
+/* ============ 3. 옆으로 스텝 ============ */
+@keyframes pStepFig{0%,100%{transform:translateX(-9px)}50%{transform:translateX(9px)}}
+@keyframes pStepLL{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(8deg)}}
+@keyframes pStepLR{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-15deg)}}
+@keyframes pStepAL{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(20deg)}}
+@keyframes pStepAR{0%,100%{transform:rotate(20deg)}50%{transform:rotate(-30deg)}}
+.p-step .fig{animation:pStepFig 1s ease-in-out infinite}
+.p-step .l-l{animation:pStepLL 1s ease-in-out infinite}
+.p-step .l-r{animation:pStepLR 1s ease-in-out infinite}
+.p-step .a-l{animation:pStepAL 1s ease-in-out infinite}
+.p-step .a-r{animation:pStepAR 1s ease-in-out infinite}
+
+/* ============ 4. 스쿼트 ============ */
+@keyframes pSqFig{0%,100%{transform:translateY(0)}25%,65%{transform:translateY(10px)}}
+@keyframes pSqLL{0%,100%{transform:rotate(-4deg)}25%,65%{transform:rotate(-22deg)}}
+@keyframes pSqLR{0%,100%{transform:rotate(4deg)}25%,65%{transform:rotate(22deg)}}
+@keyframes pSqSL{0%,100%{transform:rotate(0)}25%,65%{transform:rotate(32deg)}}
+@keyframes pSqSR{0%,100%{transform:rotate(0)}25%,65%{transform:rotate(-32deg)}}
+@keyframes pSqAL{0%,100%{transform:rotate(-12deg)}25%,65%{transform:rotate(-80deg)}}
+@keyframes pSqAR{0%,100%{transform:rotate(12deg)}25%,65%{transform:rotate(80deg)}}
+.p-squat .fig{animation:pSqFig 1.7s ease-in-out infinite}
+.p-squat .l-l{animation:pSqLL 1.7s ease-in-out infinite}
+.p-squat .l-r{animation:pSqLR 1.7s ease-in-out infinite}
+.p-squat .s-l{animation:pSqSL 1.7s ease-in-out infinite}
+.p-squat .s-r{animation:pSqSR 1.7s ease-in-out infinite}
+.p-squat .a-l{animation:pSqAL 1.7s ease-in-out infinite}
+.p-squat .a-r{animation:pSqAR 1.7s ease-in-out infinite}
+
+/* ============ 5. 런지 ============ */
+@keyframes pLnFig{0%,100%{transform:translateY(0)}30%,65%{transform:translateY(8px)}}
+@keyframes pLnLL{0%,100%{transform:rotate(-5deg)}30%,65%{transform:rotate(-34deg)}}
+@keyframes pLnLR{0%,100%{transform:rotate(5deg)}30%,65%{transform:rotate(34deg)}}
+@keyframes pLnSL{0%,100%{transform:rotate(0)}30%,65%{transform:rotate(34deg)}}
+@keyframes pLnSR{0%,100%{transform:rotate(0)}30%,65%{transform:rotate(-34deg)}}
+.p-lunge .fig{animation:pLnFig 1.8s ease-in-out infinite}
+.p-lunge .l-l{animation:pLnLL 1.8s ease-in-out infinite}
+.p-lunge .l-r{animation:pLnLR 1.8s ease-in-out infinite}
+.p-lunge .s-l{animation:pLnSL 1.8s ease-in-out infinite}
+.p-lunge .s-r{animation:pLnSR 1.8s ease-in-out infinite}
+
+/* ============ 6. 점프 ============ */
+@keyframes pJpFig{0%,100%{transform:translateY(0)}18%{transform:translateY(9px)}52%{transform:translateY(-19px)}80%{transform:translateY(4px)}}
+@keyframes pJpAL{0%,100%{transform:rotate(-12deg)}18%{transform:rotate(-40deg)}52%{transform:rotate(-160deg)}}
+@keyframes pJpAR{0%,100%{transform:rotate(12deg)}18%{transform:rotate(40deg)}52%{transform:rotate(160deg)}}
+@keyframes pJpLL{0%,100%{transform:rotate(-5deg)}18%{transform:rotate(-16deg)}52%{transform:rotate(-22deg)}}
+@keyframes pJpLR{0%,100%{transform:rotate(5deg)}18%{transform:rotate(16deg)}52%{transform:rotate(22deg)}}
+.p-jump .fig{animation:pJpFig 1.6s ease-in-out infinite}
+.p-jump .a-l{animation:pJpAL 1.6s ease-in-out infinite}
+.p-jump .a-r{animation:pJpAR 1.6s ease-in-out infinite}
+.p-jump .l-l{animation:pJpLL 1.6s ease-in-out infinite}
+.p-jump .l-r{animation:pJpLR 1.6s ease-in-out infinite}
+
+/* ============ 7. 한발 서기 ============ */
+@keyframes pSway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
+.p-balance .fig{animation:pSway 2.6s ease-in-out infinite}
+.p-balance .a-l{transform:rotate(-88deg)}
+.p-balance .a-r{transform:rotate(88deg)}
+.p-balance .l-r{transform:rotate(-58deg)}
+.p-balance .s-r{transform:rotate(74deg)}
+
+/* ============ 8. 월싯 ============ */
+@keyframes pWallBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+.p-wallsit .fig{transform:translateY(9px)}
+.p-wallsit .torso{animation:pWallBreath 2.8s ease-in-out infinite}
+.p-wallsit .l-l{transform:rotate(-70deg)}
+.p-wallsit .s-l{transform:rotate(70deg)}
+.p-wallsit .l-r{transform:rotate(-62deg)}
+.p-wallsit .s-r{transform:rotate(62deg)}
+.p-wallsit .a-l{transform:rotate(-75deg)}
+.p-wallsit .a-r{transform:rotate(75deg)}
+
+/* ============ 9. 카프레이즈 ============ */
+@keyframes pCalfFig{0%,100%{transform:translateY(0)}45%,70%{transform:translateY(-5px)}}
+.p-calf .fig{animation:pCalfFig 1.3s ease-in-out infinite}
+.p-calf .a-l{transform:rotate(-16deg)}
+.p-calf .a-r{transform:rotate(16deg)}
+
+/* ============ 10. 팔굽혀펴기 ============ */
+@keyframes pPushFig{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes pPushAL{0%,100%{transform:rotate(0)}50%{transform:rotate(13deg)}}
+@keyframes pPushAR{0%,100%{transform:rotate(0)}50%{transform:rotate(13deg)}}
+@keyframes pPushTorso{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+.p-pushup .fig{animation:pPushFig 1.35s ease-in-out infinite}
+.p-pushup .a-l{animation:pPushAL 1.35s ease-in-out infinite}
+.p-pushup .a-r{animation:pPushAR 1.35s ease-in-out infinite}
+.p-pushup .torso{animation:pPushTorso 1.35s ease-in-out infinite}
+
+/* ============ 11. 플랭크 ============ */
+@keyframes pPlankFig{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes pPlankAL{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+.p-plank .fig{animation:pPlankFig 2.4s ease-in-out infinite}
+.p-plank .a-l{animation:pPlankAL 2.4s ease-in-out infinite}
+
+/* ============ 12. 코어 (크런치·트위스트·레그레이즈) ============ */
+@keyframes pCoreTorso{0%,100%{transform:rotate(0)}50%{transform:rotate(-26deg)}}
+@keyframes pCoreAL{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes pCoreLL{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+.p-core .torso{animation:pCoreTorso 1.6s ease-in-out infinite}
+.p-core .a-l{animation:pCoreAL 1.6s ease-in-out infinite}
+.p-core .a-r{animation:pCoreAL 1.6s ease-in-out infinite}
+.p-core .l-l{animation:pCoreLL 1.6s ease-in-out infinite}
+
+/* ============ 13. 바이시클 크런치 ============ */
+@keyframes pBikeTorso{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(-5deg)}}
+@keyframes pBikeLL{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(10deg)}}
+@keyframes pBikeLR{0%,100%{transform:rotate(10deg)}50%{transform:rotate(-20deg)}}
+@keyframes pBikeSL{0%,100%{transform:rotate(52deg)}50%{transform:rotate(0)}
+}
+@keyframes pBikeSR{0%,100%{transform:rotate(0)}50%{transform:rotate(52deg)}}
+.p-bicycle .torso{animation:pBikeTorso 1.15s ease-in-out infinite}
+.p-bicycle .l-l{animation:pBikeLL 1.15s ease-in-out infinite}
+.p-bicycle .l-r{animation:pBikeLR 1.15s ease-in-out infinite}
+.p-bicycle .s-l{animation:pBikeSL 1.15s ease-in-out infinite}
+.p-bicycle .s-r{animation:pBikeSR 1.15s ease-in-out infinite}
+
+/* ============ 14. 플랭크 잭 ============ */
+@keyframes pPjFig{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes pPjLL{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+@keyframes pPjLR{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+.p-plankjack .fig{animation:pPjFig 1s ease-in-out infinite}
+.p-plankjack .l-l{animation:pPjLL 1s ease-in-out infinite}
+.p-plankjack .l-r{animation:pPjLR 1s ease-in-out infinite}
+
+/* ============ 15. 브릿지 / 슈퍼맨 ============ */
+@keyframes pBrFig{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pBrTorso{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes pBrLeg{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.p-bridge .fig{animation:pBrFig 1.8s ease-in-out infinite}
+.p-bridge .torso{animation:pBrTorso 1.8s ease-in-out infinite}
+.p-bridge .l-l{animation:pBrLeg 1.8s ease-in-out infinite}
+.p-bridge .l-r{animation:pBrLeg 1.8s ease-in-out infinite}
+
+/* ============ 16. 팔 돌리기 ============ */
+@keyframes pArmL{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+@keyframes pArmR{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pArmFig{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.p-armcircle .fig{animation:pArmFig 1.5s ease-in-out infinite}
+.p-armcircle .a-l{animation:pArmL 1.5s linear infinite}
+.p-armcircle .a-r{animation:pArmR 1.5s linear infinite}
+
+/* ============ 17. 품새 · 서기 ============ */
+@keyframes pStFig{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes pStLL{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(-4deg)}}
+@keyframes pStLR{0%,100%{transform:rotate(4deg)}50%{transform:rotate(16deg)}}
+@keyframes pStAL{0%,100%{transform:rotate(-120deg)}50%{transform:rotate(-96deg)}}
+@keyframes pStAR{0%,100%{transform:rotate(120deg)}50%{transform:rotate(96deg)}}
+.p-stance .fig{animation:pStFig 1.9s ease-in-out infinite}
+.p-stance .l-l{animation:pStLL 1.9s ease-in-out infinite}
+.p-stance .l-r{animation:pStLR 1.9s ease-in-out infinite}
+.p-stance .a-l{animation:pStAL 1.9s ease-in-out infinite}
+.p-stance .a-r{animation:pStAR 1.9s ease-in-out infinite}
+
+/* ============ 18. 앞차기 ============ */
+@keyframes pKfLeg{0%,16%,100%{transform:rotate(0)}42%,62%{transform:rotate(-96deg)}}
+@keyframes pKfShin{0%,16%,100%{transform:rotate(0)}30%{transform:rotate(52deg)}42%,62%{transform:rotate(0)}}
+@keyframes pKfTorso{0%,16%,100%{transform:rotate(0)}42%,62%{transform:rotate(-10deg)}}
+@keyframes pKfArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.p-kick_front .l-r{animation:pKfLeg 1.9s ease-in-out infinite}
+.p-kick_front .s-r{animation:pKfShin 1.9s ease-in-out infinite}
+.p-kick_front .torso{animation:pKfTorso 1.9s ease-in-out infinite}
+.p-kick_front .a-l{animation:pKfArmL 1.9s ease-in-out infinite}
+
+/* ============ 19. 돌려차기 ============ */
+@keyframes pKrLeg{0%,14%,100%{transform:rotate(0)}34%{transform:rotate(-58deg)}52%{transform:rotate(-110deg)}72%{transform:rotate(-64deg)}}
+@keyframes pKrShin{0%,14%,100%{transform:rotate(0)}34%{transform:rotate(44deg)}52%{transform:rotate(4deg)}}
+@keyframes pKrTorso{0%,14%,100%{transform:rotate(0)}34%{transform:rotate(-6deg)}52%,72%{transform:rotate(-16deg)}}
+@keyframes pKrArm{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+.p-kick_round .l-r{animation:pKrLeg 2s ease-in-out infinite}
+.p-kick_round .s-r{animation:pKrShin 2s ease-in-out infinite}
+.p-kick_round .torso{animation:pKrTorso 2s ease-in-out infinite}
+.p-kick_round .a-r{animation:pKrArm 2s ease-in-out infinite}
+
+/* ============ 20. 옆차기 ============ */
+@keyframes pKsLeg{0%,18%,100%{transform:rotate(0)}45%,68%{transform:rotate(-88deg)}}
+@keyframes pKsShin{0%,18%,100%{transform:rotate(0)}45%,68%{transform:rotate(-6deg)}}
+@keyframes pKsTorso{0%,18%,100%{transform:rotate(0)}45%,68%{transform:rotate(-18deg)}}
+.p-kick_side .l-r{animation:pKsLeg 2.1s ease-in-out infinite}
+.p-kick_side .s-r{animation:pKsShin 2.1s ease-in-out infinite}
+.p-kick_side .torso{animation:pKsTorso 2.1s ease-in-out infinite}
+
+/* ============ 21. 뒤차기 ============ */
+@keyframes pKbLeg{0%,20%,100%{transform:rotate(0)}48%,66%{transform:rotate(74deg)}}
+@keyframes pKbShin{0%,20%,100%{transform:rotate(0)}48%,66%{transform:rotate(-6deg)}}
+@keyframes pKbTorso{0%,20%,100%{transform:rotate(0)}48%,66%{transform:rotate(12deg)}}
+.p-kick_back .l-r{animation:pKbLeg 2.1s ease-in-out infinite}
+.p-kick_back .s-r{animation:pKbShin 2.1s ease-in-out infinite}
+.p-kick_back .torso{animation:pKbTorso 2.1s ease-in-out infinite}
+
+/* ============ 22. 버피 ============ */
+@keyframes pBpFig{
+  0%,100%{transform:translateY(0) rotate(0)}
+  20%{transform:translateY(12px) rotate(0)}
+  40%,55%{transform:translateY(16px) rotate(-68deg)}
+  72%{transform:translateY(10px) rotate(0)}
+  85%{transform:translateY(-17px) rotate(0)}
+}
+@keyframes pBpAL{0%,100%{transform:rotate(-12deg)}20%{transform:rotate(-40deg)}40%,55%{transform:rotate(0)}85%{transform:rotate(-155deg)}}
+@keyframes pBpAR{0%,100%{transform:rotate(12deg)}20%{transform:rotate(40deg)}40%,55%{transform:rotate(0)}85%{transform:rotate(155deg)}}
+@keyframes pBpLL{0%,100%{transform:rotate(-5deg)}20%{transform:rotate(-18deg)}40%,55%{transform:rotate(4deg)}85%{transform:rotate(-14deg)}}
+@keyframes pBpLR{0%,100%{transform:rotate(5deg)}20%{transform:rotate(18deg)}40%,55%{transform:rotate(-4deg)}85%{transform:rotate(14deg)}}
+.p-burpee .fig{animation:pBpFig 2.6s ease-in-out infinite}
+.p-burpee .a-l{animation:pBpAL 2.6s ease-in-out infinite}
+.p-burpee .a-r{animation:pBpAR 2.6s ease-in-out infinite}
+.p-burpee .l-l{animation:pBpLL 2.6s ease-in-out infinite}
+.p-burpee .l-r{animation:pBpLR 2.6s ease-in-out infinite}
+
+/* 움직임 최소화 설정: 동작은 멈추고 자세만 보여 줍니다 */
+@media (prefers-reduced-motion: reduce){
+  .pose *{animation:none !important}
+}

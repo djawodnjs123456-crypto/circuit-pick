@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="26%" r="82%">
+      <stop offset="0" stop-color="#1a2a55"/>
+      <stop offset="55%" stop-color="#0a1024"/>
+      <stop offset="100%" stop-color="#05070f"/>
+    </radialGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fff6c4"/>
+      <stop offset="42%" stop-color="#ffd83d"/>
+      <stop offset="100%" stop-color="#ff8a1e"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#69b4ff"/>
+      <stop offset="55%" stop-color="#ffd83d"/>
+      <stop offset="100%" stop-color="#ff5a2e"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="url(#rim)" stroke-width="7" opacity="0.85"/>
+  <rect x="34" y="34" width="444" height="444" rx="82" fill="none" stroke="#69b4ff" stroke-width="2" opacity="0.28"/>
+
+  <!-- 카드 모서리 -->
+  <path d="M78 128 V92 H114" fill="none" stroke="#ffd83d" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+  <path d="M434 128 V92 H398" fill="none" stroke="#ffd83d" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+  <path d="M78 384 V420 H114" fill="none" stroke="#ffd83d" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+  <path d="M434 384 V420 H398" fill="none" stroke="#ffd83d" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- 번개 -->
+  <g filter="url(#glow)">
+    <path d="M300 74 L168 292 H244 L214 442 L348 212 H272 Z" fill="url(#bolt)" stroke="#fff3b0" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <path d="M300 74 L168 292 H244 L214 442 L348 212 H272 Z" fill="none" stroke="#7a4a00" stroke-width="2" opacity="0.35"/>
+</svg>

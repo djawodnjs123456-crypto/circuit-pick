@@ -1123,7 +1123,8 @@
 
   /* ---------- 영어 코치 (미리 받아 둔 목소리 → 없으면 TTS) + 음악 더킹 ---------- */
   /* audio/<이름>.mp3 — 띵 소리와 같은 순간에 0ms로 시작하는 코치 목소리 */
-  var VOICE_CLIPS = ['ready', '5', '4', '3', '2', '1', 'start', 'stop', 'rest', 'done', 'halfway', 'complete'];
+  /* 운동→휴식에는 "Stop!" 멘트가 없으므로 stop.wav 는 미리 받지 않습니다 */
+  var VOICE_CLIPS = ['ready', '5', '4', '3', '2', '1', 'start', 'rest', 'done', 'halfway', 'complete'];
 
   function preloadVoice() {
     if (!App.sound || !Sfx.loadClips) return;

@@ -21,7 +21,6 @@ const ASSETS = [
   './audio/2.wav',
   './audio/1.wav',
   './audio/start.wav',
-  './audio/stop.wav',
   './audio/rest.wav',
   './audio/done.wav',
   './audio/halfway.wav',

@@ -982,6 +982,7 @@
     a.loop = true;
     a.preload = 'auto';
     a.volume = App.tabata.volume;
+    a.muted = !App.sound;
     a.addEventListener('loadedmetadata', function () { renderMusicSeek(); });
     a.addEventListener('durationchange', function () { renderMusicSeek(); });
     Tab.audio = a;
@@ -2827,6 +2828,8 @@
     el.soundBtn.addEventListener('click', function () {
       App.sound = !App.sound;
       Sfx.setEnabled(App.sound);
+      if (Tab.audio) Tab.audio.muted = !App.sound;
+      if (!App.sound) cancelSpeech();
       preloadVoice();
       saveSettings(); updateHeader();
       if (App.sound) Sfx.tap();
@@ -3031,7 +3034,7 @@
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault(); toggleFull();
         } else if (e.key === 's' || e.key === 'S') {
-          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); preloadVoice(); saveSettings(); updateHeader();
+          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); if (Tab.audio) Tab.audio.muted = !App.sound; if (!App.sound) cancelSpeech(); preloadVoice(); saveSettings(); updateHeader();
         }
         return;
       }
@@ -3049,7 +3052,7 @@
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault(); toggleFull();
       } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); preloadVoice(); saveSettings(); updateHeader();
+        e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); if (Tab.audio) Tab.audio.muted = !App.sound; if (!App.sound) cancelSpeech(); preloadVoice(); saveSettings(); updateHeader();
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault(); openManager();
       } else if (/^[1-8]$/.test(e.key)) {

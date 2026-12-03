@@ -584,6 +584,170 @@ def run():
         check("노래: 390x844 넘침 없음 · JS 오류 0", no_overflow(p7) and len(e7) == 0, " | ".join(e7[:2]))
         c7.close()
 
+        # 8) 🔊 코치 목소리 강화 + 1~5바퀴 --------------------------------
+        section("8. 🔊 코치 목소리 크게 · 1~5바퀴 (390x844 · 1280x720)")
+        clips = None
+        c8, p8, e8 = new_page(browser, 390, 844, mobile=True)
+        enter(p8, "circuit")
+        for _ in range(2):
+            p8.click("#cntPlus")
+        p8.click("#startBtn")
+        dealt(p8, 6)
+        p8.wait_for_timeout(250)
+        p8.click("#flipAllBtn")
+        flipped(p8, 6)
+        p8.wait_for_timeout(300)
+        p8.click("#tabataLinkBtn")
+        p8.wait_for_timeout(700)
+
+        # 1~5바퀴 칩
+        laps = p8.evaluate("""() => {
+            const box = document.querySelector('#tabLaps');
+            const btns = [...box.querySelectorAll('button')].map(b => {
+                const r = b.getBoundingClientRect();
+                return {laps: +b.dataset.laps, text: b.textContent.trim(), on: b.classList.contains('on'),
+                        w: Math.round(r.width), h: Math.round(r.height),
+                        inView: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+                        cut: b.scrollWidth - b.clientWidth};
+            });
+            return {hidden: box.hidden, n: btns.length, btns, wrap: getComputedStyle(box).flexWrap};
+        }""")
+        check("바퀴: 칩 5개 (1·2·3·4·5바퀴)",
+              (not laps["hidden"]) and laps["n"] == 5 and [b["laps"] for b in laps["btns"]] == [1, 2, 3, 4, 5],
+              str(laps))
+        check("바퀴: 6동작 기준 라벨 (1바퀴(6R) … 5바퀴(30R))",
+              [b["text"] for b in laps["btns"]] == [f"{i}바퀴({6 * i}R)" for i in range(1, 6)],
+              str([b["text"] for b in laps["btns"]]))
+        check("바퀴: 390px에서 5개 모두 화면 안 · 글자 잘림 없음",
+              all(b["inView"] and b["cut"] <= 1 and b["w"] > 24 for b in laps["btns"]), str(laps["btns"]))
+        check("바퀴: 좁으면 다음 줄로 넘어가게(wrap)", laps["wrap"] == "wrap", laps["wrap"])
+        ready8 = p8.evaluate("""() => {
+            const el = document.querySelector('#tabCount'), d = document.querySelector('#tabDisplay');
+            const r = el.getBoundingClientRect(), dr = d.getBoundingClientRect();
+            return {t: el.textContent.trim(), fs: Math.round(parseFloat(getComputedStyle(el).fontSize)),
+                    over: el.scrollWidth - el.clientWidth,
+                    inside: r.left >= dr.left - 1 && r.right <= dr.right + 1};
+        }""")
+        check("연결된 큐 390px: READY가 무대 안에 (안 잘림)",
+              ready8["t"] == "READY" and ready8["over"] <= 1 and ready8["inside"], str(ready8))
+        check("바퀴: 기본은 1바퀴가 켜짐", [b["laps"] for b in laps["btns"] if b["on"]] == [1],
+              str([b["laps"] for b in laps["btns"] if b["on"]]))
+        got = {}
+        for n_laps in (2, 3, 4, 5, 1):
+            p8.click(f"#tabLaps button[data-laps='{n_laps}']")
+            p8.wait_for_timeout(220)
+            s8 = st(p8)
+            got[n_laps] = (s8["rounds"], p8.eval_on_selector(
+                f"#tabLaps button[data-laps='{n_laps}']", "b => b.classList.contains('on')"))
+            if n_laps == 5:
+                p8.screenshot(path=os.path.join(SHOTS, "circuit-pick-laps-390.png"))
+                print("     📸 downloads/circuit-pick-laps-390.png")
+        check("바퀴: 누르면 라운드 = 바퀴 × 동작 수 (2→12 · 3→18 · 4→24 · 5→30 · 1→6)",
+              [got[k][0] for k in (1, 2, 3, 4, 5)] == [6, 12, 18, 24, 30], str(got))
+        check("바퀴: 누른 칩만 켜짐", all(got[k][1] for k in got), str(got))
+        check("바퀴: 390px 넘침 없음", no_overflow(p8))
+
+        # 코치 목소리 파일: 피크 -0.5dB · 또렷한 RMS · 0ms 시작
+        clips = p8.evaluate("""async () => {
+            const names = ['ready','5','4','3','2','1','start','rest','done','halfway','complete'];
+            const ac = new (window.AudioContext || window.webkitAudioContext)();
+            const out = [];
+            for (const n of names) {
+                const r = await fetch('audio/' + n + '.wav');
+                const b = await r.arrayBuffer();
+                const buf = await new Promise(res => ac.decodeAudioData(b, res, res));
+                const d = buf.getChannelData(0);
+                let peak = 0, sum = 0, i = 0;
+                while (i < d.length && Math.abs(d[i]) < 0.004) i++;
+                for (let k = 0; k < d.length; k++) { const v = Math.abs(d[k]); if (v > peak) peak = v; sum += d[k] * d[k]; }
+                out.push({n: n, onset: +(i / buf.sampleRate * 1000).toFixed(2),
+                          peakDb: +(20 * Math.log10(peak || 1e-9)).toFixed(2),
+                          rmsDb: +(20 * Math.log10(Math.sqrt(sum / d.length) || 1e-9)).toFixed(2)});
+            }
+            try { ac.close(); } catch (e) {}
+            return out;
+        }""")
+        check("목소리 파일 11개 모두 피크 -0.5dB까지 올림",
+              len(clips) == 11 and all(-1.0 <= c["peakDb"] <= -0.1 for c in clips),
+              str([(c["n"], c["peakDb"]) for c in clips]))
+        check("목소리 파일: 작은 말끝까지 올라 RMS -19dB 이상(예전 -18~-19dB보다 큼)",
+              all(c["rmsDb"] >= -19.0 for c in clips), str([(c["n"], c["rmsDb"]) for c in clips]))
+        check("목소리 파일: 앞 무음 없이 5ms 안에 시작(0ms 싱크 유지)",
+              all(c["onset"] <= 5 for c in clips), str([(c["n"], c["onset"]) for c in clips]))
+
+        # 목소리 경로: 게인 부스트 + 리미터 · 음악 더킹 0.12
+        vinfo = p8.evaluate("() => Sfx.voiceInfo()")
+        check("목소리: 게인 2배 이상 부스트", vinfo["gain"] >= 2.0, str(vinfo))
+        check("목소리: 리미터(압축)를 거쳐 찢어짐 방지", vinfo["limiter"] is True and vinfo["ratio"] >= 4,
+              str(vinfo))
+        check("더킹: 음악을 0.12까지 낮춤(예전 0.25)", abs(st(p8)["music"]["duckLevel"] - 0.12) < 1e-6,
+              str(st(p8)["music"]["duckLevel"]))
+
+        # 실제 재생: 목소리 동안 음악이 확 낮아지고, 끝나면 부드럽게 돌아옴
+        wav8 = os.path.join(tempfile.gettempdir(), "cp_voice_music.wav")
+        make_wav(wav8, sec=16.0, freq=330.0)
+        p8.set_input_files("#tabMusicFile", wav8)
+        p8.wait_for_function("() => window.CircuitPickTest.state().music.duration > 0", timeout=12000)
+        p8.eval_on_selector("#tabVol", "e => { e.value='100'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); }")
+        p8.wait_for_timeout(250)
+        check("더킹: 음악 볼륨 100%로 맞춤", abs(st(p8)["music"]["volume"] - 1.0) < 0.02 or st(p8)["music"]["playing"] is False,
+              str(st(p8)["music"]))
+        p8.evaluate("""() => {
+            window.__vol = [];
+            const t0 = performance.now();
+            const iv = setInterval(() => {
+                const s = window.CircuitPickTest.state();
+                window.__vol.push([Math.round(performance.now() - t0), +s.music.volume.toFixed(3), s.phase, s.count]);
+            }, 40);
+            setTimeout(() => clearInterval(iv), 7200);
+        }""")
+        p8.click("#tabStart")
+        p8.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=15000)
+        p8.wait_for_timeout(1400)
+        vol = p8.evaluate("() => window.__vol")
+        ducks = [v for v in vol if v[1] <= 0.18]
+        back = [v for v in vol if v[2] == "work" and v[1] >= 0.85]
+        check("더킹: 목소리 동안 음악이 0.18 아래로 내려감", len(ducks) >= 3 and min(v[1] for v in vol) <= 0.16,
+              str([v for v in vol if v[1] < 0.5][:8]))
+        check("더킹: 목소리 끝나면 음악이 원래대로 돌아옴", len(back) >= 3, str(back[:5]))
+        check("더킹: 재생 중 JS 오류 0 · 넘침 없음", len(e8) == 0 and no_overflow(p8), " | ".join(e8[:2]))
+        p8.screenshot(path=os.path.join(SHOTS, "circuit-pick-voice-duck-390.png"))
+        print("     📸 downloads/circuit-pick-voice-duck-390.png")
+        p8.click("#tabPause")
+        p8.wait_for_timeout(250)
+        c8.close()
+
+        # 큰 화면(TV/PC 1280x720)에서도 1~5바퀴가 한 줄에 잘 보임
+        c9, p9, e9 = new_page(browser, 1280, 720)
+        enter(p9, "circuit")
+        p9.click("#startBtn")
+        dealt(p9, 4)
+        p9.wait_for_timeout(250)
+        p9.click("#flipAllBtn")
+        flipped(p9, 4)
+        p9.wait_for_timeout(300)
+        p9.click("#tabataLinkBtn")
+        p9.wait_for_timeout(700)
+        tvl = p9.evaluate("""() => {
+            const box = document.querySelector('#tabLaps');
+            const btns = [...box.querySelectorAll('button')].map(b => {
+                const r = b.getBoundingClientRect();
+                return {t: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height),
+                        inView: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1};
+            });
+            return {n: btns.length, btns, h: Math.round(box.getBoundingClientRect().height)};
+        }""")
+        check("PC/TV: 1~5바퀴 5개 모두 화면 안", tvl["n"] == 5 and all(b["inView"] for b in tvl["btns"]), str(tvl))
+        check("PC/TV: 4동작 라벨(1바퀴(4R) … 5바퀴(20R))",
+              [b["t"] for b in tvl["btns"]] == [f"{i}바퀴({4 * i}R)" for i in range(1, 6)], str([b["t"] for b in tvl["btns"]]))
+        p9.click("#tabLaps button[data-laps='5']")
+        p9.wait_for_timeout(250)
+        check("PC/TV: 5바퀴 → 20라운드", st(p9)["rounds"] == 20, str(st(p9)["rounds"]))
+        check("PC/TV: 1280x720 넘침 없음 · JS 오류 0", no_overflow(p9) and len(e9) == 0, " | ".join(e9[:2]))
+        p9.screenshot(path=os.path.join(SHOTS, "circuit-pick-laps-tv.png"))
+        print("     📸 downloads/circuit-pick-laps-tv.png")
+        c9.close()
+
         browser.close()
     httpd.shutdown()
 

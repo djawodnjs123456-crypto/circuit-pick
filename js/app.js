@@ -1106,10 +1106,13 @@
     return null;
   }
 
+  /* 코치 목소리가 나는 동안 배경음악을 확 낮춥니다(0.12 = -18dB). 말이 끝나면 부드럽게 복귀. */
+  var DUCK_LEVEL = 0.12;
+
   function duck() {
     clearTimeout(Tab.duckTimer);
     Tab.duckTok = (Tab.duckTok || 0) + 1;
-    fadeVolume(0.25, 130);
+    fadeVolume(DUCK_LEVEL, 110);
   }
 
   function restoreMusic() {
@@ -3300,8 +3303,11 @@
             seekVisible: !!(el.tabSeekWrap && !el.tabSeekWrap.hidden),
             playing: !!(Tab.audio && Tab.url && !Tab.audio.paused),
             volume: Tab.audio ? Tab.audio.volume : 0,
+            duckLevel: DUCK_LEVEL,
+            ducking: !!(Tab.audio && Tab.url && Tab.audio.volume <= DUCK_LEVEL * App.tabata.volume + 0.03),
             time: Tab.audio ? Tab.audio.currentTime : 0
           },
+          voice: Sfx.voiceInfo ? Sfx.voiceInfo() : { gain: 1, limiter: false },
           spoken: Tab.spoken.slice(),
           last: Tab.last,
           song: {

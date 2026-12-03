@@ -267,6 +267,45 @@
 
   function hasClip(name) { return !!(name && clips[name]); }
 
+  /* ---------- 코치 목소리 전용 경로 (게인 부스트 → 리미터 → master) ----------
+   * 목소리는 배경음악·효과음 위에서도 또렷하게 들려야 해서, 효과음(0.85)보다
+   * 훨씬 큰 게인(VOICE_GAIN)으로 올려 보냅니다. 그냥 올리면 큰 대사에서 찢어지므로
+   * 반드시 DynamicsCompressor(리미터)를 거쳐 master로 보냅니다.
+   * 음악 더킹(0.12)과 겹쳐도 숫자·멘트가 묻히지 않습니다.
+   */
+  var VOICE_GAIN = 2.2;      /* 목소리 +6.8dB */
+  var voiceBus = null;
+
+  function voiceChain() {
+    var c = ready();
+    if (!c) return null;
+    if (voiceBus) return voiceBus;
+    var boost = c.createGain();
+    boost.gain.value = VOICE_GAIN;
+    var limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -8;    /* -8dBFS 위는 눌러 찢어짐 방지 */
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.12;
+    boost.connect(limiter);
+    limiter.connect(master);
+    voiceBus = { input: boost, limiter: limiter };
+    return voiceBus;
+  }
+
+  /* 검증용: 목소리 경로가 실제로 몇 배로 올리고 리미터를 거치는지 */
+  function voiceInfo() {
+    var v = voiceChain();
+    if (!v) return { gain: VOICE_GAIN, limiter: false, threshold: -8, ratio: 12 };
+    return {
+      gain: v.input.gain.value,
+      limiter: true,
+      threshold: v.limiter.threshold.value,
+      ratio: v.limiter.ratio.value
+    };
+  }
+
   /* 지금 바로 재생. 재생했으면 {duration, stop, onended}, 아니면 null */
   function playClip(name) {
     if (!enabled || !name) return null;
@@ -275,9 +314,10 @@
     if (!c || !buf) return null;
     var src = c.createBufferSource();
     var g = c.createGain();
+    var chain = voiceChain();
     src.buffer = buf;
     src.connect(g);
-    g.connect(master);
+    g.connect(chain ? chain.input : master);
     try { src.start(); } catch (e) { return null; }
     return {
       duration: buf.duration,
@@ -321,6 +361,7 @@
     tabataFinish: tabataFinish,
     loadClips: loadClips,
     hasClip: hasClip,
-    playClip: playClip
+    playClip: playClip,
+    voiceInfo: voiceInfo
   };
 })(typeof window !== 'undefined' ? window : globalThis);

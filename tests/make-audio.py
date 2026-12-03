@@ -9,12 +9,22 @@ mp3가 아니라 wav(24kHz·모노·16bit)로 저장합니다.
 mp3는 인코더 지연이 30~50ms 남아 디코딩한 오디오가 늦게 시작해,
 '띵 소리와 같은 순간'을 0ms로 맞출 수 없기 때문입니다.
 
+배경음악 위에서도 또렷하게 들리도록 소리를 다듬습니다(MASTER):
+  1) 95Hz 아래 웅웅거림 정리        highpass
+  2) 2.5kHz 말소리 또렷하게         equalizer
+  3) 작은 말끝을 올리는 부드러운 압축 acompressor
+  4) 피크를 -0.5dBFS로 최대한 올림   (파이썬에서 정확히 계산)
+앞 무음은 건드리지 않아 0.000초 시작이 그대로 유지됩니다.
+
     python3 tests/make-audio.py
 """
+import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -45,6 +55,14 @@ CLIPS = [
 LEAD = 'silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:detection=peak'
 TRIM = LEAD + ',areverse,' + LEAD + ',areverse'
 
+# 말소리 다듬기 — 배경음악 위에서도 들리게 (0ms 시작은 그대로)
+MASTER = (
+    'highpass=f=95,'
+    'equalizer=f=2500:t=q:w=1.4:g=2.5,'
+    'acompressor=threshold=-20dB:ratio=2.4:attack=6:release=110:makeup=4dB'
+)
+PEAK_DBFS = -0.5     # 남는 피크 여유 (클리핑 방지)
+
 
 def run(cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -62,6 +80,33 @@ def duration(path):
     return '?'
 
 
+def peak_normalize(path, target_dbfs=PEAK_DBFS):
+    """16bit 모노 wav의 피크를 target_dbfs로 정확히 올립니다 (앞 무음 그대로)."""
+    with wave.open(path, 'rb') as w:
+        params = w.getparams()
+        raw = w.readframes(w.getnframes())
+    if params.nchannels != 1 or params.sampwidth != 2:
+        raise SystemExit('16bit 모노 wav가 아닙니다: ' + path)
+    n = len(raw) // 2
+    if not n:
+        return 0, 0, 0
+    samples = struct.unpack('<%dh' % n, raw)
+    peak = max(max(samples), -min(samples))
+    if peak <= 0:
+        return 0, 0, 0
+    target = int(32768 * (10 ** (target_dbfs / 20.0)))
+    gain = target / float(peak)
+    lim = 32767
+    out = struct.pack('<%dh' % n, *[max(-lim, min(lim, int(s * gain + (0.5 if s >= 0 else -0.5)))) for s in samples])
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(params.framerate)
+        w.writeframes(out)
+    rms = math.sqrt(sum(s * s for s in samples) / float(n)) * gain
+    return target, rms, params.framerate
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, text, rate in CLIPS:
@@ -71,11 +116,15 @@ def main():
              '--rate=' + (rate if rate != '+0%' else RATE),
              '--text', text, '--write-media', raw])
         run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', raw,
-             '-af', TRIM + ',asetpts=N/SR/TB',
+             '-af', TRIM + ',' + MASTER + ',asetpts=N/SR/TB',
              '-ac', '1', '-ar', '24000', '-c:a', 'pcm_s16le', dst])
         os.remove(raw)
+        peak, rms, sr = peak_normalize(dst)
         size = os.path.getsize(dst)
-        print('  %-9s %-32s %8s  %6d B' % (name + '.wav', text, duration(dst), size))
+        print('  %-9s %-32s %8s  %6d B  peak %.1fdB  rms %.1fdB' % (
+            name + '.wav', text, duration(dst), size,
+            20 * math.log10(max(1, peak) / 32768.0),
+            20 * math.log10(max(1, rms) / 32768.0) if sr else -99))
 
 
 if __name__ == '__main__':

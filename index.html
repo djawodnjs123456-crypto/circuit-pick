@@ -674,9 +674,11 @@
     width:100%; min-width:0;
   }
   .tab-cfg[hidden]{display:none}
-  .tab-grp{display:flex; align-items:center; gap:6px; min-width:0}
+  .tab-grp{display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap}
   .tab-grp .set-label{display:inline}
   .tab-presets{display:flex; gap:3px}
+  /* 1~5바퀴 칩: 좁은 화면에서 다음 줄로 넘어가도 잘리지 않게 */
+  .tab-presets.tab-laps{flex-wrap:wrap; row-gap:3px}
   .tab-presets button{
     padding:6px 9px; border-radius:9px; border:1px solid var(--line); background:#f8fafc;
     font-size:11.5px; font-weight:900; color:var(--dim); white-space:nowrap;
@@ -1215,10 +1217,11 @@
 
     /* 타바타 모바일 */
     .tab-set{padding:7px 8px; gap:6px 8px; border-radius:14px}
-    .tab-grp{flex:0 0 auto}
+    .tab-grp{flex:0 1 auto; max-width:100%}
     .tab-grp .stepper{padding:3px}
     .tab-grp .stepper b{min-width:46px; font-size:14px}
     .tab-presets button{padding:5px 7px; font-size:10.5px}
+    .tab-presets.tab-laps button{padding:4px 6px; font-size:10px}
     .tab-music{flex:1 1 100%; order:9; margin-left:0}
     .tab-file{max-width:46vw}
     .tab-seek-wrap{flex:1 1 100%; order:10}
@@ -1349,6 +1352,12 @@
     font-size:clamp(34px, min(18vh, 18vw), 176px);
     letter-spacing:.02em;
     line-height:1;
+  }
+  /* 연결된 큐(.linked)의 큰 숫자 규격보다 READY(다섯 글자)가 우선 — 좁은 폰에서 잘리지 않게 */
+  .tab-display.linked .tab-count.ready-word,
+  .tabata.run-big .tab-display.linked:not(.stations) .tab-count.ready-word,
+  .tabata.run-big .tab-display.linked .tab-count.ready-word{
+    font-size:clamp(34px, min(18vh, 18vw), 176px);
   }
   /* 🚩 구역별 전체: 숫자 옆 작은 칸이라 숫자와 같은 정도로 */
   .tab-display.stations .tab-count.ready-word{font-size:clamp(20px, min(8vh, 8vw), 84px)}
@@ -1541,7 +1550,7 @@
           <button id="tabRoundsPlus" aria-label="라운드 늘리기">+</button>
         </div>
         <div class="tab-presets tab-laps" id="tabLaps" hidden>
-          <button type="button" data-laps="1">1바퀴(4R)</button><button type="button" data-laps="2">2바퀴(8R)</button>
+          <button type="button" data-laps="1">1바퀴(4R)</button><button type="button" data-laps="2">2바퀴(8R)</button><button type="button" data-laps="3">3바퀴(12R)</button><button type="button" data-laps="4">4바퀴(16R)</button><button type="button" data-laps="5">5바퀴(20R)</button>
         </div>
       </div>
       <div class="tab-music">

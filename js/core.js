@@ -735,7 +735,8 @@
     readyBanner: 1,
     workout: { min: 5, max: 180, step: 5, def: 20 },
     rest: { min: 0, max: 120, step: 5, def: 10 },
-    rounds: { min: 1, max: 20, step: 1, def: 8 },
+    /* 1~20라운드는 손으로, 연결한 큐는 8동작 × 5바퀴까지(최대 40) 고를 수 있습니다 */
+    rounds: { min: 1, max: 40, step: 1, def: 8 },
     workoutPresets: [20, 30, 40],
     restPresets: [10, 15, 20],
     badges: {
@@ -965,7 +966,7 @@
     }).join(' · ');
   }
 
-  /* 큐 길이 × 바퀴 수 → 타바타 라운드(1~20) */
+  /* 큐 길이 × 바퀴 수 → 타바타 라운드(1~40). 8동작 × 5바퀴 = 40라운드까지 */
   function tabataQueueRounds(queueLength, laps) {
     var n = Math.max(0, Math.floor(Number(queueLength) || 0));
     var l = Math.max(1, Math.floor(Number(laps) || 1));

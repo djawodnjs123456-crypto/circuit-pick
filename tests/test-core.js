@@ -474,7 +474,7 @@
   eq('타바타: 휴식 5초 단위', C.normalizeTabata({ rest: 13 }).rest, 15);
   eq('타바타: 휴식 최대 120초', C.normalizeTabata({ rest: 500 }).rest, 120);
   eq('타바타: 라운드 최소 1', C.normalizeTabata({ rounds: 0 }).rounds, 1);
-  eq('타바타: 라운드 최대 20', C.normalizeTabata({ rounds: 40 }).rounds, 20);
+  eq('타바타: 라운드 최대 40 (8동작 × 5바퀴)', [C.normalizeTabata({ rounds: 40 }).rounds, C.normalizeTabata({ rounds: 41 }).rounds], [40, 40]);
   eq('타바타: 문자는 기본값', C.normalizeTabata({ workout: 'abc' }).workout, 20);
 
   var tl = C.tabataTimeline({ workout: 20, rest: 10, rounds: 8 });
@@ -632,8 +632,15 @@
   eq('큐 한 줄 표기: 빈 큐', C.formatTabataQueue([]), '');
   eq('큐 라운드: 1바퀴 = 동작 수', [C.tabataQueueRounds(4, 1), C.tabataQueueRounds(8, 1)], [4, 8]);
   eq('큐 라운드: 2바퀴 = 2 × 동작 수', C.tabataQueueRounds(4, 2), 8);
-  eq('큐 라운드: 최대 20', C.tabataQueueRounds(8, 3), 20);
+  eq('큐 라운드: 3바퀴 = 3 × 동작 수', [C.tabataQueueRounds(4, 3), C.tabataQueueRounds(6, 3)], [12, 18]);
+  eq('큐 라운드: 4바퀴 = 4 × 동작 수', C.tabataQueueRounds(4, 4), 16);
+  eq('큐 라운드: 5바퀴 = 5 × 동작 수', [C.tabataQueueRounds(4, 5), C.tabataQueueRounds(8, 5)], [20, 40]);
+  eq('큐 라운드: 8동작 5바퀴(40R)도 저장 값 그대로', C.normalizeTabata({ rounds: C.tabataQueueRounds(8, 5) }).rounds, 40);
+  eq('큐 라운드: 최대 40 (6바퀴는 넘지 않게)', C.tabataQueueRounds(8, 6), 40);
   eq('큐 라운드: 최소 1', C.tabataQueueRounds(1, 1), 1);
+  ok('큐 라운드: 1~5바퀴가 서로 다른 라운드', [1, 2, 3, 4, 5].map(function (l) { return C.tabataQueueRounds(6, l); }).join(',') === '6,12,18,24,30');
+  ok('큐 라운드: 5바퀴까지 전부 시간 한도 안(40라운드)', C.tabataTimeline({ rounds: C.tabataQueueRounds(8, 5) }).steps.length > 0
+    && C.tabataTimeline({ rounds: 40 }).total > 0);
 
   /* ---------------- 구역별 전체 보기 (고깔 로테이션) ---------------- */
   eq('보기 방식: 기본은 다같이', C.normalizeTabataView(undefined), 'group');
@@ -735,6 +742,13 @@
   eq('연동 스냅샷: 타바타 설정·진행', [syncSnap.tabata.workout, syncSnap.tabata.rounds, syncSnap.tabata.display, syncSnap.tabata.running, syncSnap.tabata.elapsed], [25, 6, 'stations', true, 12.3]);
   eq('연동 스냅샷: 노래·시작 위치', [syncSnap.tabata.songId, syncSnap.tabata.offset], ['s1', 5]);
   eq('연동 스냅샷: 보낸 기기·시각', [syncSnap.senderId, syncSnap.updatedAt], ['devA', 1700000000000]);
+  var syncLaps = C.buildSyncState({
+    view: 'tabata', mode: 'circuit', count: 6, difficulty: 'all', cards: [], queue: [],
+    tabata: { workout: 20, rest: 10, rounds: 30, display: 'group', running: false, paused: false, elapsed: 0, songId: '', offset: 0 }
+  }, 'devB', 1700000000001);
+  eq('연동 스냅샷: 5바퀴(30라운드)·40라운드도 잘리지 않고 그대로',
+    [syncLaps.tabata.rounds, C.buildSyncState({ tabata: { rounds: 40 } }, 'd', 1).tabata.rounds], [30, 40]);
+  eq('연동 스냅샷: 받은 쪽도 30라운드 유지', C.normalizeSyncState(syncLaps).tabata.rounds, 30);
 
   var back = C.normalizeSyncState(JSON.parse(JSON.stringify(syncSnap)));
   eq('연동 수신: 같은 화면·카드', [back.view, back.mode, back.cards.length], ['tabata', 'rope', 1]);

@@ -2065,7 +2065,7 @@
     if (hit) { applySongSource(hit, { align: offset + elapsed, quiet: true }); return; }
     if (!Sync.connected || !Sync.db) return;
     Sync.db.ref(C.syncSongPath(Sync.room, id)).once('value').then(function (snap) {
-      var rec = C.normalizeSong(snap && snap.val());
+      var rec = C.joinDataUrlChunks(snap && snap.val());
       if (!rec || !rec.dataUrl) return;
       Sync.local = C.mergeSongs([rec], []).concat(Sync.local.filter(function (s) { return s.id !== rec.id; }));
       idbPutSong(rec).then(function () { return idbAllSongs(); }).then(function (all) {
@@ -2168,8 +2168,8 @@
   function renderSongList() {
     if (el.songDesc) {
       el.songDesc.textContent = Sync.connected
-        ? ('📡 ' + Sync.room + ' 방 노래 — 이 도장의 모든 기기에 바로 보여요.')
-        : '한 번 올려 둔 노래는 다음 수업에도 그대로 써요. (📡 연동하면 도장 전체가 함께 써요)';
+        ? ('📡 ' + Sync.room + ' 방 노래 — 이 도장의 모든 기기에 바로 보여요. (파일 25MB까지)')
+        : '한 번 올려 둔 노래는 다음 수업에도 그대로 써요. (파일 25MB까지 · 📡 연동하면 도장 전체가 함께 써요)';
     }
     if (!el.songList) return;
     var list = C.mergeSongs(Sync.local, Sync.songs);
@@ -2278,8 +2278,8 @@
       var dataUrl = String(reader.result || '');
       if (!dataUrl) { songStatusMsg('⚠ 파일을 읽지 못했어요', 'err'); return; }
       if (dataUrl.length > C.SYNC.SONG_MAX_CHARS) {
-        songStatusMsg('⚠ 노래 파일이 너무 커요 (최대 7MB)', 'err');
-        toast('노래 파일이 너무 커요 (최대 7MB)', 3200);
+        songStatusMsg('⚠ 노래 파일이 너무 커요 (최대 25MB)', 'err');
+        toast('노래 파일이 너무 커요 (최대 25MB)', 3200);
         return;
       }
       var name = C.songNameFromFile(file.name);
@@ -2297,11 +2297,14 @@
           applySongSource(rec, {});
           publishSoon();
           if (Sync.connected && Sync.db) {
-            try {
-              Sync.db.ref(C.syncSongPath(Sync.room, rec.id)).set(rec);
-              Sync.db.ref(C.syncSongMetaPath(Sync.room) + '/' + rec.id).set(C.songMeta(rec));
-            } catch (e) {}
-            songStatusMsg('✅ "' + name + '" 올림 — ' + Sync.room + ' 방 전체에 공유됐어요');
+            songStatusMsg('⏳ 노래 올리는 중…');
+            uploadSongToRoom(rec, function (shared) {
+              if (shared) {
+                songStatusMsg('✅ "' + name + '" 올림 — ' + Sync.room + ' 방 전체에 공유됐어요');
+              } else {
+                songStatusMsg('⚠ "' + name + '" 은 이 기기에만 저장됐어요 — 잠시 뒤 다시 올려 주세요', 'err');
+              }
+            });
           } else {
             songStatusMsg('✅ "' + name + '" 올림 — 이 기기에 저장했어요');
           }
@@ -2311,6 +2314,48 @@
       });
     };
     reader.readAsDataURL(file);
+  }
+
+  /* 노래 한 곡을 방(RTDB)에 올림 — 2MB가 넘으면 chunks/{i} 로 나눠 올려 25MB까지 됩니다 */
+  function uploadSongToRoom(rec, cb) {
+    cb = cb || function () {};
+    var path = C.syncSongPath(Sync.room, rec.id);
+    var meta = C.songMeta(rec);
+    var dataUrl = String(rec.dataUrl || '');
+    var base = { id: rec.id, name: rec.name, duration: rec.duration, createdAt: rec.createdAt };
+    var chunks = dataUrl.length > C.SYNC.SONG_CHUNK_CHARS
+      ? C.splitDataUrlChunks(dataUrl, C.SYNC.SONG_CHUNK_CHARS) : null;
+    var done = function (ok) {
+      try { Sync.db.ref(C.syncSongMetaPath(Sync.room) + '/' + rec.id).set(meta); } catch (e) {}
+      cb(!!ok);
+    };
+    var job;
+    try {
+      if (!chunks) {
+        base.dataUrl = dataUrl;
+        job = Sync.db.ref(path).set(base);
+      } else {
+        base.chunkCount = chunks.length;
+        job = Sync.db.ref(path).set(base).then(function () {
+          var chain = Promise.resolve();
+          chunks.forEach(function (part, i) {
+            chain = chain.then(function () {
+              var n = i + 1;
+              var t = '⏳ 노래 올리는 중… (' + n + '/' + chunks.length + ')';
+              songStatusMsg(t);
+              if (n === 1) toast(t, 1800);
+              return Sync.db.ref(path + '/chunks/' + i).set(part);
+            });
+          });
+          return chain;
+        });
+      }
+    } catch (e) {
+      done(false);
+      return;
+    }
+    if (!job || typeof job.then !== 'function') { done(false); return; }
+    job.then(function () { done(true); }).catch(function () { done(false); });
   }
 
   function selectSong(id) {
@@ -2328,7 +2373,7 @@
     }
     songStatusMsg('⏳ 도장 노래를 받는 중…');
     Sync.db.ref(C.syncSongPath(Sync.room, id)).once('value').then(function (snap) {
-      var rec = C.normalizeSong(snap && snap.val());
+      var rec = C.joinDataUrlChunks(snap && snap.val());
       if (!rec || !rec.dataUrl) { songStatusMsg('⚠ 노래를 받지 못했어요', 'err'); return; }
       idbPutSong(rec).then(function () { return idbAllSongs(); }).then(function (all) {
         Sync.local = all;

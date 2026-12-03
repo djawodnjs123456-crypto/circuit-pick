@@ -646,10 +646,41 @@
   eq('노래: 🎵 붙인 라벨', C.songLabel('아파트', 71), '🎵 아파트 (1:11)');
   eq('노래: 파일 이름 → 곡 이름', C.songNameFromFile('아파트 - ROSÉ.mp3'), '아파트 - ROSÉ');
   eq('노래: 경로가 든 이름도 정리', C.songNameFromFile('C:\\music\\노래.wav'), '노래');
-  eq('노래: 7MB 넘으면 안내', C.songSizeError(7 * 1024 * 1024 + 1) !== '', true);
-  eq('노래: 7MB 이하는 통과', C.songSizeError(3 * 1024 * 1024), '');
+  eq('노래: 25MB 넘으면 안내', C.songSizeError(25 * 1024 * 1024 + 1) !== '', true);
+  eq('노래: 25MB 이하는 통과', C.songSizeError(25 * 1024 * 1024), '');
+  eq('노래: 예전 7MB짜리도 통과', C.songSizeError(7 * 1024 * 1024), '');
   eq('노래: id는 같은 이름에 같은 값', C.songId('아파트|1|2'), C.songId('아파트|1|2'));
   ok('노래: 다른 이름은 다른 id', C.songId('아파트') !== C.songId('두번째'));
+
+  /* ---------------- 🎵 노래 나눠 올리기 (25MB 대응, 2026-12-03) ---------------- */
+  eq('나눔: 기본 조각 크기 200만 글자', C.SYNC.SONG_CHUNK_CHARS, 2000000);
+  eq('나눔: 한도는 25MB', C.SYNC.SONG_MAX_BYTES, 25 * 1024 * 1024);
+  var bigText = 'A'.repeat(4500000) + 'B'.repeat(10);
+  var parts = C.splitDataUrlChunks(bigText);
+  eq('나눔: 긴 dataUrl → 조각 수', parts.length, 3);
+  eq('나눔: 조각 길이', parts.map(function (p) { return p.length; }), [2000000, 2000000, 500010]);
+  eq('나눔: 이어 붙이면 원래 그대로', parts.join(''), bigText);
+  eq('나눔: 짧은 dataUrl은 한 조각', C.splitDataUrlChunks('data:audio/mp3;base64,AAAA').length, 1);
+  eq('나눔: 빈 값은 조각 0개', C.splitDataUrlChunks(''), []);
+  eq('나눔: 조각 크기 지정', C.splitDataUrlChunks('1234567890', 4).map(function (p) { return p.length; }), [4, 4, 2]);
+  eq('나눔: 이상한 조각 크기는 기본값', C.splitDataUrlChunks('abc', 0).length, 1);
+
+  var chunkSong = { id: 's9', name: '긴 노래', duration: 245, chunkCount: 3, createdAt: 77, chunks: parts };
+  var joined = C.joinDataUrlChunks(chunkSong);
+  eq('이어붙임: 조각 → dataUrl', joined.dataUrl, bigText);
+  eq('이어붙임: 이름·길이·시각 유지', [joined.id, joined.name, joined.duration, joined.createdAt], ['s9', '긴 노래', 245, 77]);
+  var joinedObjKeys = C.joinDataUrlChunks({
+    id: 's10', name: '키가 문자인 조각', duration: 60, chunkCount: 2, createdAt: 9,
+    chunks: { '0': 'AAA', '1': 'BBB' }
+  });
+  eq('이어붙임: 키가 문자열인 조각도 순서대로', joinedObjKeys.dataUrl, 'AAABBB');
+  eq('이어붙임: 예전 방식 { dataUrl } 그대로', C.joinDataUrlChunks({ id: 's11', name: '옛날 곡', dataUrl: 'data:x', duration: 3 }).dataUrl, 'data:x');
+  eq('이어붙임: 조각이 빠지면 빈 값(깨진 재생 방지)', C.joinDataUrlChunks({
+    id: 's12', name: '빠진 곡', chunkCount: 3, chunks: { '0': 'AAA', '2': 'CCC' }
+  }).dataUrl, '');
+  eq('이어붙임: 빈 값은 null', C.joinDataUrlChunks(null), null);
+  var roundTrip = C.joinDataUrlChunks({ id: 's13', name: '왕복', duration: 1, chunkCount: parts.length, chunks: C.splitDataUrlChunks(bigText) });
+  eq('이어붙임: 나눔↔이어붙임 왕복', roundTrip.dataUrl === bigText, true);
 
   var merged = C.mergeSongs(
     [{ id: 's1', name: '이 기기 곡', duration: 10, dataUrl: 'data:x', createdAt: 5 }],

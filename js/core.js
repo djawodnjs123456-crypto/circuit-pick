@@ -1008,9 +1008,11 @@
     ROOT: 'dojangs',
     ROOM_PREFIX: 'cp_',
     DEFAULT_ROOM: '0000',
-    /* Firebase RTDB 문자열 한도(10MB) 안쪽 — 7MB 음원까지 */
-    SONG_MAX_BYTES: 7 * 1024 * 1024,
-    SONG_MAX_CHARS: 9600000,
+    /* 25MB 음원까지 — RTDB 한 번 쓰기 한도 안쪽으로 2MB씩 잘라 올립니다(chunks) */
+    SONG_MAX_BYTES: 25 * 1024 * 1024,
+    /* 25MB 원본 → base64 약 33~35MB 글자 */
+    SONG_MAX_CHARS: 35000000,
+    SONG_CHUNK_CHARS: 2000000,
     VIEWS: ['home', 'play', 'tabata']
   };
 
@@ -1068,9 +1070,52 @@
     var b = Number(bytes);
     if (!isFinite(b) || b <= 0) return '';
     if (b > SYNC.SONG_MAX_BYTES) {
-      return '노래 파일이 너무 커요 (최대 7MB). 더 짧은 곡이나 낮은 음질로 다시 올려 주세요.';
+      return '노래 파일이 너무 커요 (최대 25MB). 더 짧은 곡이나 낮은 음질로 다시 올려 주세요.';
     }
     return '';
+  }
+
+  /* 긴 dataUrl을 RTDB에 나눠 올릴 수 있게 조각냅니다 (기본 200만 글자 ≈ 2MB) */
+  function splitDataUrlChunks(dataUrl, chunkSize) {
+    var s = typeof dataUrl === 'string' ? dataUrl : '';
+    var size = Math.floor(Number(chunkSize));
+    if (!isFinite(size) || size <= 0) size = SYNC.SONG_CHUNK_CHARS;
+    var out = [];
+    for (var i = 0; i < s.length; i += size) out.push(s.slice(i, i + size));
+    return out;
+  }
+
+  /* 방에서 받은 노래 → 이어 붙인 dataUrl.
+   * · 예전 방식 { dataUrl } 도 그대로 읽고
+   * · 나눠 올린 방식 { chunkCount, chunks } 는 0..chunkCount-1 순서로 이어 붙입니다. */
+  function joinDataUrlChunks(songObj) {
+    var raw = songObj;
+    if (!raw || typeof raw !== 'object') return null;
+    var id = String(raw.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var name = String(raw.name == null ? '' : raw.name).trim().slice(0, 60) || '이름 없는 노래';
+    var dur = Number(raw.duration);
+    var out = {
+      id: id,
+      name: name,
+      duration: isFinite(dur) && dur > 0 ? Math.round(dur) : 0,
+      dataUrl: '',
+      createdAt: Math.max(0, Math.round(Number(raw.createdAt) || 0))
+    };
+    if (typeof raw.dataUrl === 'string' && raw.dataUrl) {
+      out.dataUrl = raw.dataUrl;
+      return out;
+    }
+    var n = Math.floor(Number(raw.chunkCount) || 0);
+    if (n > 0 && raw.chunks && typeof raw.chunks === 'object') {
+      var parts = [];
+      for (var i = 0; i < n; i++) {
+        var part = raw.chunks[i] != null ? raw.chunks[i] : raw.chunks[String(i)];
+        if (typeof part !== 'string') { parts = null; break; }
+        parts.push(part);
+      }
+      if (parts) out.dataUrl = parts.join('');
+    }
+    return out;
   }
 
   function normalizeSong(raw) {
@@ -1304,6 +1349,8 @@
     songNameFromFile: songNameFromFile,
     songId: songId,
     songSizeError: songSizeError,
+    splitDataUrlChunks: splitDataUrlChunks,
+    joinDataUrlChunks: joinDataUrlChunks,
     normalizeSong: normalizeSong,
     songMeta: songMeta,
     mergeSongs: mergeSongs,

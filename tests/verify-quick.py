@@ -197,12 +197,61 @@ def run():
         p1.wait_for_timeout(600)
         idle_h = p1.evaluate("() => document.querySelector('#tabDisplay').getBoundingClientRect().height")
         check("준비: 설정 카드 보임", p1.is_visible("#tabCfg"))
+        # 준비 6초: 화면 READY(1초) → 5·4·3·2·1 → Start! — 화면·띵·목소리가 같은 순간
+        check("준비: 시작 전 화면이 READY", p1.inner_text("#tabCount").strip() == "READY", p1.inner_text("#tabCount"))
+        check("코치 목소리 wav 미리 받아 둠 (11개)",
+              p1.evaluate("() => ['ready','5','4','3','2','1','start','rest','done','halfway','complete']"
+                          ".every(n => Sfx.hasClip(n))"))
+        onset = p1.evaluate("""async () => {
+            const r = await fetch('audio/5.wav');
+            const b = await r.arrayBuffer();
+            const ac = new (window.AudioContext || window.webkitAudioContext)();
+            const buf = await new Promise(res => ac.decodeAudioData(b, res, res));
+            const d = buf.getChannelData(0);
+            /* -48dB(0.004)보다 큰 첫 샘플 = 말이 시작되는 지점 (wav라 인코더 지연 없음) */
+            let i = 0;
+            while (i < d.length && Math.abs(d[i]) < 0.004) i++;
+            const out = {ms: Math.round(i / buf.sampleRate * 10000) / 10, lenMs: Math.round(buf.duration * 1000)};
+            try { ac.close(); } catch (e) {}
+            return out;
+        }""")
+        check("코치 음성: 파일 앞 무음 없이 5ms 안에 소리 시작 (지연 0ms)", onset["ms"] <= 5 and 400 <= onset["lenMs"] <= 520, str(onset))
+        p1.evaluate("""() => {
+            window.__counts = [];
+            const el = document.querySelector('#tabCount');
+            new MutationObserver(() => window.__counts.push([el.textContent, performance.now()]))
+                .observe(el, {childList: true, characterData: true, subtree: true});
+            window.__sync = [];
+            const tick = Sfx.tabataTick;
+            Sfx.tabataTick = function () { window.__sync.push(['tick', performance.now()]); return tick.apply(this, arguments); };
+            const play = Sfx.playClip;
+            Sfx.playClip = function (n) { window.__sync.push(['voice:' + n, performance.now()]); return play.apply(this, arguments); };
+        }""")
         p1.click("#tabStart")
-        p1.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
-        p1.wait_for_timeout(600)
-        spoken = p1.evaluate("() => window.CircuitPickTest.state().spoken.slice(0, 6)")
-        check("타바타: 준비 카운트 순서 (Ready! → 4·3·2·1 → GO!)",
-              spoken == ["Ready!", "4", "3", "2", "1", "GO!"], str(spoken))
+        p1.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=12000)
+        p1.wait_for_timeout(350)
+        raw = p1.evaluate("() => window.__counts")
+        seq = []
+        for v, t in raw:
+            if not seq or seq[-1][0] != v:
+                seq.append([v, t])
+        shown = [v for v, t in seq]
+        check("타바타 준비: 화면 5·4·3·2·1 (6은 세지 않음, 시작 전은 READY)",
+              shown[:5] == ["5", "4", "3", "2", "1"], str(shown[:8]))
+        gaps = [round(seq[i + 1][1] - seq[i][1]) for i in range(min(4, len(seq) - 1))]
+        check("타바타 준비: 숫자 간격 1초", len(gaps) == 4 and all(860 <= g <= 1190 for g in gaps), str(gaps))
+        spoken = p1.evaluate("() => window.CircuitPickTest.state().spoken.slice(0, 7)")
+        check("타바타: 준비 목소리 순서 (Ready! → 5·4·3·2·1 → Start!)",
+              spoken == ["Ready!", "5", "4", "3", "2", "1", "Start!"], str(spoken))
+        ev = p1.evaluate("() => window.__sync")
+        pairs = {}
+        for i in range(len(ev) - 1):
+            if ev[i][0] == "tick" and ev[i + 1][0].startswith("voice:"):
+                pairs[ev[i + 1][0]] = round(ev[i + 1][1] - ev[i][1], 1)
+        check("타바타: 띵 소리와 목소리 같은 순간(±20ms)", len(pairs) >= 5 and max(abs(v) for v in pairs.values()) <= 20,
+              str(pairs))
+        check("타바타: Stop! 멘트 없음 (휴식은 효과음만)",
+              p1.evaluate("() => window.CircuitPickTest.state().spoken.indexOf('Stop!') < 0"))
         run_h = p1.evaluate("() => document.querySelector('#tabDisplay').getBoundingClientRect().height")
         check("달리는 중: 설정 자동 접힘", p1.eval_on_selector("#tabCfg", "e => e.hidden") is True)
         check("달리는 중: 무대가 커짐", run_h > idle_h + 40, f"{idle_h:.0f} → {run_h:.0f}")
@@ -277,6 +326,15 @@ def run():
         p3.set_input_files("#tabMusicFile", wav)
         p3.wait_for_function("() => window.CircuitPickTest.state().music.duration > 0", timeout=10000)
         p3.wait_for_timeout(300)
+        ready_fit = p3.evaluate("""() => {
+            const el = document.querySelector('#tabCount'), d = document.querySelector('#tabDisplay');
+            const r = el.getBoundingClientRect(), dr = d.getBoundingClientRect();
+            return {t: el.textContent.trim(), over: el.scrollWidth - el.clientWidth,
+                    inside: r.left >= dr.left - 1 && r.right <= dr.right + 1,
+                    fs: Math.round(parseFloat(getComputedStyle(el).fontSize))};
+        }""")
+        check("준비 READY: 390x844에서 안 잘림",
+              ready_fit["t"] == "READY" and ready_fit["over"] <= 1 and ready_fit["inside"], str(ready_fit))
         check("노래 슬라이더 보임", p3.is_visible("#tabSeekWrap"))
         check("노래 슬라이더 시간 표시", "0:12" in p3.inner_text("#tabSeekTime"), p3.inner_text("#tabSeekTime"))
         p3.eval_on_selector("#tabSeek", "e => { e.value='5'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); }")

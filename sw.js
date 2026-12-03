@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
- * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v9)
+ * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v10)
  */
-const CACHE = 'circuitpick-v9';
+const CACHE = 'circuitpick-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,19 @@ const ASSETS = [
   './js/core.js',
   './js/sfx.js',
   './js/app.js',
+  /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
+  './audio/ready.wav',
+  './audio/5.wav',
+  './audio/4.wav',
+  './audio/3.wav',
+  './audio/2.wav',
+  './audio/1.wav',
+  './audio/start.wav',
+  './audio/stop.wav',
+  './audio/rest.wav',
+  './audio/done.wav',
+  './audio/halfway.wav',
+  './audio/complete.wav',
   './img/ex/bicycle.webp',
   './img/ex/bridge.webp',
   './img/ex/burpee.webp',

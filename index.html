@@ -1341,6 +1341,17 @@
     *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
     .card:hover{transform:none}
   }
+
+  /* ===== 준비 첫 1초: 숫자 대신 READY =====
+     숫자(한 글자)보다 넓으므로 폭·높이에 맞춰 작게 — 어떤 화면에서도 넘치지 않게. */
+  .tab-count.ready-word,
+  .tabata.run-big .tab-display:not(.stations) .tab-count.ready-word{
+    font-size:clamp(34px, min(18vh, 18vw), 176px);
+    letter-spacing:.02em;
+    line-height:1;
+  }
+  /* 🚩 구역별 전체: 숫자 옆 작은 칸이라 숫자와 같은 정도로 */
+  .tab-display.stations .tab-count.ready-word{font-size:clamp(20px, min(8vh, 8vw), 84px)}
 </style>
 </head>
 <body>
@@ -1563,7 +1574,7 @@
           <b class="tab-ex-name" id="tabExName">팔벌려높이뛰기</b>
         </div>
       </div>
-      <div class="tab-count" id="tabCount">5</div>
+      <div class="tab-count ready-word" id="tabCount">READY</div>
       <div class="tab-meta">
         <span class="tab-round" id="tabRound">ROUND 1 / 8</span>
         <span class="tab-total" id="tabTotal">남은 시간 3:45</span>

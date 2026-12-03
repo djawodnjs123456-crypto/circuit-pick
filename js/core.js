@@ -726,11 +726,13 @@
 
   /* =========================================================
    * 6-2. 타바타 타이머
-   *   준비 5초 → (운동 N초 → 휴식 M초) × 라운드 → 끝
+   *   준비 6초(READY 1초 + 5·4·3·2·1) → (운동 N초 → 휴식 M초) × 라운드 → 끝
    *   마지막 라운드 뒤에는 휴식 없이 바로 끝납니다.
    * ======================================================= */
   var TABATA = {
-    ready: 5,
+    /* 준비 6초 = READY 1초 + 카운트 5·4·3·2·1 (숫자는 준비가 끝난 뒤부터) */
+    ready: 6,
+    readyBanner: 1,
     workout: { min: 5, max: 180, step: 5, def: 20 },
     rest: { min: 0, max: 120, step: 5, def: 10 },
     rounds: { min: 1, max: 20, step: 1, def: 8 },
@@ -801,6 +803,10 @@
     var st = tl.steps[idx];
     var inStep = done ? st.seconds : Math.max(0, e - st.start);
     var remain = done ? 0 : Math.max(0, st.seconds - inStep);
+    var count = done ? 0 : Math.max(0, Math.ceil(remain - 1e-6));
+    /* 준비 첫 1초는 숫자 대신 READY — 1초가 지나면 5·4·3·2·1 */
+    var readyBanner = !done && st.type === 'ready' && inStep < TABATA.readyBanner;
+    if (readyBanner) count = 0;
     return {
       phase: done ? 'done' : st.type,
       type: done ? 'done' : st.type,
@@ -810,7 +816,8 @@
       stepSeconds: st.seconds,
       elapsed: Math.min(e, total),
       remain: remain,
-      count: done ? 0 : Math.max(0, Math.ceil(remain - 1e-6)),
+      count: count,
+      readyBanner: readyBanner,
       totalRemain: Math.max(0, total - e),
       totalCount: Math.max(0, Math.ceil(total - e - 1e-6)),
       totalProgress: total > 0 ? Math.min(1, e / total) : 1,
@@ -819,7 +826,12 @@
     };
   }
 
-  /* 영어 코치 멘트 + 효과음 큐 (시간순) */
+  /* 영어 코치 멘트 + 효과음 큐 (시간순)
+   *   · clip = audio/<clip>.mp3 (미리 받아 둔 코치 목소리, 0.000초에 바로 시작)
+   *   · text는 같은 말의 글로, 클립을 못 받았을 때 브라우저 TTS로 대신 읽습니다.
+   *   · 숫자는 화면에 그 숫자가 뜨는 바로 그 순간(cue.at)에 말합니다.
+   *   · 운동 끝 → 휴식으로 넘어갈 때는 "Stop!" 없이 효과음만 냅니다(사용자 요청).
+   */
   function tabataCues(settings) {
     var tl = tabataTimeline(settings);
     var s = tl.settings;
@@ -828,18 +840,22 @@
       o = o || {};
       var c = { at: Math.round(at * 1000) / 1000, i: cues.length };
       if (o.text) c.text = o.text;
+      if (o.clip) c.clip = o.clip;
       if (o.sfx) c.sfx = o.sfx;
       if (o.phase) c.phase = o.phase;
       if (o.round != null) c.round = o.round;
       cues.push(c);
     }
+    /* 숫자 하나: 화면과 같은 초에 말하고 같은 클립을 씁니다 */
+    function addCount(at, n, phase, round) {
+      add(at, { text: String(n), clip: String(n), phase: phase, sfx: 'tick', round: round });
+    }
 
-    /* 준비 5초: 화면 숫자와 같은 초에 말합니다.
-       t=0(화면 5) "Ready!" → t=1(4) "4" → t=2(3) "3" → t=3(2) "2" → t=4(1) "1"
-       → t=5(첫 운동 시작) "GO!"  — 말이 화면보다 늦게 나가지 않도록 간격을 1초로 맞췄습니다. */
-    add(0, { text: 'Ready!', phase: 'ready', sfx: 'ready' });
-    for (var i = 1; i < TABATA.ready; i++) {
-      add(i, { text: String(TABATA.ready - i), phase: 'ready', sfx: 'tick' });
+    /* 준비 6초: t=0 화면 READY + "Ready!" → t=1..5 화면 5·4·3·2·1
+       → t=6(첫 운동 시작) 화면 20(운동 시간) + "Start!" */
+    add(0, { text: 'Ready!', clip: 'ready', phase: 'ready', sfx: 'ready' });
+    for (var i = TABATA.readyBanner; i < TABATA.ready; i++) {
+      addCount(i, TABATA.ready - i, 'ready', 0);
     }
 
     tl.steps.forEach(function (st, k) {
@@ -849,40 +865,39 @@
 
       if (st.type === 'work') {
         var isLast = st.round === s.rounds;
+        /* 준비 → 첫 운동, 휴식 없이 이어지는 라운드는 여기서 "Start!"
+           휴식 끝은 휴식 카운트가 끝나며 이미 "Start!" 했으니 겹치지 않게 비워 둡니다. */
         if (!prev || prev.type !== 'rest') {
-          add(st.start, { text: 'GO!', phase: 'work', sfx: 'workStart', round: st.round });
-        } else {
-          /* 휴식 끝에서 이미 "GO!" 했으니 소리만 */
-          add(st.start, { sfx: 'workStart', phase: 'work', round: st.round });
+          add(st.start, { text: 'Start!', clip: 'start', phase: 'work', sfx: 'workStart', round: st.round });
         }
         if (st.seconds >= 16) {
-          add(st.start + st.seconds / 2, { text: 'Halfway there!', phase: 'work', round: st.round });
+          add(st.start + st.seconds / 2, { text: 'Halfway there!', clip: 'halfway', phase: 'work', round: st.round });
         }
         [3, 2, 1].forEach(function (n) {
-          if (st.seconds > n) add(end - n, { text: String(n), phase: 'work', sfx: 'tick', round: st.round });
+          if (st.seconds > n) addCount(end - n, n, 'work', st.round);
         });
         if (isLast) {
-          add(end, { text: 'DONE!', phase: 'done', sfx: 'finish', round: st.round });
-        } else if (s.rest === 0) {
-          add(end, { sfx: 'workEnd', phase: 'work', round: st.round });
+          add(end, { text: 'Done!', clip: 'done', phase: 'done', sfx: 'finish', round: st.round });
         } else {
-          add(end, { text: 'STOP!', phase: 'work', sfx: 'workEnd', round: st.round });
+          /* 휴식으로 넘어갈 때: "Stop!" 없이 효과음만 */
+          add(end, { sfx: 'workEnd', phase: 'work', round: st.round });
         }
       } else {
+        /* 휴식 시작: "Rest!" (카운트가 바로 붙는 5초 휴식은 소리만) */
         if (st.seconds >= 7) {
-          add(st.start, { text: 'Rest. Round ' + st.nextRound + ' next.', phase: 'rest', sfx: 'restStart', round: st.round });
+          add(st.start, { text: 'Rest!', clip: 'rest', phase: 'rest', sfx: 'restStart', round: st.round });
         } else {
           add(st.start, { sfx: 'restStart', phase: 'rest', round: st.round });
         }
         var top = Math.min(5, st.seconds);
         for (var n2 = top; n2 >= 1; n2--) {
-          add(end - n2, { text: String(n2), phase: 'rest', sfx: 'tick', round: st.round });
+          addCount(end - n2, n2, 'rest', st.round);
         }
-        add(end, { text: 'GO!', phase: 'work', sfx: 'workStart', round: st.nextRound });
+        add(end, { text: 'Start!', clip: 'start', phase: 'work', sfx: 'workStart', round: st.nextRound });
       }
     });
 
-    add(tl.total, { text: 'Workout complete! Great job!', phase: 'done', sfx: 'complete' });
+    add(tl.total, { text: 'Workout complete! Great job!', clip: 'complete', phase: 'done', sfx: 'complete' });
 
     cues.sort(function (a, b) { return (a.at - b.at) || (a.i - b.i); });
     return cues;

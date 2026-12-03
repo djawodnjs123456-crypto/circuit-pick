@@ -344,6 +344,7 @@
     cancelAnimationFrame(Tab.raf);
     clearTimeout(Tab.speakTimer);
     clearTimeout(Tab.duckTimer);
+    voiceClear();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     stopMusic(false);
     restoreMusic();
@@ -1120,12 +1121,73 @@
     }, 150);
   }
 
-  function speak(text) {
+  /* ---------- 영어 코치 (미리 받아 둔 목소리 → 없으면 TTS) + 음악 더킹 ---------- */
+  /* audio/<이름>.mp3 — 띵 소리와 같은 순간에 0ms로 시작하는 코치 목소리 */
+  var VOICE_CLIPS = ['ready', '5', '4', '3', '2', '1', 'start', 'stop', 'rest', 'done', 'halfway', 'complete'];
+
+  function preloadVoice() {
+    if (!App.sound || !Sfx.loadClips) return;
+    Sfx.loadClips(VOICE_CLIPS);
+  }
+
+  var Voice = { busyUntil: 0, timer: 0, cur: null };
+
+  function voiceClear() {
+    clearTimeout(Voice.timer);
+    Voice.timer = 0;
+    if (Voice.cur && Voice.cur.stop) { try { Voice.cur.stop(); } catch (e) {} }
+    Voice.cur = null;
+    Voice.busyUntil = 0;
+  }
+
+  function startVoiceClip(clip) {
+    var play = Sfx.playClip(clip);
+    if (!play) return false;
+    var ms = Math.max(120, Math.round(play.duration * 1000));
+    Voice.cur = play;
+    Voice.busyUntil = Date.now() + ms;
+    duck();
+    play.onended(function () {
+      if (Voice.cur === play) { Voice.cur = null; Voice.busyUntil = 0; }
+      restoreMusic();
+    });
+    /* onended가 안 와도 음악은 돌아오게 (안전장치) */
+    clearTimeout(Tab.speakTimer);
+    Tab.speakTimer = setTimeout(restoreMusic, ms + 220);
+    return true;
+  }
+
+  /* 앞말이 거의 끝나가면(0.7초 안) 살짝 기다렸다가 말하고, 아니면 새 말로 바꿉니다.
+     마지막 "Done!" 뒤에 "Workout complete! Great job!"이 겹치지 않게 합니다. */
+  function playVoiceClip(clip) {
+    var wait = Voice.busyUntil - Date.now();
+    if (wait > 700) { voiceClear(); wait = 0; }
+    if (wait > 40) {
+      clearTimeout(Voice.timer);
+      var at = Voice.busyUntil;
+      Voice.timer = setTimeout(function () {
+        if (Voice.busyUntil > at + 30) return;
+        startVoiceClip(clip);
+      }, wait + 10);
+      return;
+    }
+    startVoiceClip(clip);
+  }
+
+  /* 미리 받아 둔 클립이 있으면 그것으로, 없으면 브라우저 TTS로 읽습니다. */
+  function speak(text, clip) {
     if (!text) return;
     Tab.spoken.push(text);
     if (Tab.spoken.length > 40) Tab.spoken.shift();
     Tab.last = { text: text, lang: 'en-US' };
     if (!App.sound) return;
+    if (clip && Sfx.hasClip(clip)) { playVoiceClip(clip); return; }
+    if (clip && Sfx.loadClips) Sfx.loadClips([clip]);
+    synthSpeak(text);
+  }
+
+  /* 예비: 브라우저 TTS (클립을 못 받았을 때만) */
+  function synthSpeak(text) {
     var synth = window.speechSynthesis;
     if (!synth) return;
     var u;
@@ -1160,7 +1222,8 @@
     else if (c.sfx === 'restStart') Sfx.tabataRest();
     else if (c.sfx === 'finish') Sfx.tabataFinish();
     else if (c.sfx === 'complete') Sfx.fanfare();
-    if (c.text) speak(c.text);
+    /* 띵 소리와 같은 호출에서 목소리도 출발 → 화면 숫자까지 같은 프레임에 맞습니다 */
+    if (c.text) speak(c.text, c.clip);
   }
 
   function pumpCues() {
@@ -1173,6 +1236,7 @@
   /* ---------- 진행 ---------- */
   function tabataStart() {
     Sfx.unlock();
+    preloadVoice();
     if (Tab.paused) {
       Tab.paused = false;
       Tab.startedAt = Date.now() - Tab.elapsed * 1000;
@@ -1210,6 +1274,7 @@
     Tab.paused = true;
     cancelAnimationFrame(Tab.raf);
     stopMusic(false);
+    voiceClear();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     restoreMusic();
     renderTabataDisplay();
@@ -1227,6 +1292,7 @@
     cancelAnimationFrame(Tab.raf);
     clearTimeout(Tab.speakTimer);
     clearTimeout(Tab.duckTimer);
+    voiceClear();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     stopMusic(true);
     tabataPrepare();
@@ -1608,7 +1674,13 @@
     var st = C.tabataStateAt(tl, Tab.elapsed);
     el.tabata.dataset.phase = st.phase;
     el.tabBadge.textContent = C.tabataBadge(st.phase);
-    el.tabCount.textContent = String(st.count);
+    /* 준비 첫 1초는 숫자 대신 READY — 1초 뒤부터 5·4·3·2·1 */
+    var readyWord = !!st.readyBanner;
+    var countTxt = readyWord ? 'READY' : String(st.count);
+    if (el.tabCount.textContent !== countTxt) el.tabCount.textContent = countTxt;
+    if (el.tabCount.classList.contains('ready-word') !== readyWord) {
+      el.tabCount.classList.toggle('ready-word', readyWord);
+    }
     el.tabRound.textContent = st.phase === 'ready'
       ? ('ROUND 1 / ' + st.rounds)
       : (st.phase === 'done'
@@ -1990,6 +2062,7 @@
     cancelAnimationFrame(Tab.raf);
     clearTimeout(Tab.speakTimer);
     clearTimeout(Tab.duckTimer);
+    voiceClear();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     stopMusic(false);
     restoreMusic();
@@ -2029,6 +2102,7 @@
     cancelAnimationFrame(Tab.raf);
     clearTimeout(Tab.speakTimer);
     clearTimeout(Tab.duckTimer);
+    voiceClear();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     Tab.elapsed = at;
     Tab.startedAt = Date.now() - at * 1000;
@@ -2749,6 +2823,7 @@
     el.soundBtn.addEventListener('click', function () {
       App.sound = !App.sound;
       Sfx.setEnabled(App.sound);
+      preloadVoice();
       saveSettings(); updateHeader();
       if (App.sound) Sfx.tap();
     });
@@ -2952,7 +3027,7 @@
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault(); toggleFull();
         } else if (e.key === 's' || e.key === 'S') {
-          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); saveSettings(); updateHeader();
+          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); preloadVoice(); saveSettings(); updateHeader();
         }
         return;
       }
@@ -2970,7 +3045,7 @@
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault(); toggleFull();
       } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); saveSettings(); updateHeader();
+        e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); preloadVoice(); saveSettings(); updateHeader();
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault(); openManager();
       } else if (/^[1-8]$/.test(e.key)) {
@@ -3142,6 +3217,10 @@
     App.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     loadState();
     Sfx.setEnabled(App.sound);
+    /* 코치 목소리 mp3는 첫 화면에서 미리 받아 둡니다
+       (탭하기 전에도 받기 시작 → 시작 버튼에서 바로, 0ms로 재생) */
+    preloadVoice();
+    document.addEventListener('pointerdown', function () { Sfx.unlock(); preloadVoice(); }, { once: true });
 
     el.fEmoji.innerHTML = C.PRESET_EMOJI.map(function (e) {
       return '<button type="button">' + e + '</button>';

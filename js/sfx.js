@@ -228,6 +228,64 @@
     noise(0.5, 0.06, 5200, 0.1, 0.8, 'highpass');
   }
 
+  /* ---------- 미리 받아 둔 코치 목소리 (audio/*.wav → AudioBuffer) ----------
+   * wav는 인코더 지연이 없어 디코딩한 오디오가 0.000초에서 바로 시작합니다.
+   * 브라우저 TTS는 말이 시작되기까지 0.2~0.4초가 걸려, 띵 소리·화면 숫자보다
+   * 늦게 들렸습니다. 그래서 목소리를 미리 mp3로 받아 두고, 띵 소리와 같은 순간에
+   * AudioBufferSourceNode로 재생합니다(같은 AudioContext의 시계라 밀리지 않음).
+   */
+  var clips = {};        /* 이름 → AudioBuffer */
+  var clipJobs = {};     /* 이름 → Promise (한 번만 받습니다) */
+  var CLIP_DIR = 'audio/';
+
+  function clipUrl(name) {
+    return CLIP_DIR + String(name).replace(/[^A-Za-z0-9_-]/g, '') + '.wav';
+  }
+
+  function loadClips(names) {
+    var c = ready();
+    if (!c || !root.fetch) return Promise.resolve(null);
+    var jobs = [];
+    (names || []).forEach(function (n) {
+      if (!n) return;
+      n = String(n);
+      if (!clipJobs[n]) {
+        clipJobs[n] = root.fetch(clipUrl(n), { credentials: 'same-origin' })
+          .then(function (r) { if (!r || !r.ok) throw new Error('clip ' + n); return r.arrayBuffer(); })
+          .then(function (buf) {
+            return new Promise(function (res, rej) {
+              try { c.decodeAudioData(buf, res, rej); } catch (e) { rej(e); }
+            });
+          })
+          .then(function (audio) { clips[n] = audio; return audio; })
+          .catch(function () { clipJobs[n] = null; return null; });
+      }
+      if (clipJobs[n]) jobs.push(clipJobs[n]);
+    });
+    return Promise.all(jobs);
+  }
+
+  function hasClip(name) { return !!(name && clips[name]); }
+
+  /* 지금 바로 재생. 재생했으면 {duration, stop, onended}, 아니면 null */
+  function playClip(name) {
+    if (!enabled || !name) return null;
+    var c = ready();
+    var buf = clips[name];
+    if (!c || !buf) return null;
+    var src = c.createBufferSource();
+    var g = c.createGain();
+    src.buffer = buf;
+    src.connect(g);
+    g.connect(master);
+    try { src.start(); } catch (e) { return null; }
+    return {
+      duration: buf.duration,
+      stop: function () { try { src.stop(); } catch (e) {} },
+      onended: function (fn) { src.onended = fn; }
+    };
+  }
+
   function setEnabled(v) {
     enabled = !!v;
     if (!enabled && master) {
@@ -260,6 +318,9 @@
     tabataWork: tabataWork,
     tabataStop: tabataStop,
     tabataRest: tabataRest,
-    tabataFinish: tabataFinish
+    tabataFinish: tabataFinish,
+    loadClips: loadClips,
+    hasClip: hasClip,
+    playClip: playClip
   };
 })(typeof window !== 'undefined' ? window : globalThis);

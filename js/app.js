@@ -2038,12 +2038,16 @@
     Tab.paused = !!t.paused;
     Tab.done = !!t.done;
     Tab.startAt = t.offset || 0;
+    var live = Tab.running && !Tab.paused && App.view === 'tabata';
     if (t.songId && t.songId !== Tab.songId) {
       remoteLoadSong(t.songId, t.offset || 0, at);
     } else if (!t.songId && Tab.songId) {
       clearSong(true);
+    } else if (!live && Tab.songId && Tab.audio) {
+      /* 같은 곡에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
+      var md = musicDuration();
+      if (md > 0) { try { Tab.audio.currentTime = Math.min(md, t.offset || 0); } catch (e) {} }
     }
-    var live = Tab.running && !Tab.paused && App.view === 'tabata';
     if (live) {
       playMusic();
       loopTabata();

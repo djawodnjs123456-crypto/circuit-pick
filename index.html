@@ -428,12 +428,17 @@
     box-shadow:inset 0 0 0 calc(var(--cw,220px)*.022) rgba(255,255,255,.92), 0 8px 20px rgba(15,23,42,.08);
     filter:drop-shadow(0 6px 10px rgba(15,23,42,.10));
   }
-  .rname{
-    position:relative; z-index:1;
+  /* 줄넘기 카드 글씨 — 긴 기술 이름도 카드 밖으로 잘리지 않게 (접기 + 이름 길이별 크기) */
+  .rname, .rope-word{
+    position:relative; z-index:1; max-width:100%; box-sizing:border-box;
     font-size:calc(var(--cw,220px)*.165); font-weight:900; line-height:1.18; letter-spacing:-.02em;
-    color:var(--ink); text-align:center; word-break:keep-all;
-    padding:calc(var(--cw,220px)*.045);
+    color:var(--ink); text-align:center;
+    white-space:normal; word-break:keep-all; overflow-wrap:anywhere;
+    padding:0 calc(var(--cw,220px)*.045);
   }
+  .rname.len6, .rope-word.len6{font-size:calc(var(--cw,220px)*.132); letter-spacing:-.03em}
+  .rname.len8, .rope-word.len8{font-size:calc(var(--cw,220px)*.106); letter-spacing:-.035em}
+  .rname.len10, .rope-word.len10{font-size:calc(var(--cw,220px)*.092); letter-spacing:-.04em}
   .card.rope .bstage::before{
     content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
     width:calc(var(--cw,220px)*.58); height:calc(var(--cw,220px)*.58); border-radius:50%;
@@ -649,10 +654,26 @@
   .tabata[hidden]{display:none}
 
   .tab-set{
-    flex:0 0 auto; display:flex; align-items:center; gap:clamp(6px,1vw,14px); flex-wrap:wrap;
-    padding:8px clamp(9px,1.1vw,14px); border-radius:16px;
+    flex:0 0 auto; display:flex; flex-direction:column; align-items:stretch; gap:6px;
+    padding:7px clamp(9px,1.1vw,14px); border-radius:16px;
     border:1px solid var(--line); background:var(--panel); box-shadow:var(--sh);
   }
+  /* 늘 보이는 한 줄: ⚙️ 설정 토글 + 보기 방식 */
+  .tab-bar{display:flex; align-items:center; gap:8px; width:100%; min-width:0}
+  .tab-cfg-btn{
+    flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    padding:5px 10px; border-radius:10px; border:1px solid var(--line);
+    background:#f8fafc; color:var(--ink2); font-size:11.5px; font-weight:900; white-space:nowrap;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .tab-cfg-btn:hover{background:#eef2f7; color:var(--ink)}
+  .tab-cfg-btn[aria-expanded="false"]{background:#111827; border-color:#111827; color:#fff}
+  /* 접히는 설정 묶음 (운동 · 휴식 · 라운드 · 배경음악) */
+  .tab-cfg{
+    display:flex; align-items:center; gap:clamp(6px,1vw,14px); flex-wrap:wrap;
+    width:100%; min-width:0;
+  }
+  .tab-cfg[hidden]{display:none}
   .tab-grp{display:flex; align-items:center; gap:6px; min-width:0}
   .tab-grp .set-label{display:inline}
   .tab-presets{display:flex; gap:3px}
@@ -662,7 +683,7 @@
   }
   .tab-presets button:hover{background:#eef2f7; color:var(--ink2)}
   .tab-presets button.on{background:#111827; border-color:#111827; color:#fff}
-  .tab-music{display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 100%; justify-content:flex-start}
+  .tab-music{display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 100%; justify-content:flex-start; flex-wrap:wrap}
   .tab-file{
     font-size:11.5px; color:var(--dim); font-weight:800;
     max-width:min(26vw,220px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -675,6 +696,14 @@
   .tab-clear:hover{background:#fef2f2; color:#b91c1c; border-color:#fecaca}
   .tab-clear:disabled{opacity:.35; cursor:not-allowed}
   .tab-vol{width:clamp(66px,8vw,116px); accent-color:var(--gold); cursor:pointer}
+  /* 노래 시작·이동 슬라이더 */
+  .tab-seek-wrap{display:flex; flex:1 1 210px; align-items:center; gap:6px; min-width:0}
+  .tab-seek-wrap[hidden]{display:none}
+  .tab-seek{flex:1 1 auto; min-width:64px; height:20px; accent-color:var(--gold); cursor:pointer}
+  .tab-seek-time{
+    flex:0 0 auto; font-size:10.5px; font-weight:900; color:var(--dim);
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
 
   /* 무대: 큰 카운트다운 */
   .tab-display{
@@ -855,12 +884,14 @@
   }
   .st-card[data-boss="1"]{border-color:#f2c14e; background:linear-gradient(180deg,#fffdf4,#fff7e6)}
   .st-num{
-    position:absolute; top:clamp(3px,.6vh,6px); left:clamp(3px,.6vh,6px); z-index:2;
+    position:absolute; top:clamp(3px,.6vh,6px); left:clamp(3px,.6vh,6px); z-index:3;
     display:inline-flex; align-items:center; justify-content:center;
-    padding:0 clamp(7px,.9vw,12px); border-radius:999px;
-    font-size:clamp(10px,1.9vh,16px); font-weight:900; letter-spacing:.02em; line-height:1.5;
+    padding:0 clamp(8px,1vw,14px); border-radius:999px;
+    font-size:clamp(12px,2.4vh,20px); font-weight:900; letter-spacing:.02em; line-height:1.6;
     color:#fff; background:linear-gradient(180deg,#fb923c,#ea580c);
-    box-shadow:0 3px 8px rgba(234,88,12,.28);
+    border:2px solid rgba(255,255,255,.9);
+    box-shadow:0 4px 12px rgba(234,88,12,.35);
+    text-shadow:0 1px 2px rgba(120,40,0,.35);
   }
   .st-art{position:relative; flex:1 1 auto; min-height:0; width:100%; display:grid; place-items:center; overflow:hidden}
   .st-art img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block}
@@ -869,12 +900,22 @@
     flex:0 0 auto; width:100%; text-align:center; color:var(--ink);
     font-size:clamp(11px,2.7vh,22px); font-weight:900; line-height:1.12; letter-spacing:-.01em;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
-    overflow:hidden; overflow-wrap:anywhere;
+    overflow:hidden; word-break:keep-all; overflow-wrap:anywhere;
   }
   .st-target{
     flex:0 0 auto; padding:0 clamp(5px,.7vw,9px); border-radius:999px;
     font-size:clamp(9px,1.6vh,13px); font-weight:900; color:#0f766e;
     background:#ecfdf5; border:1px solid #a7f3d0;
+  }
+  /* 줄넘기 구역 카드: 이모지 대신 기술 이름을 크게 가운데 */
+  .st-art.rope{padding:0}
+  .st-bigword{
+    display:flex; align-items:center; justify-content:center;
+    width:100%; height:100%; box-sizing:border-box; padding:0 4px;
+    text-align:center; font-weight:900; line-height:1.08; letter-spacing:-.02em; color:var(--ink);
+    word-break:keep-all; overflow-wrap:anywhere;
+    font-size:clamp(15px,9vh,60px);
+    font-size:min(clamp(15px,9vh,60px), calc((100cqw - 10px) / min(var(--n,4), 4.6)));
   }
   .st-hint{
     flex:1 1 auto; display:grid; place-items:center; text-align:center;
@@ -907,6 +948,23 @@
     letter-spacing:-.01em; color:var(--ink); overflow-wrap:anywhere;
   }
   .tab-ex[data-phase="rest"] .tab-ex-art{border-style:dashed}
+  /* 줄넘기 다같이: 그림 대신 이름 크게 (아래 작은 이름은 숨김) */
+  .tab-ex[data-rope="1"] .tab-ex-txt{display:none}
+  .tab-ex[data-rope="1"] .tab-ex-art{
+    width:clamp(200px,44vw,640px); height:auto; min-height:clamp(56px,14vh,150px);
+    background:transparent; border:0; box-shadow:none;
+  }
+  .tabata.run-big .tab-display:not(.stations) .tab-ex[data-rope="1"] .tab-ex-art{
+    width:clamp(240px,42vw,800px); height:auto; min-height:clamp(76px,20vh,220px);
+  }
+  .tab-ex-word{
+    display:flex; align-items:center; justify-content:center;
+    width:100%; height:100%; box-sizing:border-box; padding:0 6px;
+    text-align:center; font-weight:900; line-height:1.08; letter-spacing:-.02em; color:var(--ink);
+    word-break:keep-all; overflow-wrap:anywhere;
+    font-size:clamp(18px,7vh,64px);
+    font-size:min(clamp(18px,7vh,64px), calc((100cqw - 12px) / min(var(--n,4), 4)));
+  }
   .tab-display.linked .tab-count{font-size:clamp(48px, min(25vh, 27vw), 260px)}
 
   /* ================= 종목 관리 모달 ================= */
@@ -1091,6 +1149,7 @@
     .tab-presets button{padding:5px 7px; font-size:10.5px}
     .tab-music{flex:1 1 100%; order:9; margin-left:0}
     .tab-file{max-width:46vw}
+    .tab-seek-wrap{flex:1 1 100%; order:10}
     .tab-display{border-radius:18px; gap:6px}
     .tab-count{font-size:clamp(58px, min(24vh, 34vw), 260px)}
     .tab-btn{flex:1 1 0; min-width:0; padding:12px 8px; font-size:14px}
@@ -1098,6 +1157,10 @@
     .tq-label{font-size:10px}
     .tab-view{flex:1 1 100%; order:8; margin-left:0}
     .tab-view button{flex:1 1 0; padding:5px 6px; font-size:10.5px}
+    /* 보기 버튼은 ⚙️ 설정과 같은 줄에 */
+    .tab-bar .tab-view{flex:0 0 auto; order:0; margin-left:auto; width:auto}
+    .tab-bar .tab-view button{flex:0 0 auto; padding:5px 8px; font-size:10.5px}
+    .tab-cfg-btn{padding:4px 8px; font-size:11px}
     .tab-display.stations{
       grid-template-columns:auto 1fr;
       grid-template-rows:auto auto auto minmax(0,1fr);
@@ -1112,7 +1175,7 @@
     .st-cue{font-size:11.5px; padding:1px 9px}
     .st-name{font-size:clamp(11px,3.1vw,15px)}
     .st-target{display:none}
-    .st-num{font-size:11px; padding:0 6px}
+    .st-num{font-size:14px; padding:0 9px}
     .tab-ex{flex-direction:column; gap:5px}
     .tab-ex-art{width:clamp(54px,10vh,104px); height:clamp(54px,10vh,104px); border-width:2px}
     .tab-ex-txt{align-items:center; text-align:center}
@@ -1122,6 +1185,85 @@
   @media (max-width:420px){
     .addgrid{grid-template-columns:1fr}
     .mode-pill span{font-size:11px}
+  }
+
+  /* ===== 낮은 가로 화면(휴대폰 가로 844x390 · 915x412 등) =====
+     설정은 자동으로 접히고(⚙️ 설정으로 다시 펼침) 카드 무대가 화면을 다 씁니다. */
+  @media (max-height:540px){
+    header.top{padding:5px 8px; gap:6px}
+    main{padding:5px 7px 6px; gap:5px}
+    .tabata{gap:5px}
+    .tab-set{padding:4px 7px; gap:4px; border-radius:12px}
+    .tab-cfg{gap:4px 8px}
+    .tab-cfg-btn{padding:3px 8px; font-size:10.5px; border-radius:8px}
+    .tab-grp{gap:4px}
+    .tab-grp .stepper{padding:2px}
+    .tab-grp .stepper b{min-width:40px; font-size:12.5px}
+    .tab-presets button{padding:2px 6px; font-size:10px; border-radius:7px}
+    .tab-view{padding:2px}
+    .tab-view button{padding:4px 7px; font-size:10.5px}
+    .tab-music{gap:5px}
+    .tab-file{font-size:10.5px}
+    .tab-seek-wrap{flex:1 1 100%; gap:5px}
+    .tab-seek{height:16px}
+    .tab-seek-time{font-size:9.5px}
+    .tab-queue{padding:3px 6px; gap:5px; border-radius:11px}
+    .tq-label{font-size:9.5px}
+    .tq-item{padding:2px 8px 2px 4px; font-size:10px}
+    .tab-display{padding:5px 7px; gap:3px; border-radius:14px}
+    .tab-badge{font-size:11px; padding:.22em .8em}
+    .tab-count{font-size:clamp(44px,21vh,150px)}
+    .tab-display.stations .tab-count{font-size:clamp(24px,7.6vh,44px)}
+    .tab-meta{font-size:10px; gap:8px}
+    .tab-meta .tab-round{padding:.2em .6em}
+    .tab-prog{height:5px}
+    .tab-display.stations .tab-prog{height:4px}
+    .tab-display.stations{gap:3px 10px; padding:4px 7px}
+    .tab-acts{gap:5px}
+    .tab-btn{min-width:0; padding:7px 14px; font-size:12.5px; border-radius:12px}
+    .tab-stations{gap:3px}
+    .st-cue{font-size:10px; padding:0 8px}
+    .st-grid{gap:4px}
+    .st-card{padding:2px 3px; border-radius:9px; gap:0; border-width:1.5px}
+    .st-num{font-size:12px; padding:0 7px; top:2px; left:2px; border-width:1.5px}
+    .st-bigword{font-size:clamp(12px,6.5vh,26px); font-size:min(clamp(12px,6.5vh,26px), calc((100cqw - 10px) / min(var(--n,4), 4.6)))}
+    .st-name{font-size:clamp(9px,2.5vh,13px); line-height:1.1}
+    .st-target{display:none}
+    .st-hint{padding:8px; font-size:10.5px; line-height:1.45}
+    .tab-ex{gap:8px}
+    .tab-ex-art{width:clamp(40px,12vh,76px); height:clamp(40px,12vh,76px); border-radius:12px}
+    .tab-ex-name{font-size:clamp(15px,4.6vh,26px)}
+    .tab-ex-k{font-size:9.5px}
+    /* 달리는 중에는 높이에 맞춰 */
+    .tabata.run-big .tab-display:not(.stations) .tab-count{font-size:clamp(52px,24vh,180px)}
+    .tabata.run-big .tab-display:not(.stations) .tab-ex-art{width:clamp(56px,16vh,120px); height:clamp(56px,16vh,120px)}
+    .tabata.run-big .tab-display:not(.stations) .tab-ex-name{font-size:clamp(17px,5vh,30px)}
+    .tabata.run-big .st-name{font-size:clamp(10px,2.6vh,15px)}
+    .tabata.run-big .st-num{font-size:14px}
+    .tabata.run-big .st-cue{font-size:10.5px}
+  }
+
+  /* ===== 달리는 중(설정 접힘) = 무대를 넓게, 구역 카드 그림·이름도 크게 ===== */
+  .tabata.run-big .tab-display:not(.stations) .tab-count{font-size:clamp(72px,36vh,360px)}
+  .tabata.run-big .tab-display:not(.stations) .tab-ex-art{
+    width:clamp(72px,20vh,230px); height:clamp(72px,20vh,230px);
+  }
+  .tabata.run-big .tab-display:not(.stations) .tab-ex-name{font-size:clamp(20px, min(7.2vh,7vw), 78px)}
+  .tabata.run-big .tab-badge{font-size:clamp(14px,2.4vh,24px)}
+  .tabata.run-big .st-num{font-size:clamp(14px,2.9vh,24px); padding:0 clamp(10px,1.2vw,16px)}
+  .tabata.run-big .st-cue{font-size:clamp(12px,2.4vh,20px)}
+  .tabata.run-big .st-name{font-size:clamp(12px,3.4vh,30px)}
+
+  /* ===== 구역 카드 이름: 카드 폭에 맞춰 글씨 크기(좁으면 3줄) =====
+     카드가 좁을 때 긴 종목 이름이 두 줄에서 잘리지 않게 합니다. */
+  @supports (container-type: inline-size){
+    .st-card{container-type:inline-size}
+    .tab-ex-art{container-type:inline-size}
+    .st-name{font-size:min(clamp(9px,2.7vh,22px), 10.5cqw)}
+    .tabata.run-big .st-name{font-size:min(clamp(12px,3.4vh,30px), 12cqw)}
+    @container (max-width: 130px){
+      .st-name{font-size:max(9.5px, min(clamp(9px,2.7vh,22px), 12cqw)); -webkit-line-clamp:3}
+    }
   }
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
@@ -1274,7 +1416,15 @@
 
   <!-- 타바타 -->
   <section class="view tabata" id="viewTabata" data-phase="ready" hidden>
-    <div class="tab-set">
+    <div class="tab-set" id="tabSet">
+      <div class="tab-bar">
+        <button class="tab-cfg-btn" id="tabCfgBtn" type="button" aria-expanded="true" aria-controls="tabCfg" title="운동·휴식·라운드 설정 접기 / 펼치기">⚙️ 설정</button>
+        <div class="tab-view" id="tabView" role="group" aria-label="타바타 보기 방식">
+          <button type="button" data-view="group" class="on" aria-pressed="true" title="한 동작씩 크게 보기 (V)">👤 다같이</button>
+          <button type="button" data-view="stations" aria-pressed="false" title="1번~N번 고깔을 한눈에 (V)">🚩 구역별 전체</button>
+        </div>
+      </div>
+      <div class="tab-cfg" id="tabCfg">
       <div class="tab-grp">
         <span class="set-label">운동</span>
         <div class="stepper">
@@ -1308,10 +1458,6 @@
           <button type="button" data-laps="1">1바퀴(4R)</button><button type="button" data-laps="2">2바퀴(8R)</button>
         </div>
       </div>
-      <div class="tab-view" id="tabView" role="group" aria-label="타바타 보기 방식">
-        <button type="button" data-view="group" class="on" aria-pressed="true" title="한 동작씩 크게 보기 (V)">👤 다같이</button>
-        <button type="button" data-view="stations" aria-pressed="false" title="1번~N번 고깔을 한눈에 (V)">🚩 구역별 전체</button>
-      </div>
       <div class="tab-music">
         <span class="set-label">배경음악</span>
         <button class="bbtn gold" id="tabMusicBtn">🎵 노래 파일 올리기</button>
@@ -1320,6 +1466,11 @@
         <button class="tab-clear" id="tabMusicClear" title="노래 빼기" aria-label="노래 파일 빼기" disabled>✕</button>
         <span class="set-label" aria-hidden="true">🔈</span>
         <input type="range" class="tab-vol" id="tabVol" min="0" max="100" step="5" value="70" aria-label="음악 볼륨" />
+        <span class="tab-seek-wrap" id="tabSeekWrap" hidden>
+          <input type="range" class="tab-seek" id="tabSeek" min="0" max="0" step="1" value="0" aria-label="노래 시작 위치" title="이 위치부터 노래가 나옵니다" />
+          <b class="tab-seek-time" id="tabSeekTime">0:00 / 0:00</b>
+        </span>
+      </div>
       </div>
     </div>
 

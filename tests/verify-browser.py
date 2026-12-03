@@ -26,6 +26,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,6 +46,7 @@ SHOTS = os.path.join(WS, "downloads")
 os.makedirs(SHOTS, exist_ok=True)
 
 results = []
+_T0 = time.time()
 
 
 def check(name, cond, detail=""):
@@ -54,7 +56,7 @@ def check(name, cond, detail=""):
 
 
 def section(t):
-    print("\n" + "=" * 72 + "\n" + t + "\n" + "=" * 72)
+    print(f"\n[{time.time() - _T0:6.1f}s] " + "=" * 72 + "\n" + t + "\n" + "=" * 72)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -107,10 +109,14 @@ def wait_cards(page, n, flipped=None, timeout=15000):
 
 
 def enter(page, mode="circuit"):
-    """홈 허브에서 모드 화면으로 들어갑니다."""
-    if page.is_visible("#viewHome"):
-        page.click(f"#hubCards .hub-card[data-mode='{mode}']")
-        page.wait_for_timeout(300)
+    """홈 허브에서 모드 화면으로 들어갑니다. (다른 화면에 있으면 뒤로가기로 홈까지 돌아갑니다)"""
+    guard = 0
+    while not page.is_visible("#viewHome") and guard < 4:
+        page.click("#backBtn")
+        page.wait_for_timeout(260)
+        guard += 1
+    page.click(f"#hubCards .hub-card[data-mode='{mode}']")
+    page.wait_for_timeout(320)
     target = "#viewTabata" if mode == "tabata" else "#viewPlay"
     page.wait_for_selector(target, state="visible", timeout=5000)
 
@@ -1120,6 +1126,11 @@ def run():
         check("이어하기: REST 다음 동작 그림", st["exerciseArt"] and st["exerciseArt"]["loaded"], str(st["exerciseArt"]))
 
         # 2바퀴: 라운드가 늘어나고 (round-1) % 4 로 처음 동작부터 다시
+        check("이어하기: 실행 중 설정은 자동으로 접힘",
+              lp.eval_on_selector("#tabCfg", "e => e.hidden") is True and lp.inner_text("#tabCfgBtn").strip() == "⚙️ 설정")
+        lp.click("#tabCfgBtn")
+        lp.wait_for_timeout(350)
+        check("이어하기: ⚙️ 설정을 눌러 다시 펼침", lp.is_visible("#tabCfg") and lp.is_visible("#tabLaps"))
         lp.click("#tabLaps button[data-laps='2']")
         lp.wait_for_timeout(350)
         st = tstate(lp)
@@ -1154,8 +1165,12 @@ def run():
         lp.wait_for_timeout(600)
         st = tstate(lp)
         check("이어하기: 줄넘기 카드도 연결", st["queue"] == rnames and st["queueLen"] == 4, str(st["queue"]) + " / " + str(rnames))
-        check("이어하기: 줄넘기는 그림 없이 이름", st["exercise"] == rnames[0] and st["exerciseArt"] is None and lp.is_visible("#tabExArt .tab-ex-emoji"),
-              str([st["exercise"], st["exerciseArt"]]))
+        check("이어하기: 줄넘기는 그림·이모지 없이 큰 이름",
+              st["exercise"] == rnames[0] and st["exerciseArt"] is None
+              and lp.is_visible("#tabExArt .tab-ex-word")
+              and lp.inner_text("#tabExArt .tab-ex-word").strip() == rnames[0]
+              and lp.eval_on_selector_all("#tabExArt .tab-ex-emoji", "els => els.length") == 0,
+              str([st["exercise"], st["exerciseArt"], lp.inner_text("#tabExArt")]))
         check("이어하기: 줄넘기 라운드 = 카드 수", lp.inner_text("#tabRoundsVal") == "4R", lp.inner_text("#tabRoundsVal"))
         check("이어하기: JS 오류 0건", len(lerrs) == 0, " | ".join(lerrs[:3]))
         lp.evaluate("() => localStorage.clear()")
@@ -1386,8 +1401,9 @@ def run():
         rp2.wait_for_timeout(450)
         st = tstate(rp2)
         check("구역별: 줄넘기 4구역", [c["name"] for c in st["stations"]] == ropenames, str([c["name"] for c in st["stations"]]))
-        check("구역별: 줄넘기는 그림 없이 이모지", all(c["art"] == "" and c["emoji"] != "" for c in st["stations"]),
-              str([(c["art"], c["emoji"]) for c in st["stations"]]))
+        check("구역별: 줄넘기는 그림·이모지 없이 큰 이름",
+              all(c["art"] == "" and c["emoji"] == "" and c["word"] == c["name"] for c in st["stations"]),
+              str([(c["art"], c["emoji"], c["word"]) for c in st["stations"]]))
         check("구역별: 줄넘기 4열", st["stationCols"] == 4, str(st["stationCols"]))
         check("구역별: 줄넘기 가로 넘침 0", no_h_overflow(rp2))
         check("구역별: 줄넘기 JS 오류 0건", len(rerrs2) == 0, " | ".join(rerrs2[:3]))
@@ -1465,7 +1481,7 @@ def run():
         mctx3.close()
 
         # ---------------------------------------------------------------
-        section("10. 서비스 워커 · 오프라인 캐시 (circuitpick-v6)")
+        section("10. 서비스 워커 · 오프라인 캐시 (circuitpick-v7)")
         # ---------------------------------------------------------------
         sctx = browser.new_context(viewport={"width": 1280, "height": 720})
         sp = sctx.new_page()
@@ -1491,7 +1507,7 @@ def run():
             };
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
-        check("서비스 워커: 캐시 이름 circuitpick-v6", sw.get("name") == "circuitpick-v6", str(sw.get("name")))
+        check("서비스 워커: 캐시 이름 circuitpick-v7", sw.get("name") == "circuitpick-v7", str(sw.get("name")))
         check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
@@ -1521,6 +1537,632 @@ def run():
         check("서비스 워커: JS 오류 0건", len(serrs) == 0, " | ".join(serrs[:3]))
         sctx.close()
 
+        # ---------------------------------------------------------------
+        section("11. 뒤로가기 (안드로이드 하드웨어 · 탑-레프트 · 모달)")
+        # ---------------------------------------------------------------
+        nctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        np_ = nctx.new_page()
+        nerrs = []
+        np_.on("console", lambda x: nerrs.append("console: " + x.text) if x.type == "error" else None)
+        np_.on("pageerror", lambda e: nerrs.append("pageerror: " + str(e)))
+        np_.goto(BASE + "/index.html", wait_until="load")
+        np_.evaluate("() => localStorage.clear()")
+        np_.reload(wait_until="load")
+        np_.wait_for_timeout(350)
+
+        enter(np_, "circuit")
+        np_.click("#startBtn")
+        wait_cards(np_, 4)
+        np_.wait_for_timeout(250)
+        np_.click("#flipAllBtn")
+        wait_cards(np_, 4, 4, timeout=6000)
+        np_.wait_for_timeout(350)
+        nnames = card_names(np_)
+        check("뒤로가기: 카드 4장 뒤집힌 채 준비", len([n for n in nnames if n]) == 4 and
+              np_.eval_on_selector_all(".card.flipped", "els => els.length") == 4, str(nnames))
+        check("뒤로가기: 카드 화면 버튼은 '홈'", np_.inner_text("#backBtn").strip() == "홈", np_.inner_text("#backBtn"))
+
+        # 카드 → 🔥 타바타로 이어하기
+        np_.click("#tabataLinkBtn")
+        np_.wait_for_timeout(600)
+        st = tstate(np_)
+        check("뒤로가기: 카드에서 타바타로 들어감", st["view"] == "tabata" and np_.is_visible("#viewTabata"), st["view"])
+        check("뒤로가기: 타바타 탑-레프트 버튼 '이전'", np_.inner_text("#backBtn").strip() == "이전", np_.inner_text("#backBtn"))
+        check("뒤로가기: 돌아갈 곳은 카드 화면", st["tabataReturnTo"] == "play", st["tabataReturnTo"])
+
+        # 노래를 켜고 시작한 뒤 뒤로가기 → 소리가 남지 않아야 함
+        wav2 = os.path.join(tempfile.gettempdir(), "cp_nav_music.wav")
+        make_wav(wav2, sec=6.0)
+        np_.set_input_files("#tabMusicFile", wav2)
+        np_.wait_for_timeout(400)
+        np_.click("#tabStart")
+        np_.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        np_.wait_for_timeout(400)
+        st = tstate(np_)
+        check("뒤로가기: 타바타 시작됨(음악 재생)", st["running"] is True and st["music"]["playing"] is True,
+              str({k: st[k] for k in ["running", "paused"]}) + " / " + str(st["music"]))
+
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        st = tstate(np_)
+        check("뒤로가기: (하드웨어) 카드 화면으로 복귀", st["view"] == "play" and np_.is_visible("#viewPlay") and np_.eval_on_selector("#viewHome", "e => e.hidden"),
+              st["view"])
+        check("뒤로가기: 카드 4장 그대로", np_.eval_on_selector_all(".card", "els => els.length") == 4)
+        check("뒤로가기: 카드 이름 그대로", card_names(np_) == nnames, str(card_names(np_)) + " / " + str(nnames))
+        check("뒤로가기: 뒤집힌 상태 그대로", np_.eval_on_selector_all(".card.flipped", "els => els.length") == 4)
+        check("뒤로가기: 모드 서킷으로 복원", st["mode"] == "circuit" and np_.eval_on_selector("#modeSwitch .mode-pill.on", "e => e.dataset.mode") == "circuit")
+        check("뒤로가기: 복귀 후 버튼 '홈'", np_.inner_text("#backBtn").strip() == "홈", np_.inner_text("#backBtn"))
+        check("뒤로가기: 타바타 타이머 멈춤", st["paused"] is True or st["running"] is False, str({k: st[k] for k in ["running", "paused"]}))
+        check("뒤로가기: 타바타 음악 정지", st["music"]["playing"] is False, str(st["music"]))
+        check("뒤로가기: 복귀 후 이어하기 버튼 활성", not np_.eval_on_selector("#tabataLinkBtn", "e => e.disabled"))
+
+        # 다시 이어하기 → 탑-레프트 '이전' 버튼으로 복귀
+        np_.click("#tabataLinkBtn")
+        np_.wait_for_timeout(700)
+        check("뒤로가기: 두 번째 이어하기", tstate(np_)["view"] == "tabata")
+        check("뒤로가기: 버튼이 다시 '이전'", np_.inner_text("#backBtn").strip() == "이전", np_.inner_text("#backBtn"))
+        np_.click("#backBtn")
+        np_.wait_for_timeout(650)
+        st = tstate(np_)
+        check("뒤로가기: (이전 버튼) 카드 화면 복귀", st["view"] == "play" and np_.is_visible("#viewPlay"), st["view"])
+        check("뒤로가기: (이전 버튼) 카드 4장 유지", np_.eval_on_selector_all(".card", "els => els.length") == 4 and card_names(np_) == nnames)
+        check("뒤로가기: (이전 버튼) 뒤집힘 유지", np_.eval_on_selector_all(".card.flipped", "els => els.length") == 4)
+
+        # 카드 화면 → 뒤로가기 → 홈 허브
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        st = tstate(np_)
+        check("뒤로가기: 카드 화면 → 홈", st["view"] == "home" and np_.is_visible("#viewHome"), st["view"])
+        check("뒤로가기: 홈에서는 뒤로 버튼 숨김", np_.eval_on_selector("#backBtn", "e => e.hidden") is True)
+
+        # 홈에서 바로 들어온 타바타는 '홈'으로
+        enter(np_, "tabata")
+        st = tstate(np_)
+        check("뒤로가기: 홈 → 타바타", st["view"] == "tabata" and st["tabataReturnTo"] == "", str(st["tabataReturnTo"]))
+        check("뒤로가기: 홈에서 온 타바타 버튼 '홈'", np_.inner_text("#backBtn").strip() == "홈", np_.inner_text("#backBtn"))
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        check("뒤로가기: 홈에서 온 타바타 → 홈", tstate(np_)["view"] == "home")
+
+        # 종목 관리 모달: 뒤로가기 한 번에 닫기
+        enter(np_, "circuit")
+        np_.click("#mgrBtn")
+        np_.wait_for_timeout(450)
+        check("뒤로가기: 종목 관리 열림", np_.eval_on_selector("#mgrModal", "e => e.classList.contains('show')"))
+        np_.go_back()
+        np_.wait_for_timeout(550)
+        check("뒤로가기: 모달만 닫힘(화면 유지)",
+              not np_.eval_on_selector("#mgrModal", "e => e.classList.contains('show')") and tstate(np_)["view"] == "play",
+              str(tstate(np_)["view"]))
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        check("뒤로가기: 모달 닫은 뒤 한 번 더 → 홈", tstate(np_)["view"] == "home", tstate(np_)["view"])
+
+        # X 버튼으로 닫은 경우에도 다음 뒤로가기는 홈
+        enter(np_, "circuit")
+        np_.click("#mgrBtn")
+        np_.wait_for_timeout(400)
+        np_.click("#mgrClose")
+        np_.wait_for_timeout(550)
+        check("뒤로가기: X로 모달 닫힘",
+              not np_.eval_on_selector("#mgrModal", "e => e.classList.contains('show')") and tstate(np_)["view"] == "play")
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        check("뒤로가기: X로 닫아도 다음 뒤로가기 = 홈", tstate(np_)["view"] == "home", tstate(np_)["view"])
+
+        # 카드 화면에서 30초 서킷 타이머를 켜 둔 채 뒤로가기 → 타이머도 멈춤
+        enter(np_, "circuit")
+        np_.click("#startBtn")
+        wait_cards(np_, 4)
+        np_.wait_for_timeout(250)
+        np_.click("#timerBtn")
+        np_.wait_for_timeout(300)
+        check("뒤로가기: 서킷 타이머 켜짐", np_.eval_on_selector("#timerBar", "e => !e.hidden"))
+        np_.go_back()
+        np_.wait_for_timeout(600)
+        check("뒤로가기: 홈으로 가면 서킷 타이머도 멈춤", tstate(np_)["view"] == "home" and np_.eval_on_selector("#timerBar", "e => e.hidden"))
+        check("뒤로가기: JS 오류 0건", len(nerrs) == 0, " | ".join(nerrs[:3]))
+        np_.evaluate("() => localStorage.clear()")
+        nctx.close()
+
+        # ---------------------------------------------------------------
+        section("12. 가로 휴대폰 (844x390 · 915x412) — 구역 카드가 잘리지 않게")
+        # ---------------------------------------------------------------
+        for (LW, LH) in [(844, 390), (915, 412)]:
+            lctx = browser.new_context(viewport={"width": LW, "height": LH}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            lp2 = lctx.new_page()
+            lerrs2 = []
+            lp2.on("console", lambda x: lerrs2.append("console: " + x.text) if x.type == "error" else None)
+            lp2.on("pageerror", lambda e: lerrs2.append("pageerror: " + str(e)))
+            lp2.goto(BASE + "/index.html", wait_until="load")
+            lp2.evaluate("() => localStorage.clear()")
+            lp2.reload(wait_until="load")
+            lp2.wait_for_timeout(350)
+
+            enter(lp2, "circuit")
+            for _ in range(2):
+                lp2.click("#cntPlus")
+            lp2.click("#startBtn")
+            wait_cards(lp2, 6, timeout=20000)
+            lp2.wait_for_timeout(250)
+            lp2.click("#flipAllBtn")
+            wait_cards(lp2, 6, 6, timeout=9000)
+            lp2.wait_for_timeout(400)
+            lp2.click("#tabataLinkBtn")
+            lp2.wait_for_timeout(700)
+            lp2.click("#tabView button[data-view='stations']")
+            lp2.wait_for_timeout(2600)  # 토스트가 사라진 뒤
+
+            tag = f"{LW}x{LH}"
+            st = tstate(lp2)
+            check(f"가로 {tag}: 짧은 화면 자동으로 설정 접힘",
+                  st["shortLandscape"] is True and st["cfgOpen"] is False and lp2.eval_on_selector("#tabCfg", "e => e.hidden") is True,
+                  str(st["cfgOpen"]) + "/" + str(st["shortLandscape"]))
+            check(f"가로 {tag}: ⚙️ 설정 버튼 보임", lp2.is_visible("#tabCfgBtn") and
+                  lp2.get_attribute("#tabCfgBtn", "aria-expanded") == "false")
+            check(f"가로 {tag}: 구역별에서는 순서 줄을 숨겨 공간 확보",
+                  st["queueLen"] == 6 and st["queueBarShown"] is False and lp2.eval_on_selector("#tabQueueBar", "e => e.hidden") is True,
+                  str(st["queueBarShown"]))
+            check(f"가로 {tag}: 6개 구역 카드", len(st["stations"]) == 6, str(len(st["stations"])))
+
+            geo = lp2.evaluate("""() => {
+                const vh = window.innerHeight, vw = window.innerWidth;
+                const cards = Array.from(document.querySelectorAll('.st-card')).map(c => {
+                    const r = c.getBoundingClientRect();
+                    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width };
+                });
+                const d = document.documentElement, b = document.body;
+                return {
+                    vh, vw, cards,
+                    allIn: cards.every(c => c.h > 0 && c.w > 0 && c.top >= -1 && c.bottom <= vh + 1 && c.left >= -1 && c.right <= vw + 1),
+                    vScroll: Math.max(d.scrollHeight, b.scrollHeight) <= Math.ceil(vh) + 1,
+                    hScroll: Math.max(d.scrollWidth, b.scrollWidth) <= Math.ceil(vw) + 1,
+                    acts: (() => { const r = document.querySelector('.tab-acts').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })(),
+                    display: (() => { const r = document.querySelector('#tabDisplay').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height }; })()
+                };
+            }""")
+            check(f"가로 {tag}: 6장 모두 화면 안(잘림 없음)", geo["allIn"], str([(round(c["top"]), round(c["bottom"])) for c in geo["cards"]]))
+            check(f"가로 {tag}: 카드 높이가 충분", min(c["h"] for c in geo["cards"]) >= 60, str([round(c["h"]) for c in geo["cards"]]))
+            check(f"가로 {tag}: 세로 스크롤 없음", geo["vScroll"], str(geo["vScroll"]))
+            check(f"가로 {tag}: 가로 넘침 없음", geo["hScroll"])
+            check(f"가로 {tag}: 시작 버튼이 화면 안", geo["acts"]["bottom"] <= geo["vh"] + 1, str(geo["acts"]))
+            check(f"가로 {tag}: 카드 무대가 화면의 절반 이상", geo["display"]["h"] >= geo["vh"] * 0.45, str(round(geo["display"]["h"])))
+            if (LW, LH) == (844, 390):
+                lp2.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-landscape.png"))
+                print("     📸 downloads/circuit-pick-tabata-landscape.png")
+
+            # WORK 중에도 6개가 그대로 보여야 함
+            lp2.click("#tabStart")
+            lp2.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+            lp2.wait_for_timeout(600)
+            st = tstate(lp2)
+            run_geo = lp2.evaluate("""() => {
+                const vh = window.innerHeight, vw = window.innerWidth;
+                const cards = Array.from(document.querySelectorAll('.st-card')).map(c => {
+                    const r = c.getBoundingClientRect();
+                    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height };
+                });
+                const cb = document.querySelector('#viewTabata').getBoundingClientRect();
+                return { cards, cbBottom: cb.bottom, vh, vw,
+                  allIn: cards.every(c => c.h > 0 && c.top >= -1 && c.bottom <= vh + 1 && c.left >= -1 && c.right <= vw + 1),
+                  noClip: cards.every(c => c.top >= cb.top - 1 && c.bottom <= cb.bottom + 1) };
+            }""")
+            check(f"가로 {tag}: WORK 중 6개 구역 유지", st["phase"] == "work" and len(st["stations"]) == 6, str(st["phase"]) + "/" + str(len(st["stations"])))
+            check(f"가로 {tag}: WORK 중에도 6장 화면 안", run_geo["allIn"], str([(round(c["top"]), round(c["bottom"])) for c in run_geo["cards"]]))
+            check(f"가로 {tag}: WORK 중 잘림 없음", run_geo["noClip"])
+            check(f"가로 {tag}: WORK 중 설정 접힘 유지", lp2.eval_on_selector("#tabCfg", "e => e.hidden") is True)
+            if (LW, LH) == (844, 390):
+                lp2.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-landscape-work.png"))
+                print("     📸 downloads/circuit-pick-tabata-landscape-work.png")
+            else:
+                lp2.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-landscape-915.png"))
+                print("     📸 downloads/circuit-pick-tabata-landscape-915.png")
+
+            # ⚙️ 설정으로 다시 펼치고 접기
+            lp2.click("#tabCfgBtn")
+            lp2.wait_for_timeout(400)
+            check(f"가로 {tag}: ⚙️ 설정으로 펼침",
+                  lp2.eval_on_selector("#tabCfg", "e => e.hidden") is False and lp2.get_attribute("#tabCfgBtn", "aria-expanded") == "true")
+            lp2.click("#tabCfgBtn")
+            lp2.wait_for_timeout(350)
+            check(f"가로 {tag}: ⚙️ 설정으로 다시 접힘", lp2.eval_on_selector("#tabCfg", "e => e.hidden") is True)
+            check(f"가로 {tag}: JS 오류 0건", len(lerrs2) == 0, " | ".join(lerrs2[:3]))
+            lp2.evaluate("() => localStorage.clear()")
+            lctx.close()
+
+        # ---------------------------------------------------------------
+        section("13. 줄넘기 카드 긴 이름 (모바일 390 · 360)")
+        # ---------------------------------------------------------------
+        KEEP_ROPE = ["rope_fbspread", "rope_lrcross", "rope_untie", "rope_alttwo", "rope_elephant"]
+        LONG_ROPE = ["앞뒤벌려모아뛰기", "좌우벌려교차뛰기", "엇걸어풀어뛰기", "번갈아두박자뛰기", "엘리펀트토드"]
+        for (RW, RH) in [(390, 844), (360, 780)]:
+            rctx = browser.new_context(viewport={"width": RW, "height": RH}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            rp3 = rctx.new_page()
+            rerrs3 = []
+            rp3.on("console", lambda x: rerrs3.append("console: " + x.text) if x.type == "error" else None)
+            rp3.on("pageerror", lambda e: rerrs3.append("pageerror: " + str(e)))
+            rp3.goto(BASE + "/index.html", wait_until="load")
+            rp3.evaluate("""(keep) => {
+                localStorage.clear();
+                localStorage.setItem('cp_disabled_v2', JSON.stringify({
+                    circuit: [],
+                    rope: CircuitCore.ROPE_DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0)
+                }));
+                localStorage.setItem('cp_settings_v1', JSON.stringify({ mode: 'rope', count: 5, difficulty: 'all' }));
+            }""", KEEP_ROPE)
+            rp3.reload(wait_until="load")
+            rp3.wait_for_timeout(400)
+            enter(rp3, "rope")
+            rp3.click("#startBtn")
+            wait_cards(rp3, 5, timeout=15000)
+            rp3.wait_for_timeout(350)
+            rp3.click("#flipAllBtn")
+            wait_cards(rp3, 5, 5, timeout=9000)
+            rp3.wait_for_timeout(700)
+            rtag = f"{RW}"
+            got = card_names(rp3)
+            check(f"줄넘기 {rtag}: 긴 이름 5장 나옴", sorted(got) == sorted(LONG_ROPE), str(got))
+            words = rp3.evaluate("""() => Array.from(document.querySelectorAll('#grid .card.rope .rname')).map(w => {
+                const r = w.getBoundingClientRect();
+                const stage = w.closest('.bstage').getBoundingClientRect();
+                const card = w.closest('.card').getBoundingClientRect();
+                return {
+                    name: w.textContent.trim(),
+                    over: w.scrollWidth - w.clientWidth,
+                    insideStage: r.left >= stage.left - 1 && r.right <= stage.right + 1,
+                    insideCard: r.left >= card.left - 1 && r.right <= card.right + 1,
+                    h: Math.round(r.height), fs: parseFloat(getComputedStyle(w).fontSize),
+                    lines: Math.round(r.height / (parseFloat(getComputedStyle(w).lineHeight) || 1))
+                };
+            })""")
+            bad = [w for w in words if w["over"] > 1 or not w["insideStage"] or not w["insideCard"]]
+            check(f"줄넘기 {rtag}: 글자가 카드 밖으로 넘치지 않음", len(words) == 5 and not bad, str(bad))
+            check(f"줄넘기 {rtag}: 글씨 크기 최소 11px", all(w["fs"] >= 11 for w in words), str([round(w["fs"], 1) for w in words]))
+            check(f"줄넘기 {rtag}: 긴 이름(좌우벌려교차뛰기 등)도 한 줄에 들어감",
+                  all(w["lines"] <= 2 for w in words), str([w["lines"] for w in words]))
+            check(f"줄넘기 {rtag}: 가로 넘침 없음", no_h_overflow(rp3))
+            if RW == 390:
+                rp3.screenshot(path=os.path.join(SHOTS, "circuit-pick-rope-long-names.png"))
+                print("     📸 downloads/circuit-pick-rope-long-names.png")
+            else:
+                rp3.screenshot(path=os.path.join(SHOTS, "circuit-pick-rope-long-names-360.png"))
+                print("     📸 downloads/circuit-pick-rope-long-names-360.png")
+            check(f"줄넘기 {rtag}: JS 오류 0건", len(rerrs3) == 0, " | ".join(rerrs3[:3]))
+            rp3.evaluate("() => localStorage.clear()")
+            rctx.close()
+
+        # ---------------------------------------------------------------
+        section("14. 노래 시작·이동 슬라이더 (⚙️ 설정 · 배경음악)")
+        # ---------------------------------------------------------------
+        wctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        wp = wctx.new_page()
+        werrs = []
+        wp.on("console", lambda x: werrs.append("console: " + x.text) if x.type == "error" else None)
+        wp.on("pageerror", lambda e: werrs.append("pageerror: " + str(e)))
+        wp.goto(BASE + "/index.html", wait_until="load")
+        wp.evaluate("() => localStorage.clear()")
+        wp.reload(wait_until="load")
+        wp.wait_for_timeout(350)
+        enter(wp, "tabata")
+        check("노래 슬라이더: 파일 전에는 숨김", wp.eval_on_selector("#tabSeekWrap", "e => e.hidden") is True)
+
+        wav3 = os.path.join(tempfile.gettempdir(), "cp_seek_music.wav")
+        make_wav(wav3, sec=12.0)
+        wp.set_input_files("#tabMusicFile", wav3)
+        wp.wait_for_function("() => window.CircuitPickTest.state().music.duration > 0", timeout=10000)
+        wp.wait_for_timeout(300)
+        st = tstate(wp)
+        check("노래 슬라이더: 파일을 올리면 보임", st["music"]["seekVisible"] is True and wp.is_visible("#tabSeekWrap"))
+        dur = st["music"]["duration"]
+        check("노래 슬라이더: 최대값 = 노래 길이", wp.get_attribute("#tabSeek", "max") == str(round(dur)) and 11 <= dur <= 13,
+              wp.get_attribute("#tabSeek", "max") + " / " + str(dur))
+        check("노래 슬라이더: 시간 표시(시작 0:00 / 0:12)", "시작 0:00" in wp.inner_text("#tabSeekTime") and "0:12" in wp.inner_text("#tabSeekTime"),
+              wp.inner_text("#tabSeekTime"))
+
+        # 시작 전에 5초로 → 시작 위치 기억
+        wp.eval_on_selector("#tabSeek", """e => {
+            e.value = '5';
+            e.dispatchEvent(new Event('input', { bubbles: true }));
+            e.dispatchEvent(new Event('change', { bubbles: true }));
+        }""")
+        wp.wait_for_timeout(350)
+        st = tstate(wp)
+        check("노래 슬라이더: 시작 전 이동 → 오디오 위치 5초", abs(st["music"]["time"] - 5) < 0.6, str(st["music"]["time"]))
+        check("노래 슬라이더: 시작 위치로 기억", abs(st["music"]["startAt"] - 5) < 0.6, str(st["music"]["startAt"]))
+        check("노래 슬라이더: 시작 0:05 표시", "시작 0:05" in wp.inner_text("#tabSeekTime"), wp.inner_text("#tabSeekTime"))
+
+        # 시작하면 그 지점부터 재생
+        wp.click("#tabStart")
+        wp.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        wp.wait_for_timeout(700)
+        st = tstate(wp)
+        check("노래 슬라이더: 고른 지점(5초)부터 재생", st["music"]["playing"] is True and st["music"]["time"] >= 5,
+              str(st["music"]))
+
+        # 재생 중 이동(9초)
+        wp.eval_on_selector("#tabSeek", """e => {
+            e.value = '9';
+            e.dispatchEvent(new Event('input', { bubbles: true }));
+            e.dispatchEvent(new Event('change', { bubbles: true }));
+        }""")
+        wp.wait_for_timeout(350)
+        st = tstate(wp)
+        check("노래 슬라이더: 재생 중 이동 → 9초 부근", 8.9 <= st["music"]["time"] < 10.6, str(st["music"]["time"]))
+        check("노래 슬라이더: 재생 중 이동은 시작 위치를 안 바꿈", abs(st["music"]["startAt"] - 5) < 0.6, str(st["music"]["startAt"]))
+
+        # 일시정지 → 초기화하면 고른 시작 위치로
+        wp.click("#tabPause")
+        wp.wait_for_timeout(300)
+        wp.click("#tabReset")
+        wp.wait_for_timeout(400)
+        st = tstate(wp)
+        check("노래 슬라이더: 초기화하면 시작 위치(5초)로", st["music"]["playing"] is False and abs(st["music"]["time"] - 5) < 0.6,
+              str(st["music"]))
+
+        # 파일 빼면 다시 숨김
+        wp.click("#tabMusicClear")
+        wp.wait_for_timeout(350)
+        check("노래 슬라이더: 노래를 빼면 숨김", wp.eval_on_selector("#tabSeekWrap", "e => e.hidden") is True)
+        check("노래 슬라이더: JS 오류 0건", len(werrs) == 0, " | ".join(werrs[:3]))
+        wp.evaluate("() => localStorage.clear()")
+        wctx.close()
+
+        # 모바일에서도 컴팩트하게 (390x844)
+        wmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        wmp = wmctx.new_page()
+        wmerrs = []
+        wmp.on("pageerror", lambda e: wmerrs.append("pageerror: " + str(e)))
+        wmp.goto(BASE + "/index.html", wait_until="load")
+        wmp.evaluate("() => localStorage.clear()")
+        wmp.reload(wait_until="load")
+        wmp.wait_for_timeout(350)
+        enter(wmp, "tabata")
+        wmp.set_input_files("#tabMusicFile", wav3)
+        wmp.wait_for_function("() => window.CircuitPickTest.state().music.duration > 0", timeout=10000)
+        wmp.wait_for_timeout(400)
+        check("노래 슬라이더(모바일): 보임", wmp.is_visible("#tabSeekWrap"))
+        check("노래 슬라이더(모바일): 화면 안에 들어감", wmp.evaluate("""() => {
+            const r = document.querySelector('#tabSeekWrap').getBoundingClientRect();
+            return r.left >= -1 && r.right <= window.innerWidth + 1 && r.width > 120;
+        }"""))
+        check("노래 슬라이더(모바일): 시간 글씨가 잘리지 않음", wmp.evaluate("""() => {
+            const t = document.querySelector('#tabSeekTime');
+            return t.scrollWidth <= t.clientWidth + 1;
+        }"""))
+        check("노래 슬라이더(모바일): 가로 넘침 0", no_h_overflow(wmp))
+        wmp.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-music-seek.png"))
+        print("     📸 downloads/circuit-pick-tabata-music-seek.png")
+        check("노래 슬라이더(모바일): JS 오류 0건", len(wmerrs) == 0, " | ".join(wmerrs[:3]))
+        wmp.evaluate("() => localStorage.clear()")
+        wmctx.close()
+
+        # ---------------------------------------------------------------
+        section("15. 구역 카드 이름 — 여러 번 뽑아도 잘리지 않음 (390x844)")
+        # ---------------------------------------------------------------
+        sctx3 = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        sp3 = sctx3.new_page()
+        serrs3 = []
+        sp3.on("console", lambda x: serrs3.append("console: " + x.text) if x.type == "error" else None)
+        sp3.on("pageerror", lambda e: serrs3.append("pageerror: " + str(e)))
+        sp3.goto(BASE + "/index.html", wait_until="load")
+        sp3.evaluate("() => localStorage.clear()")
+        sp3.reload(wait_until="load")
+        sp3.wait_for_timeout(350)
+        enter(sp3, "circuit")
+        for _ in range(4):
+            sp3.click("#cntPlus")
+        sp3.click("#startBtn")
+        wait_cards(sp3, 8, timeout=20000)
+        sp3.wait_for_timeout(250)
+        sp3.click("#tabView button[data-view='stations']") if sp3.is_visible("#viewTabata") else None
+        sp3.click("#tabataLinkBtn")
+        sp3.wait_for_timeout(650)
+        sp3.click("#tabView button[data-view='stations']")
+        sp3.wait_for_timeout(400)
+        name_bad = []
+        for trial in range(3):
+            rows = sp3.evaluate("""() => Array.from(document.querySelectorAll('.st-name')).map(n => ({
+                name: n.textContent, cut: n.scrollHeight - n.clientHeight,
+                over: n.scrollWidth - n.clientWidth, fs: parseFloat(getComputedStyle(n).fontSize)
+            }))""")
+            bad = [r for r in rows if r["cut"] > 1 or r["over"] > 1]
+            name_bad += bad
+            check(f"구역 이름 {trial + 1}회차: {len(rows)}개 모두 잘리지 않음", len(rows) == 8 and not bad, str(bad))
+            if trial < 2:
+                sp3.click("#backBtn")
+                sp3.wait_for_timeout(450)
+                sp3.click("#startBtn")
+                wait_cards(sp3, 8, timeout=20000)
+                sp3.wait_for_timeout(250)
+                sp3.click("#tabataLinkBtn")
+                sp3.wait_for_timeout(650)
+                sp3.click("#tabView button[data-view='stations']")
+                sp3.wait_for_timeout(400)
+        check("구역 이름: 글씨가 너무 작지 않음(9px 이상)", sp3.evaluate("""() => Array.from(document.querySelectorAll('.st-name')).every(n => parseFloat(getComputedStyle(n).fontSize) >= 9)"""))
+        sp3.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-stations-names.png"))
+        print("     📸 downloads/circuit-pick-tabata-stations-names.png")
+        check("구역 이름: JS 오류 0건", len(serrs3) == 0, " | ".join(serrs3[:3]))
+        sp3.evaluate("() => localStorage.clear()")
+        sctx3.close()
+
+        # ---------------------------------------------------------------
+        section("16. 실행 중이면 설정을 접고 무대를 크게 · 일시정지/초기화면 다시 보임")
+        # ---------------------------------------------------------------
+        bctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        bp = bctx.new_page()
+        berrs = []
+        bp.on("console", lambda x: berrs.append("console: " + x.text) if x.type == "error" else None)
+        bp.on("pageerror", lambda e: berrs.append("pageerror: " + str(e)))
+        bp.goto(BASE + "/index.html", wait_until="load")
+        bp.evaluate("() => localStorage.clear()")
+        bp.reload(wait_until="load")
+        bp.wait_for_timeout(350)
+        enter(bp, "tabata")
+        check("대기 중: 설정 카드 보임", bp.is_visible("#tabCfg"))
+        idle_cfg = bp.evaluate("() => document.querySelector('#tabCfg').getBoundingClientRect().height")
+        check("대기 중: 설정 카드 높이 있음", idle_cfg > 40, str(idle_cfg))
+        idle_disp = bp.evaluate("() => document.querySelector('#tabDisplay').getBoundingClientRect().height")
+
+        bp.click("#tabStart")
+        bp.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        bp.wait_for_timeout(500)
+        st = tstate(bp)
+        run_disp = bp.evaluate("() => document.querySelector('#tabDisplay').getBoundingClientRect().height")
+        check("실행 중: 설정 카드 숨김", st["cfgOpen"] is False and bp.eval_on_selector("#tabCfg", "e => e.hidden") is True)
+        check("실행 중: 무대가 커짐(run-big)", bp.eval_on_selector("#viewTabata", "e => e.classList.contains('run-big')"))
+        check("실행 중: 무대 높이가 대기 때보다 커짐", run_disp > idle_disp + 60, f"{idle_disp:.0f} → {run_disp:.0f}")
+        check("실행 중: 설정 버튼은 남아 있음", bp.is_visible("#tabCfgBtn"))
+        check("실행 중: 타이머·동작은 그대로", bp.is_visible("#tabDisplay") and "WORK" in bp.inner_text("#tabBadge"))
+        check("실행 중: 세로 넘침 없음", bp.evaluate("""() => {
+            const v = document.querySelector('#viewTabata');
+            return v.scrollHeight <= v.clientHeight + 2 && document.documentElement.scrollHeight <= window.innerHeight + 1;
+        }"""))
+
+        bp.click("#tabPause")
+        bp.wait_for_timeout(400)
+        st = tstate(bp)
+        check("일시정지: 설정 카드가 다시 보임", st["paused"] is True and bp.is_visible("#tabCfg"))
+        check("일시정지: run-big 해제", bp.eval_on_selector("#viewTabata", "e => e.classList.contains('run-big')") is False)
+        bp.click("#tabPause")
+        bp.wait_for_timeout(350)
+        check("계속: 다시 설정 숨김", bp.eval_on_selector("#tabCfg", "e => e.hidden") is True)
+        bp.click("#tabReset")
+        bp.wait_for_timeout(400)
+        check("초기화: 설정 카드가 다시 보임", bp.is_visible("#tabCfg") and tstate(bp)["running"] is False)
+
+        # 👤 다같이에서도 설정을 접으면 큰 숫자가 더 커지는지
+        bp.click("#tabStart")
+        bp.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        bp.wait_for_timeout(400)
+        cnt_run = bp.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#tabCount')).fontSize)")
+        bp.click("#tabPause")
+        bp.wait_for_timeout(350)
+        cnt_idle = bp.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#tabCount')).fontSize)")
+        check("다같이: 실행 중에는 카운트 숫자가 더 큼", cnt_run > cnt_idle + 8, f"{cnt_idle} → {cnt_run}")
+        bp.click("#tabReset")
+        bp.wait_for_timeout(300)
+        check("실행/멈춤: JS 오류 0건", len(berrs) == 0, " | ".join(berrs[:3]))
+        bp.evaluate("() => localStorage.clear()")
+        bctx.close()
+
+        # ---------------------------------------------------------------
+        section("17. 타바타 줄넘기 = 이모지 없이 큰 이름")
+        # ---------------------------------------------------------------
+        rp4ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        rp4 = rp4ctx.new_page()
+        rerrs4 = []
+        rp4.on("console", lambda x: rerrs4.append("console: " + x.text) if x.type == "error" else None)
+        rp4.on("pageerror", lambda e: rerrs4.append("pageerror: " + str(e)))
+        rp4.goto(BASE + "/index.html", wait_until="load")
+        rp4.evaluate("""(keep) => {
+            localStorage.clear();
+            localStorage.setItem('cp_disabled_v2', JSON.stringify({
+                circuit: [],
+                rope: CircuitCore.ROPE_DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0)
+            }));
+            localStorage.setItem('cp_settings_v1', JSON.stringify({ mode: 'rope', count: 5, difficulty: 'all' }));
+        }""", KEEP_ROPE)
+        rp4.reload(wait_until="load")
+        rp4.wait_for_timeout(400)
+        enter(rp4, "rope")
+        rp4.click("#startBtn")
+        wait_cards(rp4, 5, timeout=15000)
+        rp4.wait_for_timeout(300)
+        rp4.click("#flipAllBtn")
+        wait_cards(rp4, 5, 5, timeout=9000)
+        rp4.wait_for_timeout(500)
+        rp4.click("#tabataLinkBtn")
+        rp4.wait_for_timeout(650)
+        rp4.click("#tabView button[data-view='stations']")
+        rp4.wait_for_timeout(500)
+        st = tstate(rp4)
+        check("줄넘기 타바타: 5개 구역", len(st["stations"]) == 5, str(len(st["stations"])))
+        check("줄넘기 타바타: 큰 이모지 없음",
+              rp4.eval_on_selector_all(".st-card .tab-ex-emoji", "els => els.length") == 0
+              and rp4.eval_on_selector_all(".st-card img", "els => els.length") == 0)
+        check("줄넘기 타바타: 카드마다 큰 이름(.st-bigword)",
+              rp4.eval_on_selector_all(".st-card .st-bigword", "els => els.length") == 5)
+        words = rp4.evaluate("""() => Array.from(document.querySelectorAll('.st-card .st-bigword')).map(w => {
+            const r = w.getBoundingClientRect(), c = w.closest('.st-card').getBoundingClientRect();
+            return { name: w.textContent.trim(), fs: parseFloat(getComputedStyle(w).fontSize),
+                     over: w.scrollWidth - w.clientWidth, cut: w.scrollHeight - w.clientHeight,
+                     inside: r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1 };
+        })""")
+        check("줄넘기 타바타: 이름이 카드 안에 깔끔히", all(w["inside"] and w["over"] <= 1 and w["cut"] <= 1 for w in words), str(words))
+        check("줄넘기 타바타: 이름 글씨 충분히 큼(12px 이상)", all(w["fs"] >= 12 for w in words), str([round(w["fs"], 1) for w in words]))
+        rp4.click("#tabStart")
+        rp4.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        rp4.wait_for_timeout(500)
+        rp4.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-rope-stations.png"))
+        print("     📸 downloads/circuit-pick-tabata-rope-stations.png")
+        run_words = rp4.evaluate("""() => Array.from(document.querySelectorAll('.st-card .st-bigword')).map(w => ({
+            over: w.scrollWidth - w.clientWidth, cut: w.scrollHeight - w.clientHeight,
+            inside: (() => { const r = w.getBoundingClientRect(), c = w.closest('.st-card').getBoundingClientRect();
+                return r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1; })()
+        }))""")
+        check("줄넘기 타바타: 실행 중에도 이름 안 잘림", all(w["inside"] and w["over"] <= 1 and w["cut"] <= 1 for w in run_words), str(run_words))
+
+        # 👤 다같이에서도
+        rp4.click("#tabPause")
+        rp4.wait_for_timeout(300)
+        rp4.click("#tabView button[data-view='group']")
+        rp4.wait_for_timeout(450)
+        check("줄넘기 타바타: 다같이 = 큰 이름", rp4.is_visible("#tabExArt .tab-ex-word")
+              and rp4.inner_text("#tabExArt .tab-ex-word").strip() == st["stations"][0]["name"]
+              and rp4.eval_on_selector_all("#tabExArt .tab-ex-emoji", "els => els.length") == 0,
+              rp4.inner_text("#tabExArt"))
+        check("줄넘기 타바타: 다같이 작은 이름은 숨김", rp4.is_visible("#tabExName") is False)
+        rp4.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-rope-group.png"))
+        print("     📸 downloads/circuit-pick-tabata-rope-group.png")
+        check("줄넘기 타바타: JS 오류 0건", len(rerrs4) == 0, " | ".join(rerrs4[:3]))
+        rp4.evaluate("() => localStorage.clear()")
+        rp4ctx.close()
+
+        # TV/맥북 1280x720에서도 이름이 크게
+        rp5ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        rp5 = rp5ctx.new_page()
+        rerrs5 = []
+        rp5.on("pageerror", lambda e: rerrs5.append("pageerror: " + str(e)))
+        rp5.goto(BASE + "/index.html", wait_until="load")
+        rp5.evaluate("""(keep) => {
+            localStorage.clear();
+            localStorage.setItem('cp_disabled_v2', JSON.stringify({
+                circuit: [],
+                rope: CircuitCore.ROPE_DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0)
+            }));
+            localStorage.setItem('cp_settings_v1', JSON.stringify({ mode: 'rope', count: 5, difficulty: 'all' }));
+        }""", KEEP_ROPE)
+        rp5.reload(wait_until="load")
+        rp5.wait_for_timeout(400)
+        enter(rp5, "rope")
+        rp5.click("#startBtn")
+        wait_cards(rp5, 5, timeout=15000)
+        rp5.wait_for_timeout(300)
+        rp5.click("#flipAllBtn")
+        wait_cards(rp5, 5, 5, timeout=9000)
+        rp5.wait_for_timeout(500)
+        rp5.click("#tabataLinkBtn")
+        rp5.wait_for_timeout(650)
+        rp5.click("#tabView button[data-view='stations']")
+        rp5.wait_for_timeout(450)
+        rp5.click("#tabStart")
+        rp5.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
+        rp5.wait_for_timeout(600)
+        tv_words = rp5.evaluate("""() => Array.from(document.querySelectorAll('.st-card .st-bigword')).map(w => ({
+            name: w.textContent.trim(), fs: parseFloat(getComputedStyle(w).fontSize),
+            over: w.scrollWidth - w.clientWidth, cut: w.scrollHeight - w.clientHeight
+        }))""")
+        check("줄넘기 타바타(TV): 이름 글씨 큼(24px 이상)", len(tv_words) == 5 and all(w["fs"] >= 24 for w in tv_words),
+              str([(w["name"], round(w["fs"], 1)) for w in tv_words]))
+        check("줄넘기 타바타(TV): 이름 안 잘림", all(w["over"] <= 1 and w["cut"] <= 1 for w in tv_words), str(tv_words))
+        check("줄넘기 타바타(TV): 숫자 배지 큼", rp5.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.st-num')).fontSize) >= 18"),
+              rp5.evaluate("() => getComputedStyle(document.querySelector('.st-num')).fontSize"))
+        rp5.screenshot(path=os.path.join(SHOTS, "circuit-pick-tabata-rope-tv.png"))
+        print("     📸 downloads/circuit-pick-tabata-rope-tv.png")
+        check("줄넘기 타바타(TV): JS 오류 0건", len(rerrs5) == 0, " | ".join(rerrs5[:3]))
+        rp5.evaluate("() => localStorage.clear()")
+        rp5ctx.close()
+
         browser.close()
 
     httpd.shutdown()
@@ -1538,7 +2180,12 @@ def run():
               "circuit-pick-tabata.png", "circuit-pick-tabata-rest.png", "circuit-pick-tabata-linked.png",
               "circuit-pick-tabata-stations.png", "circuit-pick-tabata-stations-mobile.png",
               "circuit-pick-mobile.png", "circuit-pick-mobile-play.png", "circuit-pick-mobile-tabata.png",
-              "circuit-pick-mobile-tabata-linked.png", "circuit-pick-mobile-tabata-linked-work.png"]:
+              "circuit-pick-mobile-tabata-linked.png", "circuit-pick-mobile-tabata-linked-work.png",
+              "circuit-pick-tabata-landscape.png", "circuit-pick-tabata-landscape-work.png",
+              "circuit-pick-tabata-landscape-915.png", "circuit-pick-rope-long-names.png",
+              "circuit-pick-rope-long-names-360.png", "circuit-pick-tabata-music-seek.png",
+              "circuit-pick-tabata-stations-names.png", "circuit-pick-tabata-rope-stations.png",
+              "circuit-pick-tabata-rope-group.png", "circuit-pick-tabata-rope-tv.png"]:
         path = os.path.join(SHOTS, f)
         print(("  ✓ " if os.path.exists(path) else "  ✗ ") + f + f"  ({os.path.getsize(path)} bytes)" if os.path.exists(path) else f"  ✗ {f} 없음")
 

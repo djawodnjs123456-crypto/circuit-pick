@@ -834,11 +834,12 @@
       cues.push(c);
     }
 
-    /* 준비 5초: "Are you ready? 5, 4, 3, 2, 1, GO!" */
-    add(0, { text: 'Are you ready?', phase: 'ready', sfx: 'ready' });
-    var readyNums = ['5', '4', '3', '2', '1'];
-    for (var i = 0; i < readyNums.length; i++) {
-      add(0.9 + i * 0.8, { text: readyNums[i], phase: 'ready', sfx: 'tick' });
+    /* 준비 5초: 화면 숫자와 같은 초에 말합니다.
+       t=0(화면 5) "Ready!" → t=1(4) "4" → t=2(3) "3" → t=3(2) "2" → t=4(1) "1"
+       → t=5(첫 운동 시작) "GO!"  — 말이 화면보다 늦게 나가지 않도록 간격을 1초로 맞췄습니다. */
+    add(0, { text: 'Ready!', phase: 'ready', sfx: 'ready' });
+    for (var i = 1; i < TABATA.ready; i++) {
+      add(i, { text: String(TABATA.ready - i), phase: 'ready', sfx: 'tick' });
     }
 
     tl.steps.forEach(function (st, k) {
@@ -996,7 +997,233 @@
   }
 
   /* =========================================================
-   * 7. 내보내기
+   * 7. 폰 ↔ PC 연동 · 우리 도장 노래 목록
+   *   · 폰과 PC(TV)가 같은 방 번호(dojangs/cp_0000)를 보며
+   *     뽑은 카드 · 뒤집기 · 타바타 시작/일시정지/초기화를 함께 합니다.
+   *   · 노래는 방의 songs/{id} 에 올려 두고, 목록은 songmeta/{id} 로 가볍게 받습니다.
+   * ======================================================= */
+  var SYNC = {
+    DB_URL: 'https://chaoreum-default-rtdb.asia-southeast1.firebasedatabase.app',
+    PROJECT: 'chaoreum',
+    ROOT: 'dojangs',
+    ROOM_PREFIX: 'cp_',
+    DEFAULT_ROOM: '0000',
+    /* Firebase RTDB 문자열 한도(10MB) 안쪽 — 7MB 음원까지 */
+    SONG_MAX_BYTES: 7 * 1024 * 1024,
+    SONG_MAX_CHARS: 9600000,
+    VIEWS: ['home', 'play', 'tabata']
+  };
+
+  /* '12' → '0012', '0000' → '0000' (숫자 4자리) */
+  function normalizeRoomCode(v) {
+    var d = String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 4);
+    while (d.length < 4) d = '0' + d;
+    return d;
+  }
+  function roomPath(code) {
+    return SYNC.ROOT + '/' + SYNC.ROOM_PREFIX + normalizeRoomCode(code);
+  }
+  function syncStatePath(code) { return roomPath(code) + '/state'; }
+  function syncSongsPath(code) { return roomPath(code) + '/songs'; }
+  function syncSongMetaPath(code) { return roomPath(code) + '/songmeta'; }
+  function syncSongPath(code, id) {
+    return syncSongsPath(code) + '/' + String(id == null ? '' : id).replace(/[^A-Za-z0-9_-]/g, '');
+  }
+
+  /* 0:07 · 3:12 처럼 (분:초) */
+  function formatSongTime(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  /* 노래 버튼에 쓰는 제목: "아파트 (3:12)" · 앞에 🎵 를 붙인 songLabel */
+  function songTitle(name, duration) {
+    var n = String(name == null ? '' : name).trim() || '이름 없는 노래';
+    var d = Number(duration);
+    return n + (isFinite(d) && d > 0 ? ' (' + formatSongTime(d) + ')' : '');
+  }
+  function songLabel(name, duration) {
+    return '🎵 ' + songTitle(name, duration);
+  }
+
+  /* 올린 파일 이름 → 보여 줄 곡 이름 (확장자 제거) */
+  function songNameFromFile(fileName) {
+    var s = String(fileName == null ? '' : fileName).split(/[\\/]/).pop();
+    s = s.replace(/\.[A-Za-z0-9]{1,5}$/, '').trim();
+    return s.slice(0, 60) || '새 노래';
+  }
+
+  /* 같은 이름을 다시 올려도 다른 노래로 (문자열 → 짧은 id) */
+  function songId(seed) {
+    var s = String(seed == null ? '' : seed);
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return 's' + h.toString(36);
+  }
+
+  /* 너무 큰 파일은 방(RTDB)에 올릴 수 없습니다 — 올리기 전에 알려 줍니다 */
+  function songSizeError(bytes) {
+    var b = Number(bytes);
+    if (!isFinite(b) || b <= 0) return '';
+    if (b > SYNC.SONG_MAX_BYTES) {
+      return '노래 파일이 너무 커요 (최대 7MB). 더 짧은 곡이나 낮은 음질로 다시 올려 주세요.';
+    }
+    return '';
+  }
+
+  function normalizeSong(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var id = String(raw.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (!id) return null;
+    var name = String(raw.name == null ? '' : raw.name).trim().slice(0, 60);
+    var dur = Number(raw.duration);
+    return {
+      id: id,
+      name: name || '이름 없는 노래',
+      duration: isFinite(dur) && dur > 0 ? Math.round(dur) : 0,
+      dataUrl: typeof raw.dataUrl === 'string' ? raw.dataUrl : '',
+      createdAt: Math.max(0, Math.round(Number(raw.createdAt) || 0))
+    };
+  }
+
+  /* 방에 올린 노래 메타(가벼운 목록) */
+  function songMeta(rec) {
+    var s = normalizeSong(rec);
+    if (!s) return null;
+    return { id: s.id, name: s.name, duration: s.duration, createdAt: s.createdAt };
+  }
+
+  /* 목록 합치기: 이 기기(IndexedDB) + 방(songmeta). 같은 id는 기기 것을 씁니다. */
+  function mergeSongs(local, room) {
+    var out = [];
+    var seen = {};
+    (local || []).forEach(function (r) {
+      var s = normalizeSong(r);
+      if (!s || seen[s.id]) return;
+      seen[s.id] = true;
+      s.shared = false;
+      out.push(s);
+    });
+    (room || []).forEach(function (r) {
+      var s = normalizeSong(r);
+      if (!s) return;
+      if (seen[s.id]) {
+        out.forEach(function (o) { if (o.id === s.id) o.shared = true; });
+        return;
+      }
+      seen[s.id] = true;
+      s.shared = true;
+      s.dataUrl = '';
+      out.push(s);
+    });
+    out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    return out;
+  }
+
+  /* ---------- 동기화 상태(스냅샷) ---------- */
+  function syncCard(c) {
+    if (!c || !c.name) return null;
+    var amount = Number(c.amount);
+    return {
+      id: String(c.id == null ? '' : c.id),
+      name: String(c.name).slice(0, 40),
+      emoji: String(c.emoji || ''),
+      cat: String(c.cat || 'cardio'),
+      catLabel: String(c.catLabel || ''),
+      catIcon: String(c.catIcon || ''),
+      amount: isFinite(amount) ? amount : 0,
+      unit: String(c.unit || '회'),
+      target: String(c.target || ''),
+      tip: String(c.tip || ''),
+      boss: !!c.boss,
+      custom: !!c.custom,
+      tier: c.tier ? String(c.tier) : null,
+      flipped: !!c.flipped
+    };
+  }
+
+  function syncQueueItem(e) {
+    if (!e || !e.name) return null;
+    var amount = Number(e.amount);
+    return {
+      id: String(e.id == null ? '' : e.id),
+      name: String(e.name).slice(0, 40),
+      emoji: String(e.emoji || ''),
+      cat: String(e.cat || 'cardio'),
+      catLabel: String(e.catLabel || ''),
+      catIcon: String(e.catIcon || ''),
+      amount: isFinite(amount) ? amount : 0,
+      unit: String(e.unit || '회'),
+      target: String(e.target || ''),
+      tip: String(e.tip || ''),
+      boss: !!e.boss,
+      tier: e.tier ? String(e.tier) : null,
+      art: e.art ? String(e.art) : null
+    };
+  }
+
+  /* 지금 화면 상태 → 방에 올릴 스냅샷 */
+  function buildSyncState(src, senderId, ts) {
+    src = src || {};
+    var t = src.tabata || {};
+    var view = SYNC.VIEWS.indexOf(src.view) >= 0 ? src.view : 'play';
+    var elapsed = Number(t.elapsed);
+    var offset = Number(t.offset);
+    return {
+      v: 1,
+      view: view,
+      mode: src.mode === 'rope' ? 'rope' : 'circuit',
+      count: clampCount(src.count),
+      difficulty: normalizeDifficulty(src.difficulty),
+      cards: (src.cards || []).map(syncCard).filter(function (c) { return !!c; }).slice(0, CARD_MAX),
+      queue: (src.queue || []).map(syncQueueItem).filter(function (e) { return !!e; }).slice(0, CARD_MAX),
+      tabata: {
+        workout: tabataClamp(t.workout, TABATA.workout),
+        rest: tabataClamp(t.rest, TABATA.rest),
+        rounds: tabataClamp(t.rounds, TABATA.rounds),
+        display: normalizeTabataView(t.display),
+        running: !!t.running,
+        paused: !!t.paused,
+        done: !!t.done,
+        elapsed: isFinite(elapsed) && elapsed > 0 ? Math.round(elapsed * 10) / 10 : 0,
+        songId: String(t.songId || '').replace(/[^A-Za-z0-9_-]/g, ''),
+        offset: isFinite(offset) && offset > 0 ? Math.round(offset * 10) / 10 : 0
+      },
+      senderId: String(senderId || ''),
+      updatedAt: Math.max(0, Math.round(Number(ts) || 0))
+    };
+  }
+
+  /* 방에서 받은 스냅샷 → 믿을 수 있는 모양으로 */
+  function normalizeSyncState(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var b = buildSyncState({
+      view: raw.view,
+      mode: raw.mode,
+      count: raw.count,
+      difficulty: raw.difficulty,
+      cards: Array.isArray(raw.cards) ? raw.cards : [],
+      queue: Array.isArray(raw.queue) ? raw.queue : [],
+      tabata: raw.tabata || {}
+    }, raw.senderId, raw.updatedAt);
+    b.raw = raw;
+    return b;
+  }
+
+  /* 내가 보낸 것이 돌아온 메아리(echo)인지 · 이미 반영한 옛 상태인지 */
+  function shouldApplyRemote(remote, senderId, lastAt) {
+    if (!remote || typeof remote !== 'object') return false;
+    if (senderId && remote.senderId && String(remote.senderId) === String(senderId)) return false;
+    var ts = Number(remote.updatedAt) || 0;
+    var last = Number(lastAt) || 0;
+    if (ts && last && ts < last - 200) return false;
+    return true;
+  }
+
+  /* =========================================================
+   * 8. 내보내기
    * ======================================================= */
   return {
     CARD_MIN: CARD_MIN,
@@ -1062,6 +1289,26 @@
     tabataStationCols: tabataStationCols,
     tabataStationCue: tabataStationCue,
     formatTabataQueue: formatTabataQueue,
-    tabataQueueRounds: tabataQueueRounds
+    tabataQueueRounds: tabataQueueRounds,
+
+    SYNC: SYNC,
+    normalizeRoomCode: normalizeRoomCode,
+    roomPath: roomPath,
+    syncStatePath: syncStatePath,
+    syncSongsPath: syncSongsPath,
+    syncSongMetaPath: syncSongMetaPath,
+    syncSongPath: syncSongPath,
+    formatSongTime: formatSongTime,
+    songLabel: songLabel,
+    songTitle: songTitle,
+    songNameFromFile: songNameFromFile,
+    songId: songId,
+    songSizeError: songSizeError,
+    normalizeSong: normalizeSong,
+    songMeta: songMeta,
+    mergeSongs: mergeSongs,
+    buildSyncState: buildSyncState,
+    normalizeSyncState: normalizeSyncState,
+    shouldApplyRemote: shouldApplyRemote
   };
 });

@@ -516,7 +516,7 @@
 
   var cues = C.tabataCues({ workout: 20, rest: 10, rounds: 8 });
   var texts = cues.map(function (c) { return c.text; });
-  ok('타바타 큐: Are you ready?', texts.indexOf('Are you ready?') >= 0);
+  ok('타바타 큐: Ready! (준비 멘트)', texts.indexOf('Ready!') >= 0);
   ok('타바타 큐: GO!', texts.indexOf('GO!') >= 0);
   ok('타바타 큐: STOP!', texts.indexOf('STOP!') >= 0);
   ok('타바타 큐: DONE!', texts.indexOf('DONE!') >= 0);
@@ -534,6 +534,19 @@
   ok('타바타 큐: 모든 큐에 phase', cues.every(function (c) { return !!c.phase; }));
   var half = cues.filter(function (c) { return c.text === 'Halfway there!'; })[0];
   eq('타바타 큐: Halfway 시점 (5+10초)', half && half.at, 15);
+
+  /* 준비 카운트는 화면 숫자와 같은 초에 (t=1 → 4, t=2 → 3, t=3 → 2, t=4 → 1) */
+  var readyCues = cues.filter(function (c) { return c.phase === 'ready' && /^[1-9]$/.test(c.text || ''); });
+  eq('타바타 큐: 준비 카운트 4개', readyCues.map(function (c) { return c.text; }), ['4', '3', '2', '1']);
+  eq('타바타 큐: 준비 카운트 시점 (1·2·3·4초)', readyCues.map(function (c) { return c.at; }), [1, 2, 3, 4]);
+  var readyFirstWork = cues.filter(function (c) { return c.text === 'GO!'; })[0];
+  eq('타바타 큐: 첫 GO! = 준비 끝 5초', readyFirstWork && readyFirstWork.at, 5);
+
+  /* 화면 숫자와 말이 같은 초: 모든 한 자리 카운트(운동·휴식 포함) */
+  var beats = cues.filter(function (c) { return /^[1-9]$/.test(c.text || ''); });
+  var misaligned = beats.filter(function (c) { return C.tabataStateAt(tl, c.at).count !== Number(c.text); });
+  eq('타바타 큐: 카운트 숫자 = 화면 숫자 (0.9·1.7초 밀림 없음)',
+    misaligned.map(function (c) { return [c.phase, c.text, c.at, C.tabataStateAt(tl, c.at).count]; }), []);
 
   var shortCues = C.tabataCues({ workout: 10, rest: 3, rounds: 2 });
   ok('타바타 큐: 16초 미만엔 Halfway 없음', shortCues.every(function (c) { return c.text !== 'Halfway there!'; }));
@@ -615,6 +628,59 @@
   ok('구역 안내: 끝 = 수고', /수고/.test(C.tabataStationCue('done', 6)), C.tabataStationCue('done', 6));
   eq('구역 안내: 1개면 로테이션 없음', C.tabataStationCue('rest', 1), '');
   eq('구역 안내: 큐 0개', [C.tabataStationCue('work', 0), C.tabataStationCue('ready', 0)], ['', '']);
+
+  /* ---------------- 📡 폰↔PC 연동 · 🎵 우리 도장 노래 목록 (2026-12-03) ---------------- */
+  eq('연동: 방 번호 4자리로 채움', C.normalizeRoomCode('12'), '0012');
+  eq('연동: 숫자만 남김', C.normalizeRoomCode('a-34x'), '0034');
+  eq('연동: 빈 칸은 0000', C.normalizeRoomCode(''), '0000');
+  eq('연동: 다섯 자리는 앞 4자리', C.normalizeRoomCode('12345'), '1234');
+  eq('연동: 방 경로', C.roomPath('0000'), 'dojangs/cp_0000');
+  eq('연동: 상태 경로', C.syncStatePath('12'), 'dojangs/cp_0012/state');
+  eq('연동: 노래 경로', C.syncSongsPath('0000'), 'dojangs/cp_0000/songs');
+  eq('연동: 노래 목록 경로', C.syncSongMetaPath('0000'), 'dojangs/cp_0000/songmeta');
+  eq('연동: 노래 한 곡 경로 (id 정리)', C.syncSongPath('0000', 's1a/b c'), 'dojangs/cp_0000/songs/s1abc');
+
+  eq('노래: 분:초 표시', [C.formatSongTime(0), C.formatSongTime(7), C.formatSongTime(192)], ['0:00', '0:07', '3:12']);
+  eq('노래: 버튼 제목', C.songTitle('아파트', 192), '아파트 (3:12)');
+  eq('노래: 길이 없으면 이름만', C.songTitle('아파트', 0), '아파트');
+  eq('노래: 🎵 붙인 라벨', C.songLabel('아파트', 71), '🎵 아파트 (1:11)');
+  eq('노래: 파일 이름 → 곡 이름', C.songNameFromFile('아파트 - ROSÉ.mp3'), '아파트 - ROSÉ');
+  eq('노래: 경로가 든 이름도 정리', C.songNameFromFile('C:\\music\\노래.wav'), '노래');
+  eq('노래: 7MB 넘으면 안내', C.songSizeError(7 * 1024 * 1024 + 1) !== '', true);
+  eq('노래: 7MB 이하는 통과', C.songSizeError(3 * 1024 * 1024), '');
+  eq('노래: id는 같은 이름에 같은 값', C.songId('아파트|1|2'), C.songId('아파트|1|2'));
+  ok('노래: 다른 이름은 다른 id', C.songId('아파트') !== C.songId('두번째'));
+
+  var merged = C.mergeSongs(
+    [{ id: 's1', name: '이 기기 곡', duration: 10, dataUrl: 'data:x', createdAt: 5 }],
+    [{ id: 's2', name: '도장 공유 곡', duration: 20, createdAt: 9 }, { id: 's1', name: '이 기기 곡', duration: 10, createdAt: 5 }]
+  );
+  eq('노래 목록: 기기 + 방 합치기', merged.map(function (s) { return s.name; }), ['도장 공유 곡', '이 기기 곡']);
+  eq('노래 목록: 기기 곡은 공유로도 표시', merged.filter(function (s) { return s.id === 's1'; })[0].shared, true);
+  eq('노래 목록: 방에만 있는 곡은 데이터 없이', merged.filter(function (s) { return s.id === 's2'; })[0].dataUrl, '');
+
+  var syncSnap = C.buildSyncState({
+    view: 'tabata', mode: 'rope', count: 3, difficulty: 'beginner',
+    cards: [{ id: 'rope_moa', name: '모아뛰기', amount: 30, unit: '회', cat: 'rope', flipped: true }],
+    queue: [{ id: 'rope_moa', name: '모아뛰기', cat: 'rope', amount: 30, unit: '회' }],
+    tabata: { workout: 25, rest: 15, rounds: 6, display: 'stations', running: true, paused: false, elapsed: 12.3, songId: 's1', offset: 5 }
+  }, 'devA', 1700000000000);
+  eq('연동 스냅샷: 화면', [syncSnap.view, syncSnap.mode], ['tabata', 'rope']);
+  eq('연동 스냅샷: 카드·뒤집힘', [syncSnap.cards.length, syncSnap.cards[0].flipped, syncSnap.cards[0].name], [1, true, '모아뛰기']);
+  eq('연동 스냅샷: 연결 순서', syncSnap.queue.map(function (e) { return e.name; }), ['모아뛰기']);
+  eq('연동 스냅샷: 타바타 설정·진행', [syncSnap.tabata.workout, syncSnap.tabata.rounds, syncSnap.tabata.display, syncSnap.tabata.running, syncSnap.tabata.elapsed], [25, 6, 'stations', true, 12.3]);
+  eq('연동 스냅샷: 노래·시작 위치', [syncSnap.tabata.songId, syncSnap.tabata.offset], ['s1', 5]);
+  eq('연동 스냅샷: 보낸 기기·시각', [syncSnap.senderId, syncSnap.updatedAt], ['devA', 1700000000000]);
+
+  var back = C.normalizeSyncState(JSON.parse(JSON.stringify(syncSnap)));
+  eq('연동 수신: 같은 화면·카드', [back.view, back.mode, back.cards.length], ['tabata', 'rope', 1]);
+  eq('연동 수신: 이상한 값은 기본값', C.normalizeSyncState({ view: 'hack', mode: 'x', count: 99, difficulty: 'x' }).view, 'play');
+  eq('연동 수신: 빈 값은 null', C.normalizeSyncState(null), null);
+
+  eq('연동: 내가 보낸 것은 메아리로 무시', C.shouldApplyRemote(syncSnap, 'devA', 0), false);
+  eq('연동: 다른 기기 것은 반영', C.shouldApplyRemote(syncSnap, 'devB', 0), true);
+  eq('연동: 이미 반영한 옛 상태는 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000500), false);
+  eq('연동: 더 새로운 상태는 반영', C.shouldApplyRemote(syncSnap, 'devB', 1699999999000), true);
 
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });

@@ -26,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -132,6 +133,23 @@ def new_page(browser, w, h, mobile=False):
 
 KEEP_ROPE = ["rope_fbspread", "rope_lrcross", "rope_untie", "rope_alttwo", "rope_elephant"]
 
+# 📡 연동 검증용 방 (실제 Firebase RTDB · 테스트 앞뒤로 비웁니다)
+RTDB = "https://chaoreum-default-rtdb.asia-southeast1.firebasedatabase.app/dojangs/cp_9917"
+
+
+def rtdb(method, path="", body=None):
+    url = RTDB + path + ".json"
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            raw = r.read().decode()
+        return json.loads(raw) if raw and raw != "null" else None
+    except Exception as e:
+        print("     (RTDB", method, path, "실패:", e, ")")
+        return None
+
 
 def run():
     httpd = serve()
@@ -182,6 +200,9 @@ def run():
         p1.click("#tabStart")
         p1.wait_for_function("() => window.CircuitPickTest.state().phase === 'work'", timeout=9000)
         p1.wait_for_timeout(600)
+        spoken = p1.evaluate("() => window.CircuitPickTest.state().spoken.slice(0, 6)")
+        check("타바타: 준비 카운트 순서 (Ready! → 4·3·2·1 → GO!)",
+              spoken == ["Ready!", "4", "3", "2", "1", "GO!"], str(spoken))
         run_h = p1.evaluate("() => document.querySelector('#tabDisplay').getBoundingClientRect().height")
         check("달리는 중: 설정 자동 접힘", p1.eval_on_selector("#tabCfg", "e => e.hidden") is True)
         check("달리는 중: 무대가 커짐", run_h > idle_h + 40, f"{idle_h:.0f} → {run_h:.0f}")
@@ -363,6 +384,147 @@ def run():
         print("     📸 downloads/circuit-pick-tabata-rope-tv.png")
         check("TV: 넘침 없음 · JS 오류 0", no_overflow(p5) and len(e5) == 0, " | ".join(e5[:2]))
         c5.close()
+
+        # 6) 📡 폰↔PC 연동 (실제 방 9917) --------------------------
+        section("6. 📡 TV/폰 연동 (실제 방 9917)")
+        rtdb("DELETE")
+        c6, p6, e6 = new_page(browser, 1280, 720)
+        p6.click("#syncBtn")
+        p6.wait_for_timeout(250)
+        check("연동: 📡 알약 누르면 모달", p6.is_visible("#syncModal"))
+        check("연동: 방 번호 기본 0000", p6.input_value("#syncRoom") == "0000", p6.input_value("#syncRoom"))
+        check("연동: 알약 ⚪ 단독", "단독" in p6.inner_text("#syncPill"), p6.inner_text("#syncPill"))
+        p6.fill("#syncRoom", "9917")
+        p6.click("#syncConnect")
+        p6.wait_for_function("() => window.CircuitPickTest.state().sync.connected", timeout=30000)
+        check("연동: 🟢 9917 알약", "9917" in p6.inner_text("#syncPill"), p6.inner_text("#syncPill"))
+        check("연동: 연결 상태 문구", "9917" in p6.inner_text("#syncStatus"), p6.inner_text("#syncStatus"))
+        p6.screenshot(path=os.path.join(SHOTS, "circuit-pick-sync-modal.png"))
+        print("     📸 downloads/circuit-pick-sync-modal.png")
+        p6.click("#syncClose")
+        p6.wait_for_timeout(300)
+        check("연동: 모달 닫힘", p6.is_visible("#syncModal") is False)
+
+        # 다른 기기(폰)가 뽑은 3장 + 타바타로 넘어간 상태를 방에 올림
+        now_ms = int(time.time() * 1000)
+        cards3 = [
+            {"id": "rope_moa", "name": "모아뛰기", "emoji": "🪢", "cat": "rope", "amount": 30, "unit": "회", "target": "30회", "tip": "", "flipped": False, "tier": "beginner"},
+            {"id": "rope_twist", "name": "트위스트뛰기", "emoji": "🌀", "cat": "rope", "amount": 20, "unit": "회", "target": "20회", "tip": "", "flipped": False, "tier": "beginner"},
+            {"id": "rope_2jung", "name": "2중뛰기", "emoji": "⚡", "cat": "rope", "amount": 10, "unit": "회", "target": "10회", "tip": "", "flipped": False, "tier": "intermediate"},
+        ]
+        rtdb("PUT", "/state", {
+            "v": 1, "view": "play", "mode": "rope", "count": 3, "difficulty": "all",
+            "cards": cards3, "queue": [],
+            "tabata": {"workout": 20, "rest": 10, "rounds": 8, "display": "group", "running": False,
+                       "paused": False, "done": False, "elapsed": 0, "songId": "", "offset": 0},
+            "senderId": "remote-test", "updatedAt": now_ms,
+        })
+        try:
+            p6.wait_for_function("() => window.CircuitPickTest.state().view === 'play' "
+                                 "&& document.querySelectorAll('.card').length === 3", timeout=15000)
+            ok_cards = p6.eval_on_selector_all(".card .rname", "els => els.map(e => e.textContent.trim())")
+            check("연동: 폰이 뽑은 카드 3장이 PC에 그대로", ok_cards == ["모아뛰기", "트위스트뛰기", "2중뛰기"], str(ok_cards))
+        except Exception as ex:
+            check("연동: 폰이 뽑은 카드 3장이 PC에 그대로", False, str(ex)[:120])
+
+        # PC에서 뒤집으면 → 방에 발행되는지 (반대 방향)
+        p6.click("#flipAllBtn")
+        flipped(p6, 3)
+        sent = None
+        for _ in range(24):
+            sent = rtdb("GET", "/state")
+            if sent and sent.get("senderId") not in (None, "remote-test") and \
+                    len(sent.get("cards") or []) == 3 and all(c.get("flipped") for c in sent["cards"]):
+                break
+            time.sleep(0.25)
+        check("연동: PC에서 뒤집은 것이 방에 올라감",
+              bool(sent) and sent.get("senderId") not in (None, "remote-test")
+              and all(c.get("flipped") for c in (sent.get("cards") or [])),
+              json.dumps((sent or {}).get("cards") or [], ensure_ascii=False)[:120])
+        check("연동: 상태에 화면·모드·난이도 포함",
+              bool(sent) and sent.get("view") == "play" and sent.get("mode") == "rope" and sent.get("difficulty") == "all",
+              str({k: (sent or {}).get(k) for k in ("view", "mode", "difficulty")}))
+
+        # 폰에서 초기화(홈으로) → PC도 홈으로
+        rtdb("PUT", "/state", {
+            "v": 1, "view": "home", "mode": "rope", "count": 3, "difficulty": "all", "cards": [], "queue": [],
+            "tabata": {"workout": 20, "rest": 10, "rounds": 8, "display": "group", "running": False,
+                       "paused": False, "done": False, "elapsed": 0, "songId": "", "offset": 0},
+            "senderId": "remote-test-2", "updatedAt": int(time.time() * 1000) + 5,
+        })
+        try:
+            p6.wait_for_function("() => window.CircuitPickTest.state().view === 'home'", timeout=9000)
+            check("연동: 폰이 홈으로 가면 PC도 홈", True)
+        except Exception as ex:
+            check("연동: 폰이 홈으로 가면 PC도 홈", False, str(ex)[:100])
+
+        p6.click("#syncBtn")
+        p6.wait_for_timeout(250)
+        p6.click("#syncDisconnect")
+        p6.wait_for_timeout(350)
+        check("연동 끊기: 알약 ⚪ 단독", "단독" in p6.inner_text("#syncPill"), p6.inner_text("#syncPill"))
+        check("연동: 넘침 없음 · JS 오류 0",
+              p6.evaluate("""() => { const d = document.documentElement, b = document.body;
+                 return Math.max(d.scrollWidth, b.scrollWidth) <= innerWidth + 1; }""") and len(e6) == 0,
+              " | ".join(e6[:2]))
+        rtdb("DELETE")
+        c6.close()
+
+        # 7) 🎵 우리 도장 노래 목록 ----------------------------------
+        section("7. 🎵 우리 도장 노래 목록")
+        wav4 = os.path.join(tempfile.gettempdir(), "cp_song_test.wav")
+        make_wav(wav4, sec=3.0, freq=440.0, rate=8000)
+        c7, p7, e7 = new_page(browser, 390, 844, mobile=True)
+        enter(p7, "tabata")
+        check("노래: 헤더 알약 화면 안", p7.evaluate("""() => {
+            const r = document.querySelector('#syncBtn').getBoundingClientRect();
+            return r.left >= 0 && r.right <= innerWidth + 1; }"""))
+        p7.click("#tabMusicBtn")
+        p7.wait_for_timeout(300)
+        check("노래: 🎵 노래 고르기 → 목록 모달", p7.is_visible("#songModal"))
+        p7.set_input_files("#songFile", wav4)
+        try:
+            p7.wait_for_function("() => window.CircuitPickTest.state().songs.local >= 1", timeout=15000)
+            row = p7.inner_text(".song-row")
+            check("노래: 올린 노래가 목록에 (이름·길이)", "cp_song_test" in row and "0:0" in row, row)
+        except Exception as ex:
+            check("노래: 올린 노래가 목록에 (이름·길이)", False, str(ex)[:120])
+        p7.screenshot(path=os.path.join(SHOTS, "circuit-pick-song-library.png"))
+        print("     📸 downloads/circuit-pick-song-library.png")
+        idx = p7.evaluate("""() => new Promise(res => {
+            const r = indexedDB.open('cp_songs_db', 1);
+            r.onsuccess = () => { const q = r.result.transaction('songs','readonly').objectStore('songs').getAll();
+                q.onsuccess = () => res(q.result.map(x => x.name)); q.onerror = () => res(null); };
+            r.onerror = () => res(null); }) """)
+        check("노래: IndexedDB(cp_songs_db)에 저장", isinstance(idx, list) and len(idx) == 1, str(idx))
+
+        p7.click(".song-row [data-pick]")
+        p7.wait_for_timeout(700)
+        check("노래: [선택] → 모달 닫힘", p7.is_visible("#songModal") is False)
+        check("노래: 버튼에 곡 제목", "cp_song_test" in p7.inner_text("#tabSongLabel"), p7.inner_text("#tabSongLabel"))
+        check("노래: 재생 준비(길이 인식)", st(p7)["music"]["loaded"] and st(p7)["music"]["duration"] > 0,
+              str(st(p7)["music"])[:120])
+        check("노래: 선택 상태 저장", st(p7)["song"]["name"] == "cp_song_test", str(st(p7)["song"]))
+
+        p7.click("#tabMusicBtn")
+        p7.wait_for_timeout(300)
+        p7.click(".song-row [data-sdel]")
+        p7.wait_for_timeout(150)
+        p7.click(".song-row [data-sdel]")
+        p7.wait_for_timeout(600)
+        check("노래: [🗑️] 두 번 → 목록에서 사라짐", p7.eval_on_selector_all(".song-row", "els => els.length") == 0,
+              str(p7.eval_on_selector_all(".song-row", "els => els.length")))
+        idx2 = p7.evaluate("""() => new Promise(res => {
+            const r = indexedDB.open('cp_songs_db', 1);
+            r.onsuccess = () => { const q = r.result.transaction('songs','readonly').objectStore('songs').getAll();
+                q.onsuccess = () => res(q.result.length); q.onerror = () => res(null); };
+            r.onerror = () => res(null); }) """)
+        check("노래: IndexedDB에서도 삭제", idx2 == 0, str(idx2))
+        p7.click("#songClose")
+        p7.wait_for_timeout(300)
+        check("노래: 모달 닫기", p7.is_visible("#songModal") is False)
+        check("노래: 390x844 넘침 없음 · JS 오류 0", no_overflow(p7) and len(e7) == 0, " | ".join(e7[:2]))
+        c7.close()
 
         browser.close()
     httpd.shutdown()

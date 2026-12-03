@@ -1080,6 +1080,76 @@
     letter-spacing:.08em; color:var(--ink2); border-bottom:1px solid #eef2f7;
   }
 
+  /* ================= 📡 연동 · 🎵 노래 목록 ================= */
+  .sync-pill{
+    display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:999px;
+    border:1px solid var(--line); background:#fff; color:var(--dim);
+    font-size:clamp(10px,1.25vh,12.5px); font-weight:900; white-space:nowrap;
+    box-shadow:0 2px 6px rgba(15,23,42,.05); transition:.15s; flex:0 0 auto;
+  }
+  .sync-pill:hover{background:#f1f5f9; border-color:var(--line2)}
+  .sync-pill .sp-ico{font-size:1.05em; line-height:1}
+  .sync-pill .sp-state{color:#94a3b8; font-variant-numeric:tabular-nums}
+  .sync-pill.on{border-color:#6ee7b7; background:#ecfdf5; color:#047857}
+  .sync-pill.on .sp-state{color:#047857}
+  .sync-pill.wait{border-color:#fcd34d; background:#fffbeb; color:#b45309}
+  .sync-pill.wait .sp-state{color:#b45309}
+
+  .tab-song-btn{max-width:100%; min-width:0}
+  .tab-song-btn .tsb-ico{flex:0 0 auto; font-size:.95em; line-height:1}
+  .tab-song-btn .tsb-txt{
+    display:block; max-width:min(46vw,230px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+
+  .mcard.sm{width:min(560px,100%)}
+  .room-row{display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin:14px 0 10px}
+  .room-fld{display:flex; flex-direction:column; gap:5px; flex:1 1 150px; min-width:132px}
+  .room-fld > span{font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--dim)}
+  .room-fld input{
+    width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line2); background:#fff;
+    font-size:clamp(18px,2.6vh,24px); font-weight:900; letter-spacing:.26em; text-indent:.26em; text-align:center;
+    color:var(--ink); outline:none; font-variant-numeric:tabular-nums;
+  }
+  .room-fld input:focus{border-color:#f0b429; box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+  .sync-status{
+    margin:0; padding:9px 12px; border-radius:12px; background:#f1f5f9; border:1px solid var(--line);
+    font-size:12.5px; font-weight:800; color:var(--dim); line-height:1.5;
+  }
+  .sync-status.on{background:#ecfdf5; border-color:#a7f3d0; color:#047857}
+  .sync-status.err{background:#fef2f2; border-color:#fecaca; color:#b91c1c}
+  .sync-note{margin:10px 0 0; font-size:12px; line-height:1.65; color:var(--dim); font-weight:700}
+  .sync-note b{color:var(--gold2)}
+
+  .song-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0 10px}
+  .song-status{flex:1 1 150px; min-width:0; font-size:11.5px; font-weight:800; color:var(--dim); line-height:1.45}
+  .song-status.err{color:#b91c1c}
+  .song-list{
+    border:1px solid var(--line); border-radius:13px; overflow:auto; max-height:46dvh; background:#fff;
+  }
+  .song-list:empty::after{
+    content:"아직 노래가 없어요 — 위에서 노래 파일을 올려 보세요.";
+    display:block; padding:16px 14px; color:var(--dim); font-size:12px; text-align:center; line-height:1.6;
+  }
+  .song-row{display:flex; align-items:center; gap:9px; padding:9px 11px; border-bottom:1px solid #eef2f7}
+  .song-row:last-child{border-bottom:0}
+  .song-row:hover{background:#f8fafc}
+  .song-row.on{background:#fffbeb}
+  .song-ico{flex:0 0 auto; width:22px; text-align:center; font-size:17px; line-height:1}
+  .song-main{flex:1 1 auto; min-width:0}
+  .song-main b{display:block; font-size:13.5px; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .song-main small{display:block; font-size:11px; color:var(--dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .song-row .pick{
+    flex:0 0 auto; padding:7px 12px; border-radius:9px; font-size:11.5px; font-weight:900;
+    border:1px solid var(--line); background:#f8fafc; color:var(--ink2);
+  }
+  .song-row .pick:hover{background:#eef2f7; border-color:var(--line2)}
+  .song-row.on .pick{background:#111827; border-color:#111827; color:#fff}
+  .song-row .sdel{
+    flex:0 0 auto; padding:7px 9px; border-radius:9px; font-size:11.5px; font-weight:900;
+    border:1px solid #fecaca; background:#fef2f2; color:#b91c1c;
+  }
+  .song-row .sdel.arm{background:#ef4444; border-color:#ef4444; color:#fff}
+
   /* 토스트 · 보스 섬광 */
   .toast{
     position:fixed; left:50%; bottom:18px; transform:translate(-50%,18px); z-index:120;
@@ -1108,6 +1178,8 @@
     header.top{padding:7px 10px; gap:6px; flex-wrap:nowrap}
     .brand-txt{display:none}
     .brand .mark{width:32px; height:32px; border-radius:11px; font-size:17px}
+    .sync-pill{padding:5px 8px; gap:3px; font-size:10.5px}
+    .sync-pill .sp-txt{display:none}
     .tool.home-btn{padding:7px 9px; font-size:11.5px}
     .tool-txt{display:none}
     .tool i{display:none}
@@ -1287,6 +1359,9 @@
     <span class="chip" id="cardChip">🃏 <b id="cardChipN">4</b>장 뽑기</span>
   </div>
   <div class="top-right">
+    <button class="sync-pill" id="syncBtn" type="button" title="TV/폰 연동 — 같은 방 번호로 폰과 PC를 연결">
+      <span class="sp-ico">📡</span><span class="sp-txt">연동</span><span class="sp-state" id="syncPill">⚪ 단독</span>
+    </button>
     <button class="tool" id="mgrBtn" title="종목 관리 (E)"><span class="tool-ico">📝</span><span class="tool-txt">종목 관리</span><i id="mgrBadge">37</i></button>
     <button class="icon-btn" id="soundBtn" title="소리 켜기/끄기 (S)">🔊</button>
     <button class="icon-btn" id="fullBtn" title="전체화면 (F)">⛶</button>
@@ -1460,9 +1535,8 @@
       </div>
       <div class="tab-music">
         <span class="set-label">배경음악</span>
-        <button class="bbtn gold" id="tabMusicBtn">🎵 노래 파일 올리기</button>
+        <button class="bbtn gold tab-song-btn" id="tabMusicBtn" title="우리 도장 노래 목록에서 고르기"><span class="tsb-ico">🎵</span><span class="tsb-txt" id="tabSongLabel">노래 고르기</span></button>
         <input type="file" id="tabMusicFile" accept="audio/*" hidden />
-        <span class="tab-file" id="tabFile">노래 없이 진행</span>
         <button class="tab-clear" id="tabMusicClear" title="노래 빼기" aria-label="노래 파일 빼기" disabled>✕</button>
         <span class="set-label" aria-hidden="true">🔈</span>
         <input type="range" class="tab-vol" id="tabVol" min="0" max="100" step="5" value="70" aria-label="음악 볼륨" />
@@ -1576,6 +1650,39 @@
 
 <div class="toast" id="toast"></div>
 <div class="flash" id="flash"></div>
+
+<!-- 📡 TV/폰 연동 -->
+<div class="modal" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+  <div class="mcard sm">
+    <button class="mx" id="syncClose" aria-label="닫기">✕</button>
+    <h3 id="syncTitle">📡 TV/폰 연동</h3>
+    <p class="mdesc">폰에서 뽑은 카드와 타바타 시작·일시정지가 PC(TV) 화면에 그대로 떠요.</p>
+    <div class="room-row">
+      <label class="room-fld"><span>방 번호 (4자리)</span>
+        <input id="syncRoom" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="방 번호 4자리">
+      </label>
+      <button class="btn primary" id="syncConnect" type="button">📡 연결하기</button>
+      <button class="btn" id="syncDisconnect" type="button">🔌 연결 끊기</button>
+    </div>
+    <p class="sync-status" id="syncStatus">⚪ 아직 연결 안 됨 — 이 기기에서만 써요.</p>
+    <p class="sync-note">폰과 PC(TV)에 <b>같은 방 번호</b>를 넣으면, 폰에서 뽑고 시작한 게 PC 화면에 똑같이 떠요! (폰 소리는 상단 🔊 버튼으로 끌 수 있어요)</p>
+  </div>
+</div>
+
+<!-- 🎵 우리 도장 노래 목록 -->
+<div class="modal" id="songModal" role="dialog" aria-modal="true" aria-labelledby="songTitle">
+  <div class="mcard sm">
+    <button class="mx" id="songClose" aria-label="닫기">✕</button>
+    <h3 id="songTitle">🎵 우리 도장 노래 목록</h3>
+    <p class="mdesc" id="songDesc">한 번 올려 둔 노래는 다음 수업에도 그대로 써요.</p>
+    <div class="song-top">
+      <button class="btn primary" id="songUploadBtn" type="button">+ 새 노래 파일 올리기</button>
+      <input type="file" id="songFile" accept="audio/*" hidden />
+      <span class="song-status" id="songStatus"></span>
+    </div>
+    <div class="song-list" id="songList"></div>
+  </div>
+</div>
 
 <script src="js/core.js"></script>
 <script src="js/sfx.js"></script>

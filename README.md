@@ -83,14 +83,15 @@
 - 연결된 순서가 없으면 “카드를 뽑아 🔥 타바타로 이어하기를 누르면…” 안내가 자리를 채웁니다.
 
 - 준비 5초 → (운동 → 휴식) × 라운드. **마지막 라운드 뒤에는 휴식 없이** 바로 끝납니다.
-- **🎵 노래 파일 올리기** — 기기의 음악 파일(mp3 등)을 고르면 배경음악으로 깔립니다.
+- **🎵 노래 고르기** — **우리 도장 노래 목록**에서 수업에 쓸 노래를 고릅니다(아래 📡 연동 절 참고).
+  한 번 올려 둔 노래는 목록에 남아 다음 수업에도 그대로 쓰고, 고른 곡은 버튼에 `🎵 아파트 (3:12)` 처럼 뜨고 `✕` 로 뺍니다.
   곡이 짧으면 자동 반복(loop)하고, 일시정지하면 멈추고, 초기화·모드 이동 시 **고른 시작 위치**로 되감습니다.
   **파일 없이도** 타이머·영어 코치·효과음만으로 그대로 진행됩니다. 볼륨 슬라이더는 이 기기에 저장됩니다.
 - **🎚️ 노래 시작·이동 슬라이더** — 노래를 올리면 파일 줄 아래에 `시작 0:00 / 12:30` 슬라이더가 생깁니다.
   시작 전에 끌어 두면 **그 지점부터** 노래가 나오고(긴 곡·메들리에서 바로 원하는 부분으로), 달리는 중에도 끌면 즉시 그 위치로 이동합니다.
   `⏹ 초기화`는 고른 시작 위치로 돌아갑니다.
 - **영어 코치 (en-US TTS)**
-  - 준비: `Are you ready? 5, 4, 3, 2, 1, GO!`
+  - 준비: `Ready! 4, 3, 2, 1, GO!` — 화면 숫자(5·4·3·2·1)와 **같은 초에** 나오고, 앞 멘트가 밀리지 않게 새 멘트가 나올 때마다 이전 멘트를 끊습니다.
   - 운동: 16초 이상이면 중간에 `Halfway there!`, 끝나기 3·2·1초에 `3, 2, 1` → `STOP!` (마지막 라운드는 `DONE!`)
   - 휴식: 7초 이상이면 시작에 `Rest. Round N next.`, 5·4·3·2·1초 카운트 → `GO!`
   - 끝: `Workout complete! Great job!`
@@ -112,6 +113,27 @@
 - 타이머 카드에는 **지금 동작**이 태권도 캐릭터 그림과 함께 크게 나오고, **휴식 시간에는 다음 동작**을 미리 보여 줍니다.
   2바퀴째는 `(라운드 - 1) % 동작수` 로 1번 동작부터 다시 이어집니다.
 - 줄넘기 카드는 그림·이모지 없이 **기술 이름만 큼직하게** 나옵니다.
+
+---
+
+## 📡 TV/폰 연동 (폰으로 조작, TV로 보기)
+
+상단 **`📡 연동`** 알약(평소 `⚪ 단독`)을 누르고 **방 번호 4자리**(예: `0000`)를 넣으면, 같은 방 번호를 넣은 기기끼리 수업 화면이 **실시간으로 똑같이** 움직입니다.
+
+- 폰에서 **카드를 뽑고·뒤집고·다시 뽑으면** PC/TV 화면에 같은 카드가 그대로 뜨고, **🔥 타바타로 이어하기**도 함께 넘어갑니다.
+- 폰에서 **`▶ 시작` · `⏸ 일시정지` · `⏹ 초기화` · 노래 시작 위치 슬라이더**를 움직이면 PC/TV가 그대로 따라갑니다.
+- 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
+- 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
+- 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+
+## 🎵 우리 도장 노래 목록
+
+타바타의 **`🎵 노래 고르기`** 를 누르면 열리는 목록에서 `+ 새 노래 파일 올리기` 로 음악(mp3 등)을 올립니다.
+
+- 올린 노래는 이 기기 **IndexedDB(`cp_songs_db`)** 에 저장돼, 인터넷이 없거나 📡 연동을 끈 상태에서도 바로 쓸 수 있습니다.
+- **📡 연동 중이면** 방의 모든 폰·PC·태블릿 목록에 바로 나타나고, `📡 도장 공유` 로 표시됩니다.
+- 파일 한도는 **7MB** 입니다(서버(RTDB) 문자열 한도 안쪽, 넘으면 한국어로 안내). 보통 3~4분 mp3는 들어갑니다.
+- 각 줄의 **`선택`** 은 그 곡을 타바타 배경음악으로 올리고, **`🗑️`** (두 번 누르면 지워짐)는 이 기기와 도장 방에서 함께 지웁니다.
 
 ---
 
@@ -206,12 +228,13 @@ circuit-pick/
 ├─ js/sfx.js             Web Audio 합성 효과음 (외부 음원 없음)
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v7 · 그림 35장까지 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v8 · 그림 35장까지 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 308개
-   ├─ verify-browser.py  Playwright 검증 500여 가지
+   ├─ test-core.js       단위 테스트 347개
+   ├─ verify-quick.py    빠른 Playwright 검증 62가지 (약 1분 · 연동·노래 목록 포함)
+   ├─ verify-browser.py  Playwright 전체 검증 500여 가지
    ├─ make-ex-art.py     종목 일러스트 다시 만들기 (images + Pillow)
    └─ make-icons.py      아이콘 PNG 생성
 ```
@@ -221,7 +244,9 @@ circuit-pick/
 ```bash
 pip install playwright
 python -m playwright install chromium
-python3 tests/verify-browser.py
+python3 tests/test-core.js      # 단위 테스트만 (Node)
+python3 tests/verify-quick.py   # 빠른 검증 (약 1분, 62가지)
+python3 tests/verify-browser.py # 전체 검증 (500여 가지 · 오래 걸림)
 ```
 
 검증 항목: 35종목 일러스트 로드(파일·크기·WebP) · 서비스 워커 오프라인 캐시 · 카드 수 클램프(2~8) · 난이도별 덱 · 랜덤(ALL)과 난이도 섞기 · 중복 없는 뽑기 · 분류 균형 · BOSS 장수 ·
@@ -230,6 +255,7 @@ python3 tests/verify-browser.py
 구역별 전체 보기(1~N번 고깔 카드·그림·휴식 이동 안내·실행 중 전환·보기 저장·V 키) ·
 **뒤로가기(카드→타바타→카드 복귀·모달 닫기·타바타 소리 정지)** · **실행 중 설정 자동 접힘/일시정지 시 복귀** ·
 **노래 시작·이동 슬라이더** · **가로 휴대폰(844×390·915×412) 구역 카드 6장 미잘림** · **줄넘기 긴 이름·큰 이름(이모지 없음)** ·
+**📡 폰↔PC 연동(방 연결·다른 기기 카드 3장 그대로·뒤집기 발행·홈 전환·연결 끊기)** · **🎵 우리 도장 노래 목록(올리기·선택·IndexedDB 저장·삭제)** ·
 가로 넘침 0건(1280×720, 390×844) · JS 오류 0건.
 
 스크린샷은 `downloads/`에 저장됩니다:
@@ -238,6 +264,6 @@ python3 tests/verify-browser.py
 `circuit-pick-tabata-stations.png`(달리는 중 설정 접힘·6구역 확대, 1280×720), `circuit-pick-tabata-stations-mobile.png`(390×844),
 `circuit-pick-tabata-landscape.png`·`circuit-pick-tabata-landscape-work.png`(844×390), `circuit-pick-tabata-landscape-915.png`(915×412),
 `circuit-pick-tabata-rope-stations.png`·`circuit-pick-tabata-rope-group.png`·`circuit-pick-tabata-rope-tv.png`(줄넘기 큰 이름),
-`circuit-pick-rope-long-names.png`·`circuit-pick-rope-long-names-360.png`, `circuit-pick-tabata-music-seek.png`,
+`circuit-pick-rope-long-names.png`·`circuit-pick-rope-long-names-360.png`, `circuit-pick-tabata-music-seek.png`, `circuit-pick-sync-modal.png`, `circuit-pick-song-library.png`,
 `circuit-pick-mobile.png`, `circuit-pick-mobile-play.png`, `circuit-pick-mobile-tabata.png`,
 `circuit-pick-mobile-tabata-linked.png`, `circuit-pick-mobile-tabata-linked-work.png`

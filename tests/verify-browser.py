@@ -948,7 +948,7 @@ def run():
         make_wav(wav)
         tp.set_input_files("#tabMusicFile", wav)
         tp.wait_for_timeout(400)
-        check("음악: 파일 이름 표시", "cp_test_music.wav" in tp.inner_text("#tabFile"), tp.inner_text("#tabFile"))
+        check("음악: 파일 이름 표시", "cp_test_music" in tp.inner_text("#tabMusicBtn"), tp.inner_text("#tabMusicBtn"))
         check("음악: 빼기 버튼 활성", not tp.eval_on_selector("#tabMusicClear", "e => e.disabled"))
         check("음악: 오디오 로드", tp.evaluate("() => window.CircuitPickTest.state().music.loaded"))
         tp.eval_on_selector("#tabVol", "e => { e.value = '40'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
@@ -976,7 +976,7 @@ def run():
         check("타바타: 시작 버튼 잠김", tp.eval_on_selector("#tabStart", "e => e.disabled"))
         check("타바타: 일시정지 버튼 활성", not tp.eval_on_selector("#tabPause", "e => e.disabled"))
         check("음악: 재생 시작", tp.evaluate("() => window.CircuitPickTest.state().music.playing"))
-        check("TTS: 준비 멘트", "Are you ready?" in tp.evaluate("() => window.CircuitPickTest.state().spoken"),
+        check("TTS: 준비 멘트", "Ready!" in tp.evaluate("() => window.CircuitPickTest.state().spoken"),
               str(tp.evaluate("() => window.CircuitPickTest.state().spoken")))
 
         samples = []

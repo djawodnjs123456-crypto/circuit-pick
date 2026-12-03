@@ -213,6 +213,7 @@
   }
 
   function updateHeader() {
+    publishSoon();
     $$('#modeSwitch .mode-pill').forEach(function (b) {
       b.classList.toggle('on', b.dataset.mode === App.mode);
     });
@@ -307,7 +308,7 @@
    *   · 화면이 바뀔 때마다 history.pushState 로 기록을 남겨
    *     안드로이드 하드웨어/제스처 뒤로가기(popstate)로도 되돌아옵니다.
    * ======================================================= */
-  var Nav = { lock: false };
+  var Nav = { lock: false, skipNext: false };
 
   /* 지금 화면의 history 상태 — m 은 되돌아왔을 때 복원할 카드 모드 */
   function navState(view) {
@@ -351,7 +352,14 @@
   /* history 상태 → 화면. 뒤로가기의 실제 처리 */
   function applyNavState(st) {
     Nav.lock = false;
+    /* 모달을 닫으려고 우리가 부른 history.back() 은 화면을 바꾸지 않습니다 */
+    if (Nav.skipNext) {
+      Nav.skipNext = false;
+      return;
+    }
     if (!st || !st.cp) st = { v: 'home' };
+    /* 연동·노래 모달은 뒤로가기 한 번에 닫힙니다 */
+    if (!st.md) closeAuxFromHistory();
     var v = (st.v === 'tabata' || st.v === 'play') ? st.v : 'home';
     var wantMgr = (v === 'play' && !!st.mgr);
     var sameView = (App.view === v);
@@ -427,6 +435,7 @@
       renderTabataDisplay();
       applyTabataChrome();
     }
+    publishSoon();
   }
 
   function enterMode(m) {
@@ -653,6 +662,7 @@
     if (!nodes.length) {
       App.phase = 'dealt';
       renderStage(true);
+      publishSoon();
       return;
     }
     layout();
@@ -693,6 +703,7 @@
                 el.shuffle.classList.remove('fade');
                 App.phase = 'dealt';
                 renderStage(true);
+                publishSoon();
               }, App.reduced ? 30 : 300);
             }, fly + 30);
           }
@@ -725,6 +736,7 @@
     }
     updateBottom();
     renderTimerBar();
+    publishSoon();
     return true;
   }
 
@@ -787,6 +799,7 @@
       setTimeout(function () { fresh.classList.remove('pop-in'); }, 460);
       renderTimerBar();
       updateBottom();
+      publishSoon();
     }, 150);
   }
 
@@ -930,6 +943,10 @@
     audio: null,
     url: null,
     fileName: '',
+    /* 고른 노래 (우리 도장 노래 목록) */
+    songId: '',
+    songDuration: 0,
+    duckTok: 0,
     /* 노래 시작 위치(초) — 처음 시작·초기화 때 이 지점부터 */
     startAt: 0,
     seekDrag: false,
@@ -1003,7 +1020,7 @@
     var x = Math.max(0, Math.min(d, Number(v) || 0));
     if (Tab.audio) { try { Tab.audio.currentTime = x; } catch (e) {} }
     /* 출발 전(또는 일시정지)에 고른 지점은 '시작 위치'로 기억 */
-    if (remember) Tab.startAt = x;
+    if (remember) { Tab.startAt = x; publishSoon(); }
     renderMusicSeek();
   }
 
@@ -1059,26 +1076,8 @@
   }
 
   function setMusicFile(file) {
-    stopMusic(true);
-    Tab.startAt = 0;
-    if (Tab.url) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} Tab.url = null; }
-    if (!file) {
-      Tab.fileName = '';
-      if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
-      renderTabataSettings();
-      renderMusicSeek();
-      return;
-    }
-    Tab.url = URL.createObjectURL(file);
-    Tab.fileName = file.name || '노래 파일';
-    var a = ensureAudio();
-    a.src = Tab.url;
-    try { a.load(); } catch (e) {}
-    try { a.currentTime = 0; } catch (e) {}
-    renderTabataSettings();
-    renderMusicSeek();
-    if (Tab.running && !Tab.paused) playMusic();
-    toast('🎵 ' + Tab.fileName + ' 준비 완료');
+    if (file) { addSongFile(file); return; }
+    clearSong(false);
   }
 
   function setVolume(v) {
@@ -1108,12 +1107,17 @@
 
   function duck() {
     clearTimeout(Tab.duckTimer);
+    Tab.duckTok = (Tab.duckTok || 0) + 1;
     fadeVolume(0.25, 130);
   }
 
   function restoreMusic() {
+    var tok = Tab.duckTok || 0;
     clearTimeout(Tab.duckTimer);
-    Tab.duckTimer = setTimeout(function () { fadeVolume(1, 240); }, 150);
+    /* 더 새로운 멘트가 이미 시작됐으면(토큰이 바뀌었으면) 음량을 되돌리지 않습니다 */
+    Tab.duckTimer = setTimeout(function () {
+      if (tok === (Tab.duckTok || 0)) fadeVolume(1, 240);
+    }, 150);
   }
 
   function speak(text) {
@@ -1127,7 +1131,8 @@
     var u;
     try { u = new SpeechSynthesisUtterance(text); } catch (e) { return; }
     u.lang = 'en-US';
-    u.rate = 1.02;
+    /* 숫자·짧은 멘트는 조금 빠르게 — 화면 초보다 늦게 끝나지 않도록 */
+    u.rate = text.length <= 6 ? 1.15 : 1.02;
     u.pitch = 1;
     u.volume = 1;
     var v = pickVoice();
@@ -1135,11 +1140,16 @@
     u.onstart = duck;
     u.onend = restoreMusic;
     u.onerror = restoreMusic;
+    /* 밀려 있던 앞 멘트를 지워, 말이 화면보다 1초 이상 늦게 따라가는 일을 막습니다 */
+    var queued = !!(synth.speaking || synth.pending);
+    try { synth.cancel(); } catch (e) {}
     duck();
-    try { synth.speak(u); } catch (e) { restoreMusic(); }
+    var go = function () { try { synth.speak(u); } catch (e) { restoreMusic(); } };
+    /* Chrome은 cancel() 직후 같은 호출에서 speak() 하면 멘트를 건너뛰는 경우가 있어 한 박자 쉬어 갑니다 */
+    if (queued) setTimeout(go, 0); else go();
     /* onend가 안 와도 음악은 돌아오게 (안전장치) */
     clearTimeout(Tab.speakTimer);
-    Tab.speakTimer = setTimeout(restoreMusic, Math.max(950, 340 + text.length * 105));
+    Tab.speakTimer = setTimeout(restoreMusic, Math.max(880, 320 + text.length * 90));
   }
 
   function fireCue(c) {
@@ -1171,6 +1181,7 @@
       renderTabataDisplay();
       Tab.cfgOpen = null;
       applyTabataChrome();
+      publishSoon();
       return;
     }
     if (Tab.running) return;
@@ -1190,6 +1201,7 @@
     applyTabataChrome();
     pumpCues();
     loopTabata();
+    publishSoon();
   }
 
   function tabataPause() {
@@ -1203,6 +1215,7 @@
     renderTabataDisplay();
     Tab.cfgOpen = null;
     applyTabataChrome();
+    publishSoon();
   }
 
   function tabataReset() {
@@ -1220,6 +1233,7 @@
     renderTabataDisplay();
     Tab.cfgOpen = null;
     applyTabataChrome();
+    publishSoon();
   }
 
   function finishTabata() {
@@ -1233,6 +1247,7 @@
     renderTabataDisplay();
     Tab.cfgOpen = null;
     applyTabataChrome();
+    publishSoon();
   }
 
   function loopTabata() {
@@ -1259,6 +1274,7 @@
     tabataReset();
     renderTabataSettings();
     if (wasActive) toast('⏱️ 설정을 바꿔 처음부터 다시 준비했어요');
+    publishSoon();
   }
 
   function nudgeTabata(key, dir) {
@@ -1294,8 +1310,16 @@
     $$('#tabRestPresets button').forEach(function (b) {
       b.classList.toggle('on', num(b.dataset.r, -1) === s.rest);
     });
-    el.tabFile.textContent = Tab.fileName || '노래 없이 진행';
-    el.tabFile.classList.toggle('on', !!Tab.fileName);
+    if (el.tabSongLabel) {
+      el.tabSongLabel.textContent = Tab.fileName
+        ? C.songTitle(Tab.fileName, Tab.songDuration || musicDuration())
+        : '노래 고르기';
+    }
+    if (el.tabMusicBtn) {
+      el.tabMusicBtn.title = Tab.fileName
+        ? ('지금 노래: ' + C.songTitle(Tab.fileName, Tab.songDuration || musicDuration()) + ' — 눌러서 바꾸기')
+        : '우리 도장 노래 목록에서 고르기';
+    }
     el.tabMusicClear.disabled = !Tab.fileName;
     el.tabVol.value = String(Math.round(App.tabata.volume * 100));
     renderLapsChips();
@@ -1442,6 +1466,7 @@
     renderTabataView();
     renderTabataDisplay();
     applyTabataChrome();
+    publishSoon();
     if (silent) return;
     Sfx.tap();
     toast(next === 'stations'
@@ -1559,6 +1584,7 @@
     renderTabataDisplay();
     pushNav('tabata');
     Sfx.tap();
+    publishSoon();
     toast('🔥 ' + queue.length + '개 동작 연결 완료', 2600);
   }
 
@@ -1569,6 +1595,7 @@
     renderTabataQueue();
     renderLapsChips();
     renderTabataDisplay();
+    publishSoon();
     if (!silent) {
       Sfx.tap();
       toast('연결을 비웠어요 — 일반 타바타로 진행합니다');
@@ -1601,6 +1628,762 @@
     markQueueActive(queueStateIndex(st));
     renderTabataStations(st);
     renderMusicSeek();
+  }
+
+  /* =========================================================
+   * 📡 폰 ↔ PC(TV) 연동 · 🎵 우리 도장 노래 목록
+   *   · 같은 방 번호(dojangs/cp_0000)를 보는 기기끼리 화면·카드·타바타를 함께 맞춥니다.
+   *   · 노래는 이 기기 IndexedDB(cp_songs_db)에 저장하고, 연동 중이면 방에도 올립니다.
+   * ======================================================= */
+  var SYNC_KEYS = { room: 'cp_sync_room_v1', sender: 'cp_sync_sender_v1' };
+  var FB_SDK = [
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+  ];
+
+  var Sync = {
+    room: '', connected: false, online: false, loading: false,
+    senderId: '', db: null, stateRef: null, metaRef: null, offset: 0,
+    lastRemoteAt: 0, lastKey: '', applying: false, timer: 0,
+    songs: [],        /* 방(songmeta)의 노래 목록 */
+    local: [],        /* 이 기기(IndexedDB)의 노래 */
+    idbPromise: null
+  };
+
+  function syncServerNow() { return Date.now() + (Sync.offset || 0); }
+
+  function readSyncSaved() {
+    var room = C.SYNC.DEFAULT_ROOM, on = false;
+    try {
+      var o = JSON.parse(safeGet(SYNC_KEYS.room) || '{}') || {};
+      if (o && o.room) room = C.normalizeRoomCode(o.room);
+      on = !!(o && o.on);
+    } catch (e) {}
+    return { room: room, on: on };
+  }
+  function saveSyncSaved(room, on) {
+    safeSet(SYNC_KEYS.room, JSON.stringify({ room: C.normalizeRoomCode(room), on: !!on }));
+  }
+  function syncSender() {
+    var id = safeGet(SYNC_KEYS.sender);
+    if (!id || !/^d[0-9a-z]{6,}$/.test(id)) {
+      id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      safeSet(SYNC_KEYS.sender, id);
+    }
+    return id;
+  }
+
+  /* ---------- 상단 📡 알약 · 연동 모달 ---------- */
+  function syncPill() {
+    if (!el.syncPill) return;
+    var txt = Sync.loading ? '⏳ 연결 중' : (Sync.connected ? '🟢 ' + Sync.room : '⚪ 단독');
+    if (el.syncPill.textContent !== txt) el.syncPill.textContent = txt;
+    if (el.syncBtn) {
+      el.syncBtn.classList.toggle('on', !!Sync.connected);
+      el.syncBtn.classList.toggle('wait', !!Sync.loading && !Sync.connected);
+      el.syncBtn.title = Sync.connected
+        ? ('TV/폰 연동 — ' + Sync.room + ' 방에 연결됨 (눌러서 바꾸기)')
+        : 'TV/폰 연동 — 같은 방 번호로 폰과 PC를 잇기';
+    }
+  }
+
+  function syncStatus(msg, cls) {
+    if (!el.syncStatus) return;
+    el.syncStatus.textContent = msg;
+    el.syncStatus.className = 'sync-status' + (cls ? ' ' + cls : '');
+  }
+
+  function syncModalUI() {
+    var on = !!Sync.connected;
+    syncStatus(
+      Sync.loading ? '⏳ 연결하는 중…'
+        : (on ? ('🟢 ' + Sync.room + ' 방에 연결됨 — 폰에서 뽑고 시작한 게 이 화면에 그대로 떠요.')
+          : '⚪ 아직 연결 안 됨 — 이 기기에서만 써요.'),
+      on ? 'on' : ''
+    );
+    if (el.syncConnect) el.syncConnect.disabled = !!Sync.loading;
+    if (el.syncDisconnect) el.syncDisconnect.disabled = !on;
+    if (el.syncRoom && document.activeElement !== el.syncRoom) {
+      var want = on ? Sync.room : (readSyncSaved().room || C.SYNC.DEFAULT_ROOM);
+      if (el.syncRoom.value !== want) el.syncRoom.value = want;
+    }
+  }
+
+  function openSync() {
+    if (el.syncRoom && !el.syncRoom.value) el.syncRoom.value = readSyncSaved().room || C.SYNC.DEFAULT_ROOM;
+    syncModalUI();
+    el.syncModal.classList.add('show');
+    pushAux();
+    setTimeout(function () { try { el.syncRoom.focus(); el.syncRoom.select(); } catch (e) {} }, 60);
+  }
+
+  /* ---------- 모달 뒤로가기 ---------- */
+  function pushAux() {
+    try {
+      var st = navState(App.view);
+      st.md = 1;
+      history.pushState(st, '');
+    } catch (e) {}
+  }
+  function auxModal(id) {
+    return id === 'sync' ? el.syncModal : (id === 'song' ? el.songModal : null);
+  }
+  function closeAux(id, fromHistory) {
+    var m = auxModal(id);
+    if (!m || !m.classList.contains('show')) return;
+    m.classList.remove('show');
+    if (!fromHistory) {
+      try {
+        if (history.state && history.state.md) {
+          Nav.skipNext = true;
+          history.back();
+        }
+      } catch (e) { Nav.skipNext = false; }
+    }
+  }
+  function closeAuxFromHistory() {
+    ['sync', 'song'].forEach(function (id) {
+      var m = auxModal(id);
+      if (m && m.classList.contains('show')) m.classList.remove('show');
+    });
+  }
+
+  /* ---------- Firebase SDK (처음 연결할 때만 받아옵니다) ---------- */
+  function loadScript(src, cb) {
+    var s = document.createElement('script');
+    var done = false;
+    var fin = function (err) { if (done) return; done = true; cb(err); };
+    s.src = src;
+    s.async = true;
+    s.onload = function () { fin(null); };
+    s.onerror = function () { fin(new Error('sdk load failed')); };
+    document.head.appendChild(s);
+    setTimeout(function () { fin(new Error('sdk load timeout')); }, 15000);
+  }
+  function loadFirebase(cb) {
+    if (window.firebase && window.firebase.database) return cb(null);
+    loadScript(FB_SDK[0], function (e1) {
+      if (e1) return cb(e1);
+      if (window.firebase && window.firebase.database) return cb(null);
+      loadScript(FB_SDK[1], function (e2) {
+        if (e2) return cb(e2);
+        if (!window.firebase || !window.firebase.database) return cb(new Error('sdk missing'));
+        cb(null);
+      });
+    });
+  }
+  function firebaseApp() {
+    var app = null;
+    (window.firebase.apps || []).forEach(function (a) { if (a && a.name === 'circuitpick') app = a; });
+    if (!app) app = window.firebase.initializeApp({ databaseURL: C.SYNC.DB_URL, projectId: C.SYNC.PROJECT }, 'circuitpick');
+    return app;
+  }
+
+  /* ---------- 연결 · 끊기 ---------- */
+  function syncTeardown(keepRoom) {
+    try { if (Sync.stateRef) Sync.stateRef.off(); } catch (e) {}
+    try { if (Sync.metaRef) Sync.metaRef.off(); } catch (e) {}
+    Sync.stateRef = null;
+    Sync.metaRef = null;
+    Sync.connected = false;
+    Sync.songs = [];
+    Sync.lastRemoteAt = 0;
+    Sync.lastKey = '';
+    Sync.applying = false;
+    clearTimeout(Sync.timer);
+    if (!keepRoom) Sync.room = '';
+  }
+
+  function syncConnect(rawRoom, auto) {
+    var room = C.normalizeRoomCode(rawRoom == null ? '' : rawRoom);
+    if (!String(rawRoom == null ? '' : rawRoom).replace(/[^0-9]/g, '')) {
+      syncStatus('⚠ 방 번호 4자리를 넣어 주세요', 'err');
+      toast('방 번호 4자리를 넣어 주세요');
+      return;
+    }
+    if (Sync.connected && Sync.room === room) { syncModalUI(); return; }
+    if (Sync.loading) return;
+    syncTeardown();
+    Sync.room = room;
+    Sync.loading = true;
+    syncPill();
+    syncStatus('⏳ ' + room + ' 방에 연결하는 중…');
+    loadFirebase(function (err) {
+      if (err) {
+        Sync.loading = false;
+        Sync.room = '';
+        syncPill();
+        syncStatus('⚠ 연결하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요', 'err');
+        /* 앱을 열 때 자동으로 다시 연결하려던 것이면 조용히 단독으로 돌아갑니다 */
+        if (!auto) toast('📡 연동 실패 — 인터넷 연결을 확인해 주세요', 3000);
+        return;
+      }
+      try {
+        var app = firebaseApp();
+        Sync.db = app.database();
+        Sync.db.ref('.info/serverTimeOffset').on('value', function (s) { Sync.offset = num(s.val(), 0); });
+        Sync.db.ref('.info/connected').on('value', function (s) { Sync.online = !!s.val(); });
+        var stateRef = Sync.db.ref(C.syncStatePath(room));
+        var metaRef = Sync.db.ref(C.syncSongMetaPath(room));
+        stateRef.once('value').then(function (snap) {
+          Sync.loading = false;
+          var st = snap && snap.val();
+          Sync.stateRef = stateRef;
+          Sync.metaRef = metaRef;
+          Sync.connected = true;
+          saveSyncSaved(room, true);
+          if (st && C.shouldApplyRemote(st, Sync.senderId, 0)) applyRemoteState(st);
+          else publishNow();
+          stateRef.on('value', function (s2) { applyRemoteState(s2.val()); }, function () {});
+          metaRef.on('value', function (s3) { applyRemoteSongMeta(s3.val()); }, function () {});
+          syncPill();
+          syncModalUI();
+          renderSongList();
+          syncStatus('🟢 ' + room + ' 방에 연결됨 — 폰에서 뽑고 시작한 게 이 화면에 그대로 떠요.', 'on');
+          toast('🟢 ' + room + ' 방 연결', 2000);
+        }).catch(function () {
+          Sync.loading = false;
+          syncTeardown();
+          syncPill();
+          syncStatus('⚠ ' + room + ' 방에 들어가지 못했어요 — 방 번호를 확인해 주세요', 'err');
+        });
+      } catch (e) {
+        Sync.loading = false;
+        syncTeardown();
+        syncPill();
+        syncStatus('⚠ 연결하지 못했어요 — 잠시 뒤 다시 눌러 주세요', 'err');
+      }
+    });
+  }
+
+  function syncDisconnect() {
+    syncTeardown();
+    saveSyncSaved(readSyncSaved().room, false);
+    syncPill();
+    syncModalUI();
+    renderSongList();
+    syncStatus('🔌 연결을 끊었어요 — 이 기기에서만 써요.', '');
+    toast('🔌 연동을 끊었어요');
+  }
+
+  /* ---------- 보내기 ---------- */
+  function syncSnapshot() {
+    var t = App.tabata;
+    var elapsed = Tab.elapsed;
+    if (Tab.running && !Tab.paused && Tab.startedAt) elapsed = (Date.now() - Tab.startedAt) / 1000;
+    return C.buildSyncState({
+      view: App.view,
+      mode: App.mode === 'tabata' ? (App.tabataReturnMode || 'circuit') : App.mode,
+      count: App.count,
+      difficulty: App.difficulty,
+      cards: (App.phase === 'dealt' || App.phase === 'dealing') ? App.cards : [],
+      queue: App.tabataQueue,
+      tabata: {
+        workout: t.workout, rest: t.rest, rounds: t.rounds, display: t.display,
+        running: Tab.running, paused: Tab.paused, done: Tab.done,
+        elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0
+      }
+    }, Sync.senderId, syncServerNow());
+  }
+
+  function publishNow() {
+    if (!Sync.connected || !Sync.stateRef) return;
+    try { Sync.stateRef.set(syncSnapshot()); } catch (e) {}
+  }
+  function publishSoon() {
+    if (!Sync.connected || Sync.applying || !Sync.stateRef) return;
+    clearTimeout(Sync.timer);
+    Sync.timer = setTimeout(function () {
+      Sync.timer = 0;
+      if (!Sync.applying) publishNow();
+    }, 120);
+  }
+
+  /* ---------- 받기 ---------- */
+  function syncCardObj(c) {
+    return {
+      id: String(c.id || ''),
+      name: String(c.name || ''),
+      emoji: c.emoji || '',
+      cat: C.CATEGORIES[c.cat] ? c.cat : (c.cat === 'rope' ? 'rope' : 'cardio'),
+      catLabel: c.catLabel || '',
+      catIcon: c.catIcon || '',
+      amount: num(c.amount, 0),
+      unit: c.unit || '회',
+      target: c.target || '',
+      tip: c.tip || '',
+      boss: !!c.boss,
+      custom: !!c.custom,
+      tier: c.tier || null,
+      flipped: !!c.flipped
+    };
+  }
+
+  function applyRemoteState(raw) {
+    if (!Sync.db || !Sync.room) return;
+    if (!C.shouldApplyRemote(raw, Sync.senderId, Sync.lastRemoteAt)) return;
+    var n = C.normalizeSyncState(raw);
+    if (!n) return;
+    /* 같은 스냅샷이 두 번(once + on 첫 전달) 와도 화면을 두 번 바꾸지 않음 */
+    var key = String(n.senderId || '') + ':' + String(n.updatedAt || 0);
+    if (key === Sync.lastKey) return;
+    Sync.lastKey = key;
+    Sync.lastRemoteAt = Math.max(Sync.lastRemoteAt, n.updatedAt || 0);
+    Sync.applying = true;
+    try {
+      applyRemoteSettings(n);
+      applyRemoteView(n);
+      applyRemoteCards(n);
+      applyRemoteTabata(n);
+    } catch (e) {
+    } finally {
+      Sync.applying = false;
+    }
+  }
+
+  function applyRemoteSettings(n) {
+    var t = n.tabata;
+    var changed = App.tabata.workout !== t.workout || App.tabata.rest !== t.rest ||
+      App.tabata.rounds !== t.rounds || App.tabata.display !== t.display;
+    App.count = C.clampCount(n.count);
+    App.difficulty = C.normalizeDifficulty(n.difficulty);
+    App.tabata.workout = t.workout;
+    App.tabata.rest = t.rest;
+    App.tabata.rounds = t.rounds;
+    App.tabata.display = t.display;
+    if (changed) { saveTabata(); App._syncTabSig = ''; }
+    saveSettings();
+    updateHeader();
+    renderTabataSettings();
+  }
+
+  function applyRemoteView(n) {
+    var wantView = n.view === 'tabata' ? 'tabata' : (n.view === 'play' ? 'play' : 'home');
+    var wantMode = n.mode === 'rope' ? 'rope' : 'circuit';
+    var changed = (App.view !== wantView) || (App.mode !== (wantView === 'tabata' ? 'tabata' : wantMode));
+    if (wantView === 'tabata') {
+      App.tabataReturnMode = wantMode;
+      App.tabataReturnTo = 'play';
+      App.mode = 'tabata';
+    } else {
+      App.mode = wantMode;
+      App.tabataReturnMode = '';
+      App.tabataReturnTo = '';
+    }
+    App.view = wantView;
+    if (!changed) return;
+    if (wantView !== 'tabata') stopRemoteTabataSound();
+    saveSettings();
+    applyView();
+    updateHeader();
+    if (wantView === 'play') {
+      renderStage();
+      requestAnimationFrame(layout);
+    }
+    try { history.replaceState(navState(wantView), ''); } catch (e) {}
+  }
+
+  function stopRemoteTabataSound() {
+    if (!Tab.running && !Tab.paused) return;
+    Tab.running = false;
+    Tab.paused = false;
+    cancelAnimationFrame(Tab.raf);
+    clearTimeout(Tab.speakTimer);
+    clearTimeout(Tab.duckTimer);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    stopMusic(false);
+    restoreMusic();
+  }
+
+  function applyRemoteCards(n) {
+    var cards = (n.cards || []).map(syncCardObj);
+    var sig = cards.map(function (c) { return c.id + (c.flipped ? '*' : ''); }).join('|');
+    if (sig === (App._syncCardSig || '')) return;
+    App._syncCardSig = sig;
+    App.drawToken++;
+    App.flipToken++;
+    App.cards = cards;
+    App.phase = cards.length ? 'dealt' : 'idle';
+    if (App.mode !== 'tabata') {
+      renderStage();
+      requestAnimationFrame(layout);
+    } else if (!cards.length) {
+      App.phase = 'idle';
+    }
+  }
+
+  function applyRemoteTabata(n) {
+    var t = n.tabata;
+    var q = (n.queue || []).slice();
+    var qsig = q.map(function (e) { return e.id + ':' + e.name; }).join('|');
+    if (qsig !== (App._syncQueueSig || '')) {
+      App._syncQueueSig = qsig;
+      App.tabataQueue = q;
+      Tab.uiQueueIdx = -1;
+      Tab.stationsSig = '';
+    }
+    tabataPrepare();
+    var total = Tab.timeline ? Tab.timeline.total : 0;
+    var ahead = (t.running && !t.paused) ? Math.max(0, (syncServerNow() - (n.updatedAt || 0)) / 1000) : 0;
+    var at = Math.max(0, Math.min(total, (t.elapsed || 0) + ahead));
+    cancelAnimationFrame(Tab.raf);
+    clearTimeout(Tab.speakTimer);
+    clearTimeout(Tab.duckTimer);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    Tab.elapsed = at;
+    Tab.startedAt = Date.now() - at * 1000;
+    Tab.cueIdx = 0;
+    while (Tab.cueIdx < Tab.cues.length && Tab.cues[Tab.cueIdx].at <= at - 0.001) Tab.cueIdx++;
+    Tab.running = !!t.running;
+    Tab.paused = !!t.paused;
+    Tab.done = !!t.done;
+    Tab.startAt = t.offset || 0;
+    if (t.songId && t.songId !== Tab.songId) {
+      remoteLoadSong(t.songId, t.offset || 0, at);
+    } else if (!t.songId && Tab.songId) {
+      clearSong(true);
+    }
+    var live = Tab.running && !Tab.paused && App.view === 'tabata';
+    if (live) {
+      playMusic();
+      loopTabata();
+    } else {
+      stopMusic(false);
+    }
+    renderTabataSettings();
+    renderTabataQueue();
+    renderTabataDisplay();
+    applyTabataChrome();
+  }
+
+  function remoteLoadSong(id, offset, elapsed) {
+    var hit = findLocalSong(id);
+    if (hit) { applySongSource(hit, { align: offset + elapsed, quiet: true }); return; }
+    if (!Sync.connected || !Sync.db) return;
+    Sync.db.ref(C.syncSongPath(Sync.room, id)).once('value').then(function (snap) {
+      var rec = C.normalizeSong(snap && snap.val());
+      if (!rec || !rec.dataUrl) return;
+      Sync.local = C.mergeSongs([rec], []).concat(Sync.local.filter(function (s) { return s.id !== rec.id; }));
+      idbPutSong(rec).then(function () { return idbAllSongs(); }).then(function (all) {
+        Sync.local = all;
+        renderSongList();
+      });
+      applySongSource(rec, { align: (offset || 0) + (elapsed || 0), quiet: true });
+    }).catch(function () {});
+  }
+
+  function applyRemoteSongMeta(raw) {
+    raw = raw || {};
+    var list = Object.keys(raw).map(function (k) { return C.normalizeSong(raw[k]); }).filter(function (s) { return !!s; });
+    var alive = {};
+    list.forEach(function (s) { alive[s.id] = true; });
+    /* 이 기기가 방에서 보던 노래가 방에서 사라졌으면(다른 기기에서 지움) 로컬 캐시도 같이 정리 */
+    var gone = (Sync.songs || []).filter(function (s) { return !alive[s.id]; }).map(function (s) { return s.id; });
+    Sync.songs = list;
+    if (gone.length) {
+      Sync.local = (Sync.local || []).filter(function (s) { return gone.indexOf(s.id) < 0; });
+      gone.forEach(function (id) { idbDelSong(id); });
+      if (gone.indexOf(Tab.songId) >= 0) clearSong(true);
+    }
+    renderSongList();
+  }
+
+  /* ---------- IndexedDB (cp_songs_db) ---------- */
+  function idbOpen() {
+    if (Sync.idbPromise) return Sync.idbPromise;
+    Sync.idbPromise = new Promise(function (resolve) {
+      try {
+        if (!window.indexedDB) return resolve(null);
+        var req = indexedDB.open('cp_songs_db', 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (db && !db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return Sync.idbPromise;
+  }
+
+  function idbAllSongs() {
+    return idbOpen().then(function (db) {
+      if (!db) return [];
+      return new Promise(function (resolve) {
+        try {
+          var rq = db.transaction('songs', 'readonly').objectStore('songs').getAll();
+          rq.onsuccess = function () { resolve((rq.result || []).map(function (r) { return C.normalizeSong(r); }).filter(function (r) { return !!r; })); };
+          rq.onerror = function () { resolve([]); };
+        } catch (e) { resolve([]); }
+      });
+    });
+  }
+
+  function idbPutSong(rec) {
+    return idbOpen().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('songs', 'readwrite');
+          tx.objectStore('songs').put(rec);
+          tx.oncomplete = function () { resolve(rec); };
+          tx.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function idbDelSong(id) {
+    return idbOpen().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('songs', 'readwrite');
+          tx.objectStore('songs').delete(id);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function findLocalSong(id) {
+    var hit = null;
+    (Sync.local || []).forEach(function (s) { if (s.id === id) hit = s; });
+    return hit;
+  }
+
+  /* ---------- 노래 목록 화면 ---------- */
+  function songStatusMsg(msg, cls) {
+    if (!el.songStatus) return;
+    el.songStatus.textContent = msg || '';
+    el.songStatus.className = 'song-status' + (cls ? ' ' + cls : '');
+  }
+
+  function renderSongList() {
+    if (el.songDesc) {
+      el.songDesc.textContent = Sync.connected
+        ? ('📡 ' + Sync.room + ' 방 노래 — 이 도장의 모든 기기에 바로 보여요.')
+        : '한 번 올려 둔 노래는 다음 수업에도 그대로 써요. (📡 연동하면 도장 전체가 함께 써요)';
+    }
+    if (!el.songList) return;
+    var list = C.mergeSongs(Sync.local, Sync.songs);
+    if (!list.length) { el.songList.innerHTML = ''; return; }
+    el.songList.innerHTML = list.map(function (s) {
+      var on = s.id === Tab.songId;
+      var where = s.shared ? '📡 도장 공유' : '이 기기';
+      return '<div class="song-row' + (on ? ' on' : '') + '" data-sid="' + esc(s.id) + '">' +
+        '<span class="song-ico">🎵</span>' +
+        '<div class="song-main"><b>' + esc(s.name) + '</b><small>' +
+          C.formatSongTime(s.duration) + ' · ' + where + (on ? ' · 지금 선택됨' : '') +
+        '</small></div>' +
+        '<button class="pick" type="button" data-pick="' + esc(s.id) + '">' + (on ? '선택됨' : '선택') + '</button>' +
+        '<button class="sdel" type="button" data-sdel="' + esc(s.id) + '" title="이 노래 지우기" aria-label="' + esc(s.name) + ' 지우기">🗑️</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function openSongs() {
+    renderSongList();
+    songStatusMsg(Sync.connected
+      ? ('📡 ' + Sync.room + ' 방에 올리면 다른 기기에도 바로 보여요')
+      : '올린 노래는 이 기기에 저장돼요');
+    el.songModal.classList.add('show');
+    pushAux();
+  }
+
+  /* ---------- 노래 넣기 / 고르기 / 지우기 ---------- */
+  function applySongSource(rec, opts) {
+    opts = opts || {};
+    stopMusic(true);
+    if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
+    var a = ensureAudio();
+    Tab.songId = rec.id;
+    Tab.fileName = rec.name;
+    Tab.songDuration = rec.duration || 0;
+    Tab.url = rec.dataUrl;
+    Tab.startAt = opts.offset || 0;
+    a.src = rec.dataUrl;
+    try { a.load(); } catch (e) {}
+    if (opts.align) seekWhenLoaded(a, opts.align);
+    renderTabataSettings();
+    renderMusicSeek();
+    renderSongList();
+  }
+
+  function seekWhenLoaded(a, pos) {
+    var put = function () {
+      try {
+        var d = Number(a.duration);
+        a.currentTime = (isFinite(d) && d > 0) ? (pos % d) : pos;
+      } catch (e) {}
+      a.removeEventListener('loadedmetadata', put);
+    };
+    if (a.readyState >= 1) put();
+    else a.addEventListener('loadedmetadata', put);
+  }
+
+  function clearSong(silent) {
+    var had = !!Tab.fileName;
+    stopMusic(true);
+    if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
+    Tab.url = '';
+    Tab.fileName = '';
+    Tab.songId = '';
+    Tab.songDuration = 0;
+    Tab.startAt = 0;
+    if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
+    renderTabataSettings();
+    renderMusicSeek();
+    renderSongList();
+    if (!silent) {
+      if (had) toast('노래를 뺐어요 — 노래 없이 진행합니다');
+      publishSoon();
+    }
+  }
+
+  function probeDuration(dataUrl, cb) {
+    var done = false;
+    var a = new Audio();
+    var fin = function (d) {
+      if (done) return;
+      done = true;
+      try { a.removeAttribute('src'); } catch (e) {}
+      cb(isFinite(d) && d > 0 ? Math.round(d) : 0);
+    };
+    var tm = setTimeout(function () { fin(0); }, 8000);
+    a.preload = 'metadata';
+    a.addEventListener('loadedmetadata', function () { clearTimeout(tm); fin(Number(a.duration)); });
+    a.addEventListener('error', function () { clearTimeout(tm); fin(0); });
+    try { a.src = dataUrl; } catch (e) { clearTimeout(tm); fin(0); }
+  }
+
+  function addSongFile(file) {
+    if (!file) return;
+    var big = C.songSizeError(file.size);
+    if (big) {
+      songStatusMsg('⚠ ' + big, 'err');
+      toast(big, 3400);
+      return;
+    }
+    songStatusMsg('⏳ 노래를 읽는 중…');
+    var reader = new FileReader();
+    reader.onerror = function () { songStatusMsg('⚠ 파일을 읽지 못했어요 — 다른 파일로 해 보세요', 'err'); };
+    reader.onload = function () {
+      var dataUrl = String(reader.result || '');
+      if (!dataUrl) { songStatusMsg('⚠ 파일을 읽지 못했어요', 'err'); return; }
+      if (dataUrl.length > C.SYNC.SONG_MAX_CHARS) {
+        songStatusMsg('⚠ 노래 파일이 너무 커요 (최대 7MB)', 'err');
+        toast('노래 파일이 너무 커요 (최대 7MB)', 3200);
+        return;
+      }
+      var name = C.songNameFromFile(file.name);
+      probeDuration(dataUrl, function (dur) {
+        var now = Date.now();
+        var rec = {
+          id: C.songId(name + '|' + (file.size || 0) + '|' + now),
+          name: name,
+          duration: dur,
+          dataUrl: dataUrl,
+          createdAt: now
+        };
+        idbPutSong(rec).then(function () { return idbAllSongs(); }).then(function (all) {
+          Sync.local = all.length ? all : [rec];
+          applySongSource(rec, {});
+          publishSoon();
+          if (Sync.connected && Sync.db) {
+            try {
+              Sync.db.ref(C.syncSongPath(Sync.room, rec.id)).set(rec);
+              Sync.db.ref(C.syncSongMetaPath(Sync.room) + '/' + rec.id).set(C.songMeta(rec));
+            } catch (e) {}
+            songStatusMsg('✅ "' + name + '" 올림 — ' + Sync.room + ' 방 전체에 공유됐어요');
+          } else {
+            songStatusMsg('✅ "' + name + '" 올림 — 이 기기에 저장했어요');
+          }
+          toast('🎵 ' + name + ' 준비 완료');
+          renderSongList();
+        });
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function selectSong(id) {
+    var hit = findLocalSong(id);
+    if (hit) {
+      applySongSource(hit, {});
+      publishSoon();
+      closeAux('song');
+      toast('🎵 ' + C.songTitle(hit.name, hit.duration) + ' 선택', 2000);
+      return;
+    }
+    if (!Sync.connected || !Sync.db) {
+      toast('이 기기에 없는 노래예요 — 📡 연동으로 방에 들어가면 받을 수 있어요', 3000);
+      return;
+    }
+    songStatusMsg('⏳ 도장 노래를 받는 중…');
+    Sync.db.ref(C.syncSongPath(Sync.room, id)).once('value').then(function (snap) {
+      var rec = C.normalizeSong(snap && snap.val());
+      if (!rec || !rec.dataUrl) { songStatusMsg('⚠ 노래를 받지 못했어요', 'err'); return; }
+      idbPutSong(rec).then(function () { return idbAllSongs(); }).then(function (all) {
+        Sync.local = all;
+        applySongSource(rec, {});
+        publishSoon();
+        renderSongList();
+        songStatusMsg('✅ "' + rec.name + '" 받았어요');
+      });
+      closeAux('song');
+      toast('🎵 ' + C.songTitle(rec.name, rec.duration) + ' 선택', 2000);
+    }).catch(function () { songStatusMsg('⚠ 노래를 받지 못했어요', 'err'); });
+  }
+
+  function deleteSong(id) {
+    var rec = findLocalSong(id) || (Sync.songs || []).filter(function (s) { return s.id === id; })[0];
+    Sync.local = (Sync.local || []).filter(function (s) { return s.id !== id; });
+    if (el.songList) {
+      var row = el.songList.querySelector('.song-row[data-sid="' + id.replace(/"/g, '') + '"]');
+      if (row) row.remove();
+    }
+    if (Tab.songId === id) clearSong(true);
+    idbDelSong(id);
+    if (Sync.connected && Sync.db) {
+      try {
+        Sync.db.ref(C.syncSongPath(Sync.room, id)).remove();
+        Sync.db.ref(C.syncSongMetaPath(Sync.room) + '/' + id).remove();
+      } catch (e) {}
+    }
+    Sync.songs = (Sync.songs || []).filter(function (s) { return s.id !== id; });
+    renderSongList();
+    songStatusMsg('🗑️ ' + (rec ? '"' + rec.name + '" ' : '') + '지웠어요');
+    toast('🗑️ 노래를 지웠어요');
+  }
+
+  function armSongDelete(btn) {
+    var id = btn.getAttribute('data-sdel');
+    if (App.armSong !== id) {
+      App.armSong = id;
+      btn.classList.add('arm');
+      btn.textContent = '정말?';
+      clearTimeout(App._armSongTm);
+      App._armSongTm = setTimeout(function () {
+        App.armSong = null;
+        if (btn.isConnected) { btn.classList.remove('arm'); btn.textContent = '🗑️'; }
+      }, 2600);
+      return;
+    }
+    App.armSong = null;
+    deleteSong(id);
+  }
+
+  function initSync() {
+    Sync.senderId = syncSender();
+    syncPill();
+    idbAllSongs().then(function (all) { Sync.local = all; renderSongList(); });
+    var saved = readSyncSaved();
+    if (el.syncRoom) el.syncRoom.value = saved.room;
+    renderSongList();
+    if (saved.on && saved.room) syncConnect(saved.room, true);
   }
 
   /* =========================================================
@@ -1802,10 +2585,10 @@
     $$('#tabRestPresets button').forEach(function (b) {
       b.addEventListener('click', function () { setTabataValue('rest', num(b.dataset.r, 10)); });
     });
-    el.tabMusicBtn.addEventListener('click', function () { el.tabMusicFile.click(); });
+    el.tabMusicBtn.addEventListener('click', function () { openSongs(); });
     el.tabMusicFile.addEventListener('change', function () {
       var f = el.tabMusicFile.files && el.tabMusicFile.files[0];
-      setMusicFile(f || null);
+      if (f) addSongFile(f);
       el.tabMusicFile.value = '';
     });
     el.tabMusicClear.addEventListener('click', function () { setMusicFile(null); });
@@ -1921,6 +2704,40 @@
       if (App.sound) Sfx.tap();
     });
     el.fullBtn.addEventListener('click', toggleFull);
+
+    /* 📡 TV/폰 연동 */
+    el.syncBtn.addEventListener('click', openSync);
+    el.syncClose.addEventListener('click', function () { closeAux('sync'); });
+    el.syncModal.addEventListener('click', function (e) {
+      if (e.target === el.syncModal) closeAux('sync');
+    });
+    el.syncConnect.addEventListener('click', function () { syncConnect(el.syncRoom.value); });
+    el.syncDisconnect.addEventListener('click', function () { syncDisconnect(); });
+    el.syncRoom.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); syncConnect(el.syncRoom.value); }
+    });
+    el.syncRoom.addEventListener('input', function () {
+      var v = String(el.syncRoom.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      if (el.syncRoom.value !== v) el.syncRoom.value = v;
+    });
+
+    /* 🎵 우리 도장 노래 목록 */
+    el.songClose.addEventListener('click', function () { closeAux('song'); });
+    el.songModal.addEventListener('click', function (e) {
+      if (e.target === el.songModal) closeAux('song');
+    });
+    el.songUploadBtn.addEventListener('click', function () { try { el.songFile.click(); } catch (e) {} });
+    el.songFile.addEventListener('change', function () {
+      var f = el.songFile.files && el.songFile.files[0];
+      if (f) addSongFile(f);
+      el.songFile.value = '';
+    });
+    el.songList.addEventListener('click', function (e) {
+      var del = e.target.closest ? e.target.closest('[data-sdel]') : null;
+      if (del) { armSongDelete(del); return; }
+      var pick = e.target.closest ? e.target.closest('[data-pick]') : null;
+      if (pick) selectSong(pick.getAttribute('data-pick'));
+    });
 
     el.mgrBtn.addEventListener('click', function () { openManager(); });
     el.poolChip.addEventListener('click', function () { openManager(); });
@@ -2051,11 +2868,15 @@
       var tag = (e.target && e.target.tagName || '').toLowerCase();
       var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
-        if (el.mgrModal.classList.contains('show')) { closeManager(); e.preventDefault(); }
+        if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
+        else if (el.songModal && el.songModal.classList.contains('show')) { closeAux('song'); e.preventDefault(); }
+        else if (el.mgrModal.classList.contains('show')) { closeManager(); e.preventDefault(); }
         else if (App.view !== 'home') { goBack(); e.preventDefault(); }
         return;
       }
-      if (typing || el.mgrModal.classList.contains('show')) return;
+      if (typing || el.mgrModal.classList.contains('show') ||
+        (el.syncModal && el.syncModal.classList.contains('show')) ||
+        (el.songModal && el.songModal.classList.contains('show'))) return;
 
       /* 홈: 1·2·3 으로 모드 선택 */
       if (App.view === 'home') {
@@ -2219,10 +3040,25 @@
     el.tabRoundsMinus = $('#tabRoundsMinus');
     el.tabRoundsPlus = $('#tabRoundsPlus');
     el.tabRoundsVal = $('#tabRoundsVal');
+    el.tabSongLabel = $('#tabSongLabel');
     el.tabMusicBtn = $('#tabMusicBtn');
     el.tabMusicFile = $('#tabMusicFile');
     el.tabMusicClear = $('#tabMusicClear');
-    el.tabFile = $('#tabFile');
+    el.syncBtn = $('#syncBtn');
+    el.syncPill = $('#syncPill');
+    el.syncModal = $('#syncModal');
+    el.syncClose = $('#syncClose');
+    el.syncRoom = $('#syncRoom');
+    el.syncConnect = $('#syncConnect');
+    el.syncDisconnect = $('#syncDisconnect');
+    el.syncStatus = $('#syncStatus');
+    el.songModal = $('#songModal');
+    el.songClose = $('#songClose');
+    el.songDesc = $('#songDesc');
+    el.songUploadBtn = $('#songUploadBtn');
+    el.songFile = $('#songFile');
+    el.songStatus = $('#songStatus');
+    el.songList = $('#songList');
     el.tabVol = $('#tabVol');
     el.tabSeek = $('#tabSeek');
     el.tabSeekWrap = $('#tabSeekWrap');
@@ -2338,7 +3174,26 @@
             time: Tab.audio ? Tab.audio.currentTime : 0
           },
           spoken: Tab.spoken.slice(),
-          last: Tab.last
+          last: Tab.last,
+          song: {
+            id: Tab.songId || '',
+            name: Tab.fileName || '',
+            duration: Tab.songDuration || musicDuration(),
+            label: el.tabSongLabel ? el.tabSongLabel.textContent : ''
+          },
+          songs: {
+            local: (Sync.local || []).length,
+            room: (Sync.songs || []).length,
+            list: C.mergeSongs(Sync.local, Sync.songs).map(function (s) { return s.name; })
+          },
+          sync: {
+            room: Sync.room,
+            connected: !!Sync.connected,
+            loading: !!Sync.loading,
+            senderId: Sync.senderId,
+            lastRemoteAt: Sync.lastRemoteAt,
+            pill: el.syncPill ? el.syncPill.textContent : ''
+          }
         };
       },
       seek: function (sec) {
@@ -2356,6 +3211,7 @@
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }
+    initSync();
   }
 
   init();

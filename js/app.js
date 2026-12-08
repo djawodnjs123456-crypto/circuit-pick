@@ -28,7 +28,8 @@
     customV1: 'cp_custom_v1',
     disabledV1: 'cp_disabled_v1',
     settings: 'cp_settings_v1',
-    tabata: 'cp_tabata_v1'
+    tabata: 'cp_tabata_v1',
+    dice: 'cp_dice_v1'
   };
 
   var App = {
@@ -47,6 +48,8 @@
     /* 타바타에서 뒤로 나올 때 돌아갈 카드 모드 ('circuit'/'rope', 홈에서 들어왔으면 '') */
     tabataReturnMode: '',
     tabataReturnTo: '',
+    /* 🎲 주사위: min~max 숫자 범위 · value(나온 숫자) · at(폰↔PC 동기화 시각) · lastMs(결과까지 걸린 시간) */
+    dice: { value: 0, min: 1, max: 6, custom: false, at: 0, rolling: false, lastMs: 0, landFace: 0, t1: 0, t2: 0, t3: 0, tick: 0 },
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -217,7 +220,7 @@
     $$('#modeSwitch .mode-pill').forEach(function (b) {
       b.classList.toggle('on', b.dataset.mode === App.mode);
     });
-    el.brandSub.textContent = C.modeById(App.mode).sub;
+    el.brandSub.textContent = App.view === 'dice' ? '주사위로 숫자 뽑기' : C.modeById(App.mode).sub;
     el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
     el.soundBtn.classList.toggle('off', !App.sound);
     if (App.mode === 'tabata') return;
@@ -318,6 +321,8 @@
       st.mgr = (el.mgrModal && el.mgrModal.classList.contains('show')) ? 1 : 0;
     } else if (view === 'tabata') {
       st.m = App.tabataReturnMode || '';
+    } else if (view === 'dice') {
+      st.m = App.mode === 'tabata' ? (App.tabataReturnMode || 'circuit') : App.mode;
     }
     return st;
   }
@@ -361,7 +366,7 @@
     if (!st || !st.cp) st = { v: 'home' };
     /* 연동·노래 모달은 뒤로가기 한 번에 닫힙니다 */
     if (!st.md) closeAuxFromHistory();
-    var v = (st.v === 'tabata' || st.v === 'play') ? st.v : 'home';
+    var v = (st.v === 'tabata' || st.v === 'play' || st.v === 'dice') ? st.v : 'home';
     var wantMgr = (v === 'play' && !!st.mgr);
     var sameView = (App.view === v);
 
@@ -393,6 +398,14 @@
       updateHeader();
       renderStage();
       requestAnimationFrame(layout);
+    } else if (v === 'dice') {
+      stopTimer();
+      if (App.view === 'tabata') hushTabata();
+      App.tabataReturnMode = '';
+      App.tabataReturnTo = '';
+      App.view = 'dice';
+      applyView();
+      updateHeader();
     } else {
       stopTimer();
       if (App.view === 'tabata') hushTabata();
@@ -410,6 +423,7 @@
     el.viewHome.hidden = v !== 'home';
     el.viewPlay.hidden = v !== 'play';
     el.viewTabata.hidden = v !== 'tabata';
+    el.viewDice.hidden = v !== 'dice';
     el.backBtn.hidden = v === 'home';
     updateBackLabel();
     el.topMid.hidden = v !== 'play';
@@ -436,10 +450,13 @@
       renderTabataDisplay();
       applyTabataChrome();
     }
+    /* 주사위 화면을 떠나면 굴리던 애니메이션을 정리 */
+    if (v !== 'dice') diceCancel();
     publishSoon();
   }
 
   function enterMode(m) {
+    if (m === 'dice') { enterDice(); return; }
     m = C.normalizeMode(m);
     var prevView = App.view;
     if (m === 'tabata') {
@@ -461,6 +478,21 @@
       requestAnimationFrame(layout);
     }
     if (prevView !== App.view) pushNav(App.view);
+  }
+
+  /* 🎲 주사위 화면으로 (홈·카드·타바타 어디서든) */
+  function enterDice() {
+    if (App.view === 'dice') return;
+    var prev = App.view;
+    stopTimer();
+    if (prev === 'tabata') hushTabata();
+    App.tabataReturnMode = '';
+    App.tabataReturnTo = '';
+    App.view = 'dice';
+    applyView();
+    updateHeader();
+    diceReset();
+    pushNav('dice');
   }
 
   /* 뒤로가기 요청(탑-레프트 버튼 · 브랜드 · Esc) → history 기록으로 되돌아갑니다 */
@@ -490,6 +522,239 @@
     applyView();
     updateHeader();
     Sfx.tap();
+  }
+
+  /* =========================================================
+   * 🎲 주사위
+   *   · 위로 튀어 올랐다가 세 번 튕기며 굴러 땅에 놓인 뒤 숫자를 보여 줍니다
+   *   · 누르고 결과가 나오기까지 약 1.3초(1.0~2.0초 안)
+   * ======================================================= */
+  var Dice = {
+    ROLL_MS: 1150, SHOW_GAP: 130, MIN: 1, MAX: 99,
+    /* 카메라를 살짝 비스듬히 본 자세 — 착지 뒤에도 주사위가 입체로 보입니다 */
+    POSE: 'rotateX(-12deg) rotateY(-14deg) ',
+    POSE_FLAT: 'rotateX(-12deg) rotateY(-14deg) rotateX(0deg) rotateY(0deg)'
+  };
+
+  /* 1~6이 나오는 면이 정면을 보도록 돌리는 각도 (f1=앞·f2=오른·f3=위· f4=아래·f5=왼·f6=뒤) */
+  var DICE_FACE = {
+    1: { x: 0, y: 0 },
+    2: { x: 0, y: -90 },
+    3: { x: -90, y: 0 },
+    4: { x: 90, y: 0 },
+    5: { x: 0, y: 90 },
+    6: { x: 0, y: 180 }
+  };
+
+  /* 빠른 선택 칩 (1~N) */
+  var DICE_QUICK = [4, 6, 8, 10, 12];
+
+  function diceClamp(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) n = 1;
+    return Math.max(Dice.MIN, Math.min(Dice.MAX, n));
+  }
+  /* 1~6 범위만 주사위 눈(pips), 그 밖의 범위는 숫자 주사위 */
+  function dicePipMode() { return App.dice.min === 1 && App.dice.max === 6; }
+  function diceSpan() { return Math.max(1, App.dice.max - App.dice.min + 1); }
+  function diceRandom() { return App.dice.min + Math.floor(Math.random() * diceSpan()); }
+  function diceFaces() { return $$('#diceCube .dice-face'); }
+
+  function setDiceLabel(node, n) {
+    if (!node) return;
+    var t = String(n);
+    if (node.textContent !== t) node.textContent = t;
+    node.classList.toggle('sm', t.length > 1);
+  }
+
+  function nowMs() {
+    return (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  }
+
+  /* 숫자 범위 → 칩·최소/최대·주사위 면을 한번에 */
+  function renderDiceRange() {
+    if (!el.diceRange || !el.diceCube) return;
+    var hit = (App.dice.min === 1 && DICE_QUICK.indexOf(App.dice.max) >= 0) ? App.dice.max : 0;
+    var customOn = !!App.dice.custom || !hit;
+    $$('#diceRange .dice-chip[data-max]').forEach(function (b) {
+      b.classList.toggle('on', !customOn && num(b.dataset.max, 0) === App.dice.max && num(b.dataset.min, 1) === App.dice.min);
+    });
+    el.diceCustomBtn.classList.toggle('on', customOn);
+    el.diceRangeEdit.hidden = !customOn;
+    el.diceMinVal.textContent = App.dice.min;
+    el.diceMaxVal.textContent = App.dice.max;
+    el.diceMinMinus.disabled = App.dice.min <= Dice.MIN;
+    el.diceMinPlus.disabled = App.dice.min >= App.dice.max;
+    el.diceMaxMinus.disabled = App.dice.max <= App.dice.min;
+    el.diceMaxPlus.disabled = App.dice.max >= Dice.MAX;
+    if (el.diceHint) {
+      el.diceHint.textContent = '지금은 ' + App.dice.min + '~' + App.dice.max +
+        ' — 다시 돌리려면 한 번 더 누르면 돼요';
+    }
+    var pip = dicePipMode();
+    el.diceCube.classList.toggle('num-mode', !pip);
+    if (!pip) {
+      diceFaces().forEach(function (f, i) {
+        setDiceLabel(f.querySelector('.dnum'), App.dice.min + (i % diceSpan()));
+      });
+    }
+    /* 범위를 바꾸면서 지난 결과가 범위 밖이 되면 지웁니다 */
+    if (App.dice.value && !App.dice.rolling &&
+      (App.dice.value < App.dice.min || App.dice.value > App.dice.max)) {
+      App.dice.value = 0;
+      el.diceResult.classList.remove('show');
+      el.diceNum.textContent = '–';
+      el.diceNum.classList.remove('two');
+    }
+  }
+
+  function saveDiceRange() {
+    try { safeSet(LS.dice, JSON.stringify({ min: App.dice.min, max: App.dice.max, custom: !!App.dice.custom })); } catch (e) {}
+  }
+  function loadDiceRange() {
+    try {
+      var o = JSON.parse(safeGet(LS.dice) || '{}') || {};
+      if (o && (o.min != null || o.max != null)) {
+        var mn = diceClamp(o.min), mx = diceClamp(o.max);
+        if (mx < mn) mx = mn;
+        App.dice.min = mn;
+        App.dice.max = mx;
+        App.dice.custom = !!o.custom;
+      }
+    } catch (e) {}
+  }
+
+  function setDiceRange(min, max, custom) {
+    if (App.dice.rolling) return;
+    var mn = diceClamp(min), mx = diceClamp(max);
+    if (mx < mn) mx = mn;
+    App.dice.min = mn;
+    App.dice.max = mx;
+    App.dice.custom = !!custom;
+    saveDiceRange();
+    renderDiceRange();
+    Sfx.tap();
+    publishSoon();
+  }
+
+  function nudgeDiceRange(which, d) {
+    if (App.dice.rolling) return;
+    var mn = which === 'min' ? diceClamp(App.dice.min + d) : App.dice.min;
+    var mx = which === 'max' ? diceClamp(App.dice.max + d) : App.dice.max;
+    if (mx < mn) { if (which === 'min') mx = mn; else mn = mx; }
+    setDiceRange(mn, mx, true);
+  }
+
+  /* 주사위 화면에 들어올 때: 살짝 기울어진 3D 주사위 + 결과 숨김 */
+  function diceReset() {
+    if (!el.diceCube) return;
+    diceCancel();
+    el.diceScene.classList.remove('rolling');
+    el.diceToss.classList.remove('toss');
+    el.viewDice.classList.remove('landed');
+    el.diceResult.classList.remove('show');
+    el.diceNum.textContent = '–';
+    el.diceNum.classList.remove('two');
+    el.diceRollBtn.disabled = false;
+    el.diceCube.style.transition = 'transform .32s ease';
+    el.diceCube.style.transform = Dice.POSE + ' rotateX(-12deg) rotateY(-18deg)';
+    renderDiceRange();
+  }
+
+  /* 화면을 떠날 때 굴리던 타이머 정리 */
+  function diceCancel() {
+    if (!el.diceCube) return;
+    clearTimeout(App.dice.t1);
+    clearTimeout(App.dice.t2);
+    clearTimeout(App.dice.t3);
+    clearInterval(App.dice.tick);
+    App.dice.tick = 0;
+    App.dice.rolling = false;
+    if (el.diceRollBtn) el.diceRollBtn.disabled = false;
+  }
+
+  /* 주사위를 굴립니다. remoteValue/remoteAt 은 폰↔PC 연동으로 받은 결과 */
+  function rollDice(remoteValue, remoteAt) {
+    if (!el.diceCube || App.dice.rolling) return;
+    var pip = dicePipMode();
+    var val = diceClamp(remoteValue == null ? diceRandom() : remoteValue);
+    var t0 = nowMs();
+    App.dice.rolling = true;
+    App.dice.value = val;
+    App.dice.at = Number(remoteAt) || syncServerNow();
+    App.dice.lastMs = 0;
+    el.diceRollBtn.disabled = true;
+    el.diceResult.classList.remove('show');
+    el.diceNum.textContent = '–';
+    el.diceNum.classList.remove('two');
+    el.viewDice.classList.remove('landed');
+
+    /* 착지할 면 — 숫자 주사위는 그 면에 당첨 숫자를 올려 둡니다 */
+    var landFace = pip ? val : 1 + Math.floor(Math.random() * 6);
+    App.dice.landFace = landFace;
+
+    /* 점프·바운스는 .dice-toss 애니메이션으로, 다시 시작하려면 클래스를 갈았다 붙입니다 */
+    el.diceToss.classList.remove('toss');
+    el.diceScene.classList.remove('rolling');
+    void el.diceToss.offsetWidth;
+    el.diceToss.classList.add('toss');
+    el.diceScene.classList.add('rolling');
+
+    /* 회전: 2~3바퀴 돌고 나서 착지할 면이 정면 — 살작 기울여 세워 입체감을 남깁니다 */
+    var face = DICE_FACE[landFace];
+    var spinX = face.x + 360 * (2 + Math.floor(Math.random() * 2));
+    var spinY = face.y + 360 * (2 + Math.floor(Math.random() * 2));
+    var cube = el.diceCube;
+    cube.style.transition = 'none';
+    cube.style.transform = Dice.POSE_FLAT;
+    void cube.offsetWidth;
+    cube.style.transition = 'transform ' + Dice.ROLL_MS + 'ms cubic-bezier(.16,.66,.28,1)';
+    /* 앞쪽에 착지 면을 세우고, 화면 전체를 살짝만 비스듬히(윗면·옆면이 보이게) */
+    cube.style.transform = Dice.POSE + ' rotateX(' + spinX + 'deg) rotateY(' + spinY + 'deg)';
+
+    /* 숫자 주사위: 굴러가는 동안 면마다 숫자가 바뀌고, 착지 전에 당첨 숫자가 그 면에 잔습니다 */
+    clearInterval(App.dice.tick);
+    clearTimeout(App.dice.t3);
+    App.dice.tick = 0;
+    if (!pip) {
+      var frozen = false;
+      var shuffle = function () {
+        diceFaces().forEach(function (f, i) {
+          if (frozen && (i + 1) === landFace) return;
+          setDiceLabel(f.querySelector('.dnum'), diceRandom());
+        });
+      };
+      shuffle();
+      App.dice.tick = setInterval(shuffle, 85);
+      App.dice.t3 = setTimeout(function () {
+        frozen = true;
+        var f = diceFaces()[landFace - 1];
+        setDiceLabel(f && f.querySelector('.dnum'), val);
+      }, Math.round(Dice.ROLL_MS * 0.62));
+    }
+
+    Sfx.unlock();
+    Sfx.diceRoll(Dice.ROLL_MS);
+    /* 폰↔PC: 같은 순간에 PC(TV)도 같이 굴러가도록 바로 보냅니다 */
+    if (!remoteAt) publishNow();
+
+    App.dice.t1 = setTimeout(function () {
+      clearInterval(App.dice.tick);
+      App.dice.tick = 0;
+      el.viewDice.classList.add('landed');
+      Sfx.diceLand();
+    }, Dice.ROLL_MS);
+
+    App.dice.t2 = setTimeout(function () {
+      var s = String(val);
+      el.diceNum.textContent = s;
+      el.diceNum.classList.toggle('two', s.length > 1);
+      el.diceResult.classList.add('show');
+      el.diceRollBtn.disabled = false;
+      App.dice.rolling = false;
+      App.dice.lastMs = Math.round(nowMs() - t0);
+      Sfx.diceResult();
+    }, Dice.ROLL_MS + Dice.SHOW_GAP);
   }
 
   /* =========================================================
@@ -1959,7 +2224,8 @@
         workout: t.workout, rest: t.rest, rounds: t.rounds, display: t.display,
         running: Tab.running, paused: Tab.paused, done: Tab.done,
         elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0
-      }
+      },
+      dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling }
     }, Sync.senderId, syncServerNow());
   }
 
@@ -2012,6 +2278,7 @@
       applyRemoteView(n);
       applyRemoteCards(n);
       applyRemoteTabata(n);
+      applyRemoteDice(n);
     } catch (e) {
     } finally {
       Sync.applying = false;
@@ -2035,7 +2302,7 @@
   }
 
   function applyRemoteView(n) {
-    var wantView = n.view === 'tabata' ? 'tabata' : (n.view === 'play' ? 'play' : 'home');
+    var wantView = n.view === 'tabata' ? 'tabata' : (n.view === 'play' ? 'play' : (n.view === 'dice' ? 'dice' : 'home'));
     var wantMode = n.mode === 'rope' ? 'rope' : 'circuit';
     var changed = (App.view !== wantView) || (App.mode !== (wantView === 'tabata' ? 'tabata' : wantMode));
     if (wantView === 'tabata') {
@@ -2056,8 +2323,32 @@
     if (wantView === 'play') {
       renderStage();
       requestAnimationFrame(layout);
+    } else if (wantView === 'dice') {
+      diceReset();
     }
     try { history.replaceState(navState(wantView), ''); } catch (e) {}
+  }
+
+  /* 폰에서 굴린 주사위 결과를 이 화면(PC/TV)에서도 같은 숫자로 보여 줍니다 */
+  function applyRemoteDice(n) {
+    var d = n.dice || {};
+    /* 숫자 범위도 같이 맞춥니다 (폰에서 1~10으로 바꾸면 PC도 1~10) */
+    var mn = Number(d.min), mx = Number(d.max);
+    if (isFinite(mn) && isFinite(mx) && mn >= Dice.MIN && mx >= mn && mx <= Dice.MAX) {
+      if (App.dice.min !== mn || App.dice.max !== mx) {
+        App.dice.min = mn;
+        App.dice.max = mx;
+        saveDiceRange();
+        renderDiceRange();
+      }
+    }
+    var val = Number(d.value) || 0;
+    if (val < 1) return;
+    var at = Number(d.at) || 0;
+    if (at && App.dice.at && at <= App.dice.at) return;
+    App.dice.at = at || App.dice.at;
+    if (App.view !== 'dice') return;
+    rollDice(val, at || App.dice.at);
   }
 
   function stopRemoteTabataSound() {
@@ -2695,6 +2986,26 @@
     el.backBtn.addEventListener('click', goBack);
     el.brandHome.addEventListener('click', goBack);
 
+    /* 🎲 주사위 */
+    el.diceRollBtn.addEventListener('click', function () { Sfx.unlock(); rollDice(); });
+    /* 주사위 숫자 범위: 빠른 칩 · 직접 설정 */
+    $$('#diceRange .dice-chip[data-max]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setDiceRange(num(b.dataset.min, 1), num(b.dataset.max, 6), false);
+      });
+    });
+    el.diceCustomBtn.addEventListener('click', function () {
+      if (App.dice.rolling) return;
+      App.dice.custom = true;
+      saveDiceRange();
+      renderDiceRange();
+      Sfx.tap();
+    });
+    el.diceMinMinus.addEventListener('click', function () { nudgeDiceRange('min', -1); });
+    el.diceMinPlus.addEventListener('click', function () { nudgeDiceRange('min', 1); });
+    el.diceMaxMinus.addEventListener('click', function () { nudgeDiceRange('max', -1); });
+    el.diceMaxPlus.addEventListener('click', function () { nudgeDiceRange('max', 1); });
+
     /* 패치 배지 — 서비스 워커 캐시만 비우고 새로고침 (localStorage·IndexedDB·Firebase 데이터는 그대로) */
     if (el.patchRefresh) {
       var patchGo = function () {
@@ -3045,11 +3356,21 @@
         (el.syncModal && el.syncModal.classList.contains('show')) ||
         (el.songModal && el.songModal.classList.contains('show'))) return;
 
-      /* 홈: 1·2·3 으로 모드 선택 */
+      /* 홈: 1·2·3·4 로 모드 선택 */
       if (App.view === 'home') {
-        if (/^[1-3]$/.test(e.key)) {
+        if (/^[1-4]$/.test(e.key)) {
           e.preventDefault();
-          enterMode(['circuit', 'rope', 'tabata'][num(e.key, 1) - 1]);
+          enterMode(['circuit', 'rope', 'tabata', 'dice'][num(e.key, 1) - 1]);
+        }
+        return;
+      }
+
+      /* 주사위: Space·Enter 로 굴리기 */
+      if (App.view === 'dice') {
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (tag === 'button') return;
+          e.preventDefault();
+          rollDice();
         }
         return;
       }
@@ -3121,6 +3442,24 @@
     el.viewPlay = $('#viewPlay');
     el.viewTabata = $('#viewTabata');
     el.tabata = el.viewTabata;
+    el.viewDice = $('#viewDice');
+    el.diceScene = $('#diceScene');
+    el.diceToss = $('#diceToss');
+    el.diceCube = $('#diceCube');
+    el.diceShadow = $('#diceShadow');
+    el.diceResult = $('#diceResult');
+    el.diceNum = $('#diceNum');
+    el.diceRollBtn = $('#diceRollBtn');
+    el.diceRange = $('#diceRange');
+    el.diceRangeEdit = $('#diceRangeEdit');
+    el.diceCustomBtn = $('#diceCustomBtn');
+    el.diceMinVal = $('#diceMinVal');
+    el.diceMaxVal = $('#diceMaxVal');
+    el.diceMinMinus = $('#diceMinMinus');
+    el.diceMinPlus = $('#diceMinPlus');
+    el.diceMaxMinus = $('#diceMaxMinus');
+    el.diceMaxPlus = $('#diceMaxPlus');
+    el.diceHint = $('#diceHint');
     el.hubCards = $('#hubCards');
     el.patchRefresh = $('#patchRefresh');
     el.backBtn = $('#backBtn');
@@ -3260,6 +3599,7 @@
     cache();
     App.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     loadState();
+    loadDiceRange();
     Sfx.setEnabled(App.sound);
     /* 코치 목소리 mp3는 첫 화면에서 미리 받아 둡니다
        (탭하기 전에도 받기 시작 → 시작 버튼에서 바로, 0ms로 재생) */
@@ -3284,6 +3624,7 @@
     applyView();
     renderStage();
     layout();
+    renderDiceRange();
 
     /* 자동 검증용 상태 노출 (테스트 스크립트에서만 사용) */
     window.CircuitPickTest = {
@@ -3368,6 +3709,21 @@
             senderId: Sync.senderId,
             lastRemoteAt: Sync.lastRemoteAt,
             pill: el.syncPill ? el.syncPill.textContent : ''
+          },
+          dice: {
+            value: App.dice.value,
+            min: App.dice.min,
+            max: App.dice.max,
+            pip: dicePipMode(),
+            landFace: App.dice.landFace || 0,
+            at: App.dice.at,
+            rolling: App.dice.rolling,
+            lastMs: App.dice.lastMs,
+            shown: el.diceNum ? el.diceNum.textContent : '',
+            resultShown: !!(el.diceResult && el.diceResult.classList.contains('show')),
+            numMode: !!(el.diceCube && el.diceCube.classList.contains('num-mode')),
+            faceLabels: $$('#diceCube .dice-face .dnum').map(function (b) { return b.textContent; }),
+            cube: el.diceCube ? (el.diceCube.style.transform || '') : ''
           }
         };
       },

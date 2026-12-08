@@ -135,8 +135,8 @@
   .hub-head p{margin:clamp(5px,1vh,10px) 0 0; color:var(--dim); font-size:clamp(11px,1.6vh,15px); font-weight:700}
   .hub-head p b{color:var(--gold2)}
   .hub{
-    display:grid; grid-template-columns:repeat(3, minmax(0,1fr));
-    gap:clamp(10px,1.6vw,20px); width:min(1000px,100%); padding:0 clamp(4px,1.6vw,18px);
+    display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+    gap:clamp(10px,1.4vw,18px); width:min(1120px,100%); padding:0 clamp(4px,1.6vw,18px);
   }
   .hub-card{
     position:relative; overflow:hidden;
@@ -157,6 +157,7 @@
   .i-circuit{background:#eff6ff}
   .i-rope{background:#fff7ed}
   .i-tabata{background:#ecfdf5}
+  .i-dice{background:#eef2ff}
   .hub-txt b{display:block; font-size:clamp(16px,2.3vh,22px); font-weight:900; color:#0f172a; letter-spacing:-.01em}
   .hub-txt small{display:block; margin-top:5px; font-size:clamp(10.5px,1.45vh,13px); color:var(--dim); font-weight:700}
   .hub-go{
@@ -168,7 +169,7 @@
   /* ---------- 패치 버전 · 원터치 새로고침 배지 ---------- */
   .patch-row{
     display:flex; justify-content:flex-end; align-items:center;
-    width:min(1000px,100%); padding:0 clamp(4px,1.6vw,18px); flex:0 0 auto;
+    width:min(1120px,100%); padding:0 clamp(4px,1.6vw,18px); flex:0 0 auto;
   }
   .patch-tag{
     display:inline-flex; align-items:center; gap:6px;
@@ -182,9 +183,15 @@
   .patch-tag:focus-visible{outline:2px solid #94a3b8; outline-offset:2px}
   .patch-dot{width:6px; height:6px; border-radius:50%; background:#38e29d; box-shadow:0 0 6px rgba(56,226,157,.65)}
 
+  /* 4번째 메뉴(주사위)까지 넣고, 좁은 화면에서는 2장씩 → 1장씩 */
+  @media (max-width:1000px){
+    .hub{grid-template-columns:repeat(2, minmax(0,1fr)); width:min(680px,100%)}
+    .patch-row{width:min(680px,100%)}
+  }
   @media (max-width:700px){
     #viewHome{justify-content:center; gap:clamp(12px,2.4vh,22px); padding-top:clamp(6px,2vh,18px)}
     .hub{grid-template-columns:1fr; width:min(460px,100%)}
+    .patch-row{width:min(460px,100%)}
     .hub-card{flex-direction:row; align-items:center; justify-content:flex-start; text-align:left; gap:12px; padding:12px 14px; border-radius:18px; min-height:0}
     .hub-ico{width:44px; height:44px; border-radius:14px; font-size:22px; flex:0 0 auto}
     .hub-txt{flex:1 1 auto; min-width:0}
@@ -202,7 +209,7 @@
   .setup.tabata .set-group,
   .setup.tabata #startBtn{display:none}
   .set-group{display:flex; align-items:center; gap:8px}
-  .modes{display:flex; gap:4px; padding:4px; border-radius:14px; border:1px solid var(--line); background:#f1f5f9}
+  .modes{display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:14px; border:1px solid var(--line); background:#f1f5f9}
   .mode-pill{
     display:inline-flex; align-items:center; gap:6px; padding:8px 13px; border-radius:11px;
     font-size:clamp(11px,1.5vh,14px); font-weight:900; color:var(--dim); white-space:nowrap; transition:.16s;
@@ -1194,7 +1201,165 @@
   .flash.on{animation:bossFlash .7s ease-out}
   @keyframes bossFlash{0%{opacity:0} 12%{opacity:1} 100%{opacity:0}}
 
-  /* ================= 반응형 ================= */
+  /* ================= 🎲 주사위 (4번째 메뉴) ================= */
+  #viewDice{
+    --dice:clamp(98px, 19vh, 156px);
+    align-items:center; justify-content:center;
+    gap:clamp(6px,1.4vh,16px);
+    padding:clamp(4px,1.4vh,16px) 0; overflow-y:auto; overflow-x:hidden;
+  }
+  .dice-head{text-align:center}
+  .dice-head h2{margin:0; font-size:clamp(15px,2.2vh,22px); font-weight:900; color:#0f172a; letter-spacing:-.01em}
+  .dice-head p{margin:5px 0 0; font-size:clamp(10px,1.35vh,13px); font-weight:700; color:var(--dim)}
+  .dice-scene{
+    position:relative; width:min(100%,560px);
+    height:clamp(176px, 31vh, 276px);
+    display:flex; align-items:flex-end; justify-content:center;
+    padding-bottom:clamp(10px,2.2vh,24px);
+    perspective:900px; perspective-origin:50% 26%;
+  }
+  .dice-toss{transform-style:preserve-3d; will-change:transform}
+  .dice-toss.toss{animation:diceToss 1150ms linear both}
+  .dice-cube{
+    position:relative; width:var(--dice); height:var(--dice);
+    transform-style:preserve-3d; will-change:transform;
+    transform:rotateX(-12deg) rotateY(-14deg) rotateX(-12deg) rotateY(-18deg);
+  }
+  .dice-face{
+    position:absolute; inset:0; border-radius:calc(var(--dice)*.085);
+    background:linear-gradient(160deg,#ffffff 0%,#f7faff 55%,#e9f0fa 100%);
+    border:1px solid #c9d5e6;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.95), inset 0 -6px 12px rgba(15,23,42,.04);
+  }
+  .dice-face i{
+    position:absolute; width:16.5%; height:16.5%; border-radius:50%;
+    transform:translate(-50%,-50%); opacity:0;
+    background:radial-gradient(circle at 34% 30%, #4b586f 0%, #202b3e 56%, #0f172a 100%);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.28), 0 1px 2px rgba(15,23,42,.2);
+  }
+  .dice-face i.on{opacity:1}
+  .dice-face i:nth-child(1){left:24%; top:24%}
+  .dice-face i:nth-child(2){left:76%; top:24%}
+  .dice-face i:nth-child(3){left:24%; top:50%}
+  .dice-face i:nth-child(4){left:76%; top:50%}
+  .dice-face i:nth-child(5){left:24%; top:76%}
+  .dice-face i:nth-child(6){left:76%; top:76%}
+  .dice-face i:nth-child(7){left:50%; top:50%}
+  .dice-face i:nth-child(8){left:50%; top:24%}
+  .dice-face i:nth-child(9){left:50%; top:76%}
+  .dice-face.f1{transform:translateZ(calc(var(--dice)/2)); filter:brightness(1)}
+  .dice-face.f2{transform:rotateY(90deg) translateZ(calc(var(--dice)/2)); filter:brightness(.92)}
+  .dice-face.f3{transform:rotateX(90deg) translateZ(calc(var(--dice)/2)); filter:brightness(1.03)}
+  .dice-face.f4{transform:rotateX(-90deg) translateZ(calc(var(--dice)/2)); filter:brightness(.86)}
+  .dice-face.f5{transform:rotateY(-90deg) translateZ(calc(var(--dice)/2)); filter:brightness(.88)}
+  .dice-face.f6{transform:rotateY(180deg) translateZ(calc(var(--dice)/2)); filter:brightness(.9)}
+  /* 1~6 밖의 범위를 골랐을 때: 주사위 눈 대신 굵은 숫자 */
+  .dice-face .dnum{
+    position:absolute; inset:0; display:none; place-items:center;
+    font-size:calc(var(--dice)*.42); font-weight:900; line-height:1; letter-spacing:-.03em;
+    color:#16233a; font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .dice-face .dnum.sm{font-size:calc(var(--dice)*.31)}
+  .dice-cube.num-mode .dice-face i{display:none}
+  .dice-cube.num-mode .dice-face .dnum{display:grid}
+  /* 숫자 범위 칩 */
+  .dice-range{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; width:min(100%,560px)}
+  .dice-chip{
+    padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:#fff;
+    font-size:clamp(11px,1.45vh,13.5px); font-weight:900; color:var(--dim);
+    box-shadow:0 2px 6px rgba(15,23,42,.05); transition:.15s; white-space:nowrap;
+  }
+  .dice-chip:hover{background:#f1f5f9; color:var(--ink2)}
+  .dice-chip.on{
+    color:#fff; background:linear-gradient(180deg,#1f2937,#0f172a); border-color:#0f172a;
+    box-shadow:0 6px 14px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .dice-range-edit{
+    display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center;
+    padding:4px 9px; border-radius:12px; border:1px dashed #cbd5e1; background:#f8fafc;
+  }
+  .dice-range-edit[hidden]{display:none}
+  .drc-lab{font-size:clamp(10px,1.3vh,12px); font-weight:800; color:var(--dim); letter-spacing:.04em}
+  .drc-btn{
+    width:26px; height:26px; border-radius:8px; background:#fff; border:1px solid var(--line);
+    font-weight:900; font-size:14px; line-height:1; display:grid; place-items:center; color:var(--ink2);
+  }
+  .drc-btn:disabled{opacity:.35; cursor:not-allowed}
+  .dice-range-edit b{
+    min-width:26px; text-align:center; font-size:clamp(12px,1.6vh,15px); font-weight:900;
+    color:var(--gold2); font-variant-numeric:tabular-nums;
+  }
+  .drc-sep{width:1px; height:18px; background:var(--line2); margin:0 2px}
+  .dice-shadow{
+    position:absolute; left:50%; bottom:clamp(2px,1vh,10px);
+    width:calc(var(--dice)*1.15); height:calc(var(--dice)*.22);
+    transform:translateX(-50%); border-radius:50%;
+    background:radial-gradient(ellipse at 50% 50%, rgba(15,23,42,.36) 0%, rgba(15,23,42,.14) 56%, transparent 74%);
+    filter:blur(4px); opacity:.62; pointer-events:none;
+  }
+  .dice-scene.rolling .dice-shadow{animation:diceShadow 1150ms linear both}
+  @keyframes diceToss{
+    0%{transform:translateY(0)}
+    14%{transform:translateY(-95%)}
+    42%{transform:translateY(0)}
+    52%{transform:translateY(-34%)}
+    66%{transform:translateY(0)}
+    74%{transform:translateY(-13%)}
+    84%{transform:translateY(0)}
+    90%{transform:translateY(-4%)}
+    96%,100%{transform:translateY(0)}
+  }
+  @keyframes diceShadow{
+    0%,42%,66%,84%,96%,100%{transform:translateX(-50%) scale(1); opacity:.6}
+    14%{transform:translateX(-50%) scale(.62); opacity:.24}
+    52%{transform:translateX(-50%) scale(.8); opacity:.4}
+    74%{transform:translateX(-50%) scale(.91); opacity:.5}
+    90%{transform:translateX(-50%) scale(.97); opacity:.57}
+  }
+  .dice-result{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-height:clamp(58px,9vh,86px);
+    opacity:0; transform:translateY(8px) scale(.9);
+    transition:opacity .26s ease, transform .3s cubic-bezier(.2,1.5,.45,1);
+  }
+  .dice-result.show{opacity:1; transform:none}
+  .dice-num{
+    font-size:clamp(38px,7.2vh,66px); font-weight:900; line-height:1; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;    background:linear-gradient(180deg,#fbbf24,#b45309);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 6px 14px rgba(245,158,11,.28));
+  }
+  .dice-num.two{font-size:clamp(30px,5.8vh,54px)}
+  .dice-result .cap{font-size:clamp(9px,1.2vh,11.5px); font-weight:900; letter-spacing:.16em; color:var(--dim)}
+  .dice-actions{display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1vh,8px)}
+  .dice-btn{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:clamp(13px,2vh,18px) clamp(26px,4.6vw,48px); border-radius:18px;
+    font-size:clamp(16px,2.2vh,21px); font-weight:900; color:#3b2400; letter-spacing:.01em;
+    background:linear-gradient(180deg,#fbbf24,#f59e0b);
+    box-shadow:0 12px 26px rgba(245,158,11,.34), inset 0 1px 0 rgba(255,255,255,.45);
+    transition:transform .12s, filter .12s, box-shadow .12s, opacity .2s;
+  }
+  .dice-btn:hover{filter:brightness(1.05); box-shadow:0 14px 30px rgba(245,158,11,.42), inset 0 1px 0 rgba(255,255,255,.5)}
+  .dice-btn:active{transform:translateY(1px) scale(.995)}
+  .dice-btn:disabled{opacity:.6; cursor:default; filter:grayscale(.25)}
+  .dice-hint{font-size:clamp(9.5px,1.25vh,12px); font-weight:700; color:var(--dim); text-align:center}
+  @media (max-height:540px){
+    #viewDice{--dice:clamp(66px,17vh,96px); gap:5px; padding:2px 0}
+    .dice-head{display:none}
+    .dice-scene{height:clamp(112px,28vh,160px); padding-bottom:6px}
+    .dice-result{min-height:0; flex-direction:row; gap:8px}
+    .dice-num{font-size:clamp(24px,5vh,36px)}
+    .dice-result .cap{letter-spacing:.1em}
+    .dice-chip{padding:4px 9px; font-size:10.5px}
+    .dice-range-edit{padding:2px 6px; gap:4px}
+    .drc-btn{width:22px; height:22px; font-size:12px}
+    .dice-btn{padding:9px 18px; font-size:13px; border-radius:12px}
+    .dice-hint{display:none}
+  }
+
+  /* ================= 반응형 ================= */ */
   @media (max-width:900px){
     .brand small{display:none}
     .diff small{display:none}
@@ -1438,9 +1603,14 @@
         <span class="hub-txt"><b>타바타</b><small>노래 + 영어 카운트다운</small></span>
         <span class="hub-go">›</span>
       </button>
+      <button class="hub-card" data-mode="dice">
+        <span class="hub-ico i-dice">🎲</span>
+        <span class="hub-txt"><b>주사위</b><small>던져서 숫자 뽑기</small></span>
+        <span class="hub-go">›</span>
+      </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.14 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.15 🔄</span>
     </div>
   </section>
 
@@ -1451,6 +1621,7 @@
       <button class="mode-pill on" data-mode="circuit">🏋️ <span>서킷 트레이닝</span></button>
       <button class="mode-pill" data-mode="rope">🪢 <span>줄넘기</span></button>
       <button class="mode-pill" data-mode="tabata">⏱️ <span>타바타</span></button>
+      <button class="mode-pill" data-mode="dice">🎲 <span>주사위</span></button>
     </div>
     <div class="set-group">
       <span class="set-label">카드 수</span>
@@ -1631,6 +1802,54 @@
       <button class="tab-btn stop" id="tabReset" disabled>⏹ 초기화</button>
     </div>
   </section>
+
+  <!-- 🎲 주사위 (4번째 메뉴) -->
+  <section class="view dice" id="viewDice" hidden aria-label="주사위">
+    <div class="dice-head">
+      <h2>🎲 주사위</h2>
+      <p>버튼을 누르면 주사위가 튀어 올랐다가 굴러서 숫자가 나와요</p>
+    </div>
+    <div class="dice-range" id="diceRange" role="group" aria-label="주사위 숫자 범위">
+      <button type="button" class="dice-chip" data-min="1" data-max="4">1~4</button>
+      <button type="button" class="dice-chip on" data-min="1" data-max="6">1~6</button>
+      <button type="button" class="dice-chip" data-min="1" data-max="8">1~8</button>
+      <button type="button" class="dice-chip" data-min="1" data-max="10">1~10</button>
+      <button type="button" class="dice-chip" data-min="1" data-max="12">1~12</button>
+      <button type="button" class="dice-chip" id="diceCustomBtn">직접</button>
+    </div>
+    <div class="dice-range-edit" id="diceRangeEdit" hidden>
+      <span class="drc-lab">최소</span>
+      <button type="button" class="drc-btn" id="diceMinMinus" aria-label="최소 숫자 줄이기">−</button>
+      <b id="diceMinVal">1</b>
+      <button type="button" class="drc-btn" id="diceMinPlus" aria-label="최소 숫자 늘리기">+</button>
+      <span class="drc-sep"></span>
+      <span class="drc-lab">최대</span>
+      <button type="button" class="drc-btn" id="diceMaxMinus" aria-label="최대 숫자 줄이기">−</button>
+      <b id="diceMaxVal">6</b>
+      <button type="button" class="drc-btn" id="diceMaxPlus" aria-label="최대 숫자 늘리기">+</button>
+    </div>
+    <div class="dice-scene" id="diceScene" aria-hidden="true">
+      <div class="dice-toss" id="diceToss">
+        <div class="dice-cube" id="diceCube">
+          <div class="dice-face f1"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><b class="dnum">1</b></div>
+          <div class="dice-face f2"><i class="on"></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><b class="dnum">2</b></div>
+          <div class="dice-face f3"><i class="on"></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><b class="dnum">3</b></div>
+          <div class="dice-face f4"><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><b class="dnum">4</b></div>
+          <div class="dice-face f5"><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><b class="dnum">5</b></div>
+          <div class="dice-face f6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><b class="dnum">6</b></div>
+        </div>
+      </div>
+      <div class="dice-shadow" id="diceShadow"></div>
+    </div>
+    <div class="dice-result" id="diceResult" aria-live="polite">
+      <span class="dice-num" id="diceNum">–</span>
+      <span class="cap">나온 숫자</span>
+    </div>
+    <div class="dice-actions">
+      <button class="dice-btn" id="diceRollBtn" type="button">🎲 주사위 돌리기</button>
+      <span class="dice-hint" id="diceHint">지금은 1~6 — 다시 돌리려면 한 번 더 누르면 돼요</span>
+    </div>
+  </section>
 </main>
 
 <!-- 종목 관리 -->
@@ -1733,8 +1952,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=14"></script>
-<script src="js/sfx.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/sfx.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

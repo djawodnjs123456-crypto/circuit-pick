@@ -228,6 +228,44 @@
     noise(0.5, 0.06, 5200, 0.1, 0.8, 'highpass');
   }
 
+  /* ---------- 🎲 주사위 ----------
+   * 던지는 휙 → 바닥에 튕기는 소리(3번) → 구르는 잔소리가 한 번에,
+   * CSS 애니메이션(1150ms)의 튕김 지점과 같은 박자로 울립니다.
+   */
+  function diceRoll(ms) {
+    if (!ready()) return;
+    var span = Math.max(0.4, (Number(ms) || 1150) / 1000);
+    /* 손에서 떠나는 휙 */
+    noise(0.18, 0.075, 1500, 0, 0.9, 'bandpass');
+    tone(240, 0.17, 0.055, 'sine', 0, 560);
+    /* 굴러가는 잔소리 */
+    for (var i = 0; i < 9; i++) {
+      noise(0.03, 0.03 + i * 0.004, 2100 + i * 170, span * (0.16 + i * 0.072), 2.2, 'bandpass');
+    }
+    /* 바닥에 부딪히는 튕김 (42% · 66% · 84%) */
+    [0.42, 0.66, 0.84].forEach(function (p, k) {
+      var g = 0.105 - k * 0.022;
+      noise(0.055, g, 780, span * p, 1.1, 'lowpass');
+      tone(132 - k * 16, 0.08, g * 1.1, 'triangle', span * p);
+    });
+  }
+
+  /* 착지 — 낮게 툭 */
+  function diceLand() {
+    if (!ready()) return;
+    noise(0.13, 0.13, 520, 0, 0.9, 'lowpass');
+    tone(98, 0.17, 0.14, 'triangle');
+    tone(196, 0.1, 0.055, 'sine', 0.02);
+  }
+
+  /* 숫자 공개 — 올라가는 세 음 */
+  function diceResult() {
+    if (!ready()) return;
+    tone(880, 0.09, 0.085, 'triangle');
+    tone(1175, 0.12, 0.075, 'triangle', 0.08);
+    tone(1568, 0.2, 0.055, 'sine', 0.16);
+  }
+
   /* ---------- 미리 받아 둔 코치 목소리 (audio/*.wav → AudioBuffer) ----------
    * wav는 인코더 지연이 없어 디코딩한 오디오가 0.000초에서 바로 시작합니다.
    * 브라우저 TTS는 말이 시작되기까지 0.2~0.4초가 걸려, 띵 소리·화면 숫자보다
@@ -359,6 +397,9 @@
     tabataStop: tabataStop,
     tabataRest: tabataRest,
     tabataFinish: tabataFinish,
+    diceRoll: diceRoll,
+    diceLand: diceLand,
+    diceResult: diceResult,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

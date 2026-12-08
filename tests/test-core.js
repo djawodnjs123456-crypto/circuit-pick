@@ -760,6 +760,42 @@
   eq('연동: 이미 반영한 옛 상태는 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000500), false);
   eq('연동: 더 새로운 상태는 반영', C.shouldApplyRemote(syncSnap, 'devB', 1699999999000), true);
 
+  /* ---------------- 🎲 주사위 (v15 4번째 메뉴) ---------------- */
+  var diceSnap = C.buildSyncState({
+    view: 'dice', mode: 'circuit', count: 4, difficulty: 'all', cards: [], queue: [],
+    tabata: { workout: 20, rest: 10, rounds: 8, display: 'group', running: false, paused: false, elapsed: 0 },
+    dice: { value: 5, at: 1700000000123, rolling: true }
+  }, 'devA', 1700000000123);
+  eq('주사위: 화면(dice)도 방에 올릴 수 있음', diceSnap.view, 'dice');
+  eq('주사위: 나온 숫자·굴린 시각', [diceSnap.dice.value, diceSnap.dice.at, diceSnap.dice.rolling], [5, 1700000000123, true]);
+  eq('주사위: 받은 쪽도 숫자 유지', C.normalizeSyncState(JSON.parse(JSON.stringify(diceSnap))).dice.value, 5);
+  eq('주사위: 1~6 밖의 값은 0', [
+    C.buildSyncState({ dice: { value: 0 } }, 'd', 1).dice.value,
+    C.buildSyncState({ dice: { value: 100 } }, 'd', 1).dice.value,
+    C.buildSyncState({ dice: { value: 3.4 } }, 'd', 1).dice.value
+  ], [0, 0, 3]);
+  eq('주사위: 숫자 범위(min~max) 유지', [
+    C.buildSyncState({ dice: { min: 1, max: 10 } }, 'd', 1).dice.min,
+    C.buildSyncState({ dice: { min: 1, max: 10 } }, 'd', 1).dice.max,
+    C.buildSyncState({ dice: { min: 3, max: 9, value: 7 } }, 'd', 1).dice.value
+  ], [1, 10, 7]);
+  eq('주사위: 범위를 안 보내면 기본 1~6', [
+    C.buildSyncState({ dice: { value: 4 } }, 'd', 1).dice.min,
+    C.buildSyncState({ dice: { value: 4 } }, 'd', 1).dice.max
+  ], [1, 6]);
+  eq('주사위: 범위가 뒤집혔거나 1~99 밖이면 바로잡기', [
+    C.buildSyncState({ dice: { min: 9, max: 3 } }, 'd', 1).dice.min,
+    C.buildSyncState({ dice: { min: 9, max: 3 } }, 'd', 1).dice.max,
+    C.buildSyncState({ dice: { min: 0, max: 120 } }, 'd', 1).dice.min,
+    C.buildSyncState({ dice: { min: 0, max: 120 } }, 'd', 1).dice.max
+  ], [9, 9, 1, 6]);
+  eq('주사위: 받은 쪽도 범위 유지', (function () {
+    var s = C.normalizeSyncState(JSON.parse(JSON.stringify(diceSnap)));
+    return [s.dice.min, s.dice.max];
+  })(), [1, 6]);
+  eq('주사위: 주사위 없는 예전 스냅샷도 그대로 열림', C.normalizeSyncState({ view: 'play', dice: null }).dice.value, 0);
+  eq('주사위: 굴린 시각 없으면 0', C.buildSyncState({ dice: { value: 2 } }, 'd', 1).dice.at, 0);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

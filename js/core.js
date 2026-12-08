@@ -1029,7 +1029,7 @@
     /* 25MB 원본 → base64 약 33~35MB 글자 */
     SONG_MAX_CHARS: 35000000,
     SONG_CHUNK_CHARS: 2000000,
-    VIEWS: ['home', 'play', 'tabata']
+    VIEWS: ['home', 'play', 'tabata', 'dice']
   };
 
   /* '12' → '0012', '0000' → '0000' (숫자 4자리) */
@@ -1229,9 +1229,17 @@
   function buildSyncState(src, senderId, ts) {
     src = src || {};
     var t = src.tabata || {};
+    var d = src.dice || {};
     var view = SYNC.VIEWS.indexOf(src.view) >= 0 ? src.view : 'play';
     var elapsed = Number(t.elapsed);
     var offset = Number(t.offset);
+    var diceVal = Math.round(Number(d.value));
+    var diceAt = Number(d.at);
+    var diceMin = Math.round(Number(d.min));
+    var diceMax = Math.round(Number(d.max));
+    if (!isFinite(diceMin) || diceMin < 1 || diceMin > 99) diceMin = 1;
+    if (!isFinite(diceMax) || diceMax < 1 || diceMax > 99) diceMax = 6;
+    if (diceMax < diceMin) diceMax = diceMin;
     return {
       v: 1,
       view: view,
@@ -1252,6 +1260,14 @@
         songId: String(t.songId || '').replace(/[^A-Za-z0-9_-]/g, ''),
         offset: isFinite(offset) && offset > 0 ? Math.round(offset * 10) / 10 : 0
       },
+      /* 🎲 주사위: 나온 숫자(1~99) · 숫자 범위(min~max)와 굴린 시각 — 폰에서 굴리면 PC도 같이 굴러갑니다 */
+      dice: {
+        value: isFinite(diceVal) && diceVal >= 1 && diceVal <= 99 ? diceVal : 0,
+        min: diceMin,
+        max: diceMax,
+        at: isFinite(diceAt) && diceAt > 0 ? Math.round(diceAt) : 0,
+        rolling: !!d.rolling
+      },
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
     };
@@ -1267,7 +1283,8 @@
       difficulty: raw.difficulty,
       cards: Array.isArray(raw.cards) ? raw.cards : [],
       queue: Array.isArray(raw.queue) ? raw.queue : [],
-      tabata: raw.tabata || {}
+      tabata: raw.tabata || {},
+      dice: raw.dice || {}
     }, raw.senderId, raw.updatedAt);
     b.raw = raw;
     return b;

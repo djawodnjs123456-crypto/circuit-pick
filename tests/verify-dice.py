@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v15 · 🎲 주사위 4번째 메뉴 검증
+CIRCUIT PICK v16 · 🎲 주사위 4번째 메뉴 검증
 ------------------------------------------------
 1) 단위 테스트(tests/index.html) 전부 통과
-2) 홈: 메뉴 카드 4장(서킷·줄넘기·타바타·주사위) + Patch 1.0.15 배지 겹침 없음
+2) 홈: 메뉴 카드 4장(서킷·줄넘기·타바타·주사위) + Patch 1.0.16 배지 겹침 없음
 3) 주사위 화면: '주사위 돌리기' → 1.0~2.0초 안에 1~6 결과, 다시 누르면 또 굴러감
 4) 390x844(폰) · 1280x800(PC) 가로/세로 넘침 없음 · 콘솔 오류 0
-5) 스크린샷: downloads/circuitpick-v15-home.png · downloads/circuitpick-v15-dice.png
+5) 스크린샷: downloads/circuitpick-v16-home.png · downloads/circuitpick-v16-dice.png
 
 실행:
   python3 tests/verify-dice.py                  # 내 PC의 로컬 서버(http://127.0.0.1:8832)
@@ -100,7 +100,7 @@ def check_home(page, label, shot=None):
     names = page.eval_on_selector_all("#hubCards .hub-card .hub-txt b", "els => els.map(e => e.textContent.trim())")
     check(f"{label} 4번째 메뉴가 '주사위'", names[3:] == ["주사위"], str(names))
     badge = page.locator("#patchRefresh")
-    check(f"{label} Patch 1.0.15 배지", "Patch 1.0.15" in badge.inner_text(), badge.inner_text())
+    check(f"{label} Patch 1.0.16 배지", "Patch 1.0.16" in badge.inner_text(), badge.inner_text())
     # 겹침 없음: 4번째 카드 아래 + 오른쪽
     b = badge.bounding_box()
     c = cards.nth(3).bounding_box()
@@ -274,9 +274,9 @@ def main():
         # ---------- 2) PC 1280x800 ----------
         section("2) PC 1280x800")
         ctx, page, errs = open_app(browser, base, 1280, 800)
-        check_home(page, "PC", os.path.join(SHOTS, "circuitpick-v15-home.png"))
-        check_dice(page, "PC", os.path.join(SHOTS, "circuitpick-v15-dice.png"))
-        check_ranges(page, "PC", os.path.join(SHOTS, "circuitpick-v15-dice-number.png"))
+        check_home(page, "PC", os.path.join(SHOTS, "circuitpick-v16-home.png"))
+        check_dice(page, "PC", os.path.join(SHOTS, "circuitpick-v16-dice.png"))
+        check_ranges(page, "PC", os.path.join(SHOTS, "circuitpick-v16-dice-number.png"))
         check_back(page, "PC")
         check("PC 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:4]))
         errs_all += errs
@@ -285,8 +285,8 @@ def main():
         # ---------- 3) 폰 390x844 ----------
         section("3) 폰 390x844 (360px 폭도 확인)")
         ctx, page, errs = open_app(browser, base, 390, 844, mobile=True)
-        check_home(page, "폰", os.path.join(SHOTS, "circuitpick-v15-home-mobile.png"))
-        check_dice(page, "폰", os.path.join(SHOTS, "circuitpick-v15-dice-mobile.png"), runs=2)
+        check_home(page, "폰", os.path.join(SHOTS, "circuitpick-v16-home-mobile.png"))
+        check_dice(page, "폰", os.path.join(SHOTS, "circuitpick-v16-dice-mobile.png"), runs=2)
         check_ranges(page, "폰")
         check_back(page, "폰")
         check("폰 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:4]))

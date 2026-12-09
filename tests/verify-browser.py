@@ -193,7 +193,7 @@ def run():
         check("첫 화면: 제목", page.title().find("서킷픽") >= 0, page.title())
         check("첫 화면: 카드 수 기본 4장", page.inner_text("#cntVal") == "4장", page.inner_text("#cntVal"))
         check("첫 화면: 난이도 기본 중급", page.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "intermediate")
-        check("첫 화면: 뽑을 수 있는 종목 수 표시", page.inner_text("#poolCount") == "34", page.inner_text("#poolCount"))
+        check("첫 화면: 뽑을 수 있는 종목 수 표시", page.inner_text("#poolCount") == "13", page.inner_text("#poolCount"))
         check("첫 화면: 가로 넘침 없음", no_h_overflow(page))
         check("첫 화면: 아래 조작 바 숨김", page.eval_on_selector("#bottomBar", "e => e.hidden") is True)
 
@@ -507,7 +507,7 @@ def run():
 
         # 뽑기 풀에 실제로 들어가는지: 기본 종목을 3개만 남겨 결정적으로 확인
         page.evaluate("""() => {
-            const keep = ['frontkick', 'roundkick', 'fastkick'];
+            const keep = ['pushup', 'crunch', 'lunge'];
             const off = CircuitCore.DECK.map(e => e.id).filter(id => keep.indexOf(id) < 0);
             localStorage.setItem('cp_disabled_v2', JSON.stringify({ circuit: off, rope: [] }));
         }""")

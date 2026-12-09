@@ -17,6 +17,7 @@ import http.server
 import json
 import mimetypes
 import os
+import re
 import socketserver
 import sys
 import threading
@@ -24,6 +25,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WS = os.path.dirname(ROOT)
+# index.html 의 ● Patch 1.0.N 배지를 그대로 읽어 버전이 올라가도 검증이 따라간다
+PATCH_TAG = re.search(r"Patch 1\.0\.(\d+)", open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()).group(0)
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(WS, ".cache", "pw-browsers"))
 _libs = os.path.join(WS, ".cache", "deb", "libs", "usr", "lib", "x86_64-linux-gnu")
 if os.path.isdir(_libs):
@@ -100,7 +103,7 @@ def check_home(page, label, shot=None):
     names = page.eval_on_selector_all("#hubCards .hub-card .hub-txt b", "els => els.map(e => e.textContent.trim())")
     check(f"{label} 4번째 메뉴가 '주사위'", names[3:] == ["주사위"], str(names))
     badge = page.locator("#patchRefresh")
-    check(f"{label} Patch 1.0.16 배지", "Patch 1.0.16" in badge.inner_text(), badge.inner_text())
+    check(f"{label} Patch {PATCH_TAG} 배지", PATCH_TAG in badge.inner_text(), badge.inner_text())
     # 겹침 없음: 4번째 카드 아래 + 오른쪽
     b = badge.bounding_box()
     c = cards.nth(3).bounding_box()

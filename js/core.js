@@ -60,7 +60,7 @@
   var REST_SECONDS = 10;
 
   /* =========================================================
-   * 2. 기본 종목 덱 (5분류 · 38종목)
+   * 2. 기본 종목 덱 (5분류 · 37종목)
    *    · 모두 도구 없이 제자리에서 하는 동작만 담았습니다.
    *    · 이름은 아이도 코치도 바로 알아듣는 우리말 동작 설명입니다.
    *    t = 난이도별 목표 { b:초급, i:중급, a:고급 }
@@ -100,7 +100,7 @@
       t: { b: { n: 5, u: '회' }, i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
     { id: 'squatelbow', name: '스쿼트 + 팔꿈치 교차', emoji: '🔀', cat: 'lower', tip: '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로',
       t: { i: { n: 12, u: '회' }, a: { n: 16, u: '회' } } },
-    { id: 'dropsquat', name: '바닥 찍고 점프 스쿼트', emoji: '🐸', cat: 'lower', boss: true, tip: '쪼그려 앉아 손으로 바닥 찍고 점프',
+    { id: 'dropsquat', name: '드롭 스쿼트', emoji: '🐸', cat: 'lower', boss: true, tip: '발 모았다 벌려 앉으며 바닥 찍고 점프',
       t: { i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
     { id: 'reverselunge', name: '뒤로 대각선 런지', emoji: '↩️', cat: 'lower', tip: '한 발을 뒤 대각선으로 디디고 앉기',
       t: { b: { n: 10, u: '회' }, i: { n: 14, u: '회' }, a: { n: 20, u: '회' } } },
@@ -118,7 +118,7 @@
       t: { i: { n: 8, u: '회' }, a: { n: 12, u: '회' } } },
     { id: 'clappush', name: '박수 팔굽혀펴기', emoji: '👏', cat: 'upper', boss: true, tip: '힘차게 밀어 올려 앞에서 박수',
       t: { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } } },
-    { id: 'hindupush', name: '파도 팔굽혀펴기', emoji: '🌊', cat: 'upper', boss: true, tip: '엉덩이 높이 들었다가 파도처럼 밀어 올리기',
+    { id: 'hindupush', name: '힌두 푸쉬업', emoji: '🌊', cat: 'upper', boss: true, tip: '엉덩이 높이 들었다 바닥 훑고 올라오기',
       t: { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } } },
 
     /* ---------- 코어 ---------- */
@@ -138,8 +138,6 @@
       t: { b: { n: 10, u: '회' }, i: { n: 16, u: '회' }, a: { n: 20, u: '회' } } },
     { id: 'crossknee', name: '무릎 팔꿈치 교차', emoji: '✖️', cat: 'core', tip: '무릎과 반대편 팔꿈치를 서로 당기기',
       t: { b: { n: 16, u: '회' }, i: { n: 24, u: '회' }, a: { n: 30, u: '회' } } },
-    { id: 'starcrunch', name: '별 모양 윗몸 일으키기', emoji: '🌟', cat: 'core', tip: '팔다리 넓게 폈다가 하늘 향해 모으기',
-      t: { b: { n: 10, u: '회' }, i: { n: 14, u: '회' }, a: { n: 20, u: '회' } } },
     { id: 'plankjack', name: '플랭크 다리 벌려 뛰기', emoji: '🔥', cat: 'core', boss: true, tip: '엎드려 버티며 다리만 벌렸다 모으기',
       t: { i: { n: 10, u: '회' }, a: { n: 15, u: '회' } } },
     { id: 'vup', name: 'V자 윗몸 일으키기', emoji: '✌️', cat: 'core', boss: true, tip: '팔과 다리를 동시에 V자로',

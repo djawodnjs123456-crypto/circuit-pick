@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v17';
+const CACHE = 'circuitpick-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -58,7 +58,6 @@ const ASSETS = [
   './img/ex/sprinter.webp',
   './img/ex/squat.webp',
   './img/ex/squatelbow.webp',
-  './img/ex/starcrunch.webp',
   './img/ex/steptouch.webp',
   './img/ex/sumo.webp',
   './img/ex/superman.webp',

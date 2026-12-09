@@ -115,9 +115,9 @@
   ok('초급에도 점프 스쿼트 포함', bIds.indexOf('jumpsquat') >= 0);
   ok('고급에는 버피 있음', aIds.indexOf('burpee') >= 0);
   ok('초급 덱이 초급보다 큼', aIds.length > bIds.length);
-  eq('초급 종목 29개', bIds.length, 29);
-  eq('중급 종목 37개', C.deckFor('intermediate').length, 37);
-  eq('고급 종목 38개', aIds.length, 38);
+  eq('초급 종목 28개', bIds.length, 28);
+  eq('중급 종목 36개', C.deckFor('intermediate').length, 36);
+  eq('고급 종목 37개', aIds.length, 37);
   var bBurpee = C.deckFor('beginner').filter(function (e) { return e.id === 'burpee'; })[0];
   eq('초급 버피 목표 5회', bBurpee && bBurpee.t.b, { n: 5, u: '회' });
 
@@ -291,19 +291,20 @@
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
   /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
-  ok('서킷 종목 38개', C.DECK.length === 38, String(C.DECK.length));
-  /* v17 신규 3종목 (유튜브 타바타 영상에서 추가) */
-  eq('신규: 바닥 찍고 점프 스쿼트 (하체 BOSS)', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, !!byId.dropsquat && byId.dropsquat.boss], ['바닥 찍고 점프 스쿼트', 'lower', true]);
-  eq('신규: 파도 팔굽혀펴기 (상체 BOSS)', [byId.hindupush && byId.hindupush.name, byId.hindupush && byId.hindupush.cat, !!byId.hindupush && byId.hindupush.boss], ['파도 팔굽혀펴기', 'upper', true]);
-  eq('신규: 별 모양 윗몸 일으키기 (코어)', [byId.starcrunch && byId.starcrunch.name, byId.starcrunch && byId.starcrunch.cat], ['별 모양 윗몸 일으키기', 'core']);
-  eq('신규 3종목 목표', [byId.dropsquat && byId.dropsquat.t, byId.hindupush && byId.hindupush.t, byId.starcrunch && byId.starcrunch.t],
-    [{ i: { n: 8, u: '회' }, a: { n: 12, u: '회' } }, { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } },
-      { b: { n: 10, u: '회' }, i: { n: 14, u: '회' }, a: { n: 20, u: '회' } }]);
-  eq('신규 3종목 난이도 포함', ['beginner', 'intermediate', 'advanced'].map(function (d) {
-    return ['dropsquat', 'hindupush', 'starcrunch'].filter(function (id) {
+  ok('서킷 종목 37개', C.DECK.length === 37, String(C.DECK.length));
+  /* v17 신규(유튜브 타바타 영상) 2종목 · v18 이름·설명을 영상 원명 기준으로 변경 (스타 크런치는 기존 '누워서 팔다리 교차'와 겹쳐 제거) */
+  eq('신규: 드롭 스쿼트 (하체 BOSS)', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, !!byId.dropsquat && byId.dropsquat.boss], ['드롭 스쿼트', 'lower', true]);
+  eq('신규: 힌두 푸쉬업 (상체 BOSS)', [byId.hindupush && byId.hindupush.name, byId.hindupush && byId.hindupush.cat, !!byId.hindupush && byId.hindupush.boss], ['힌두 푸쉬업', 'upper', true]);
+  eq('신규 2종목 설명(tip) — 영상 원명 기준', [byId.dropsquat && byId.dropsquat.tip, byId.hindupush && byId.hindupush.tip],
+    ['발 모았다 벌려 앉으며 바닥 찍고 점프', '엉덩이 높이 들었다 바닥 훑고 올라오기']);
+  ok('제거된 스타 크런치 없음', !byId.starcrunch, String(byId.starcrunch));
+  eq('신규 2종목 목표', [byId.dropsquat && byId.dropsquat.t, byId.hindupush && byId.hindupush.t],
+    [{ i: { n: 8, u: '회' }, a: { n: 12, u: '회' } }, { i: { n: 6, u: '회' }, a: { n: 10, u: '회' } }]);
+  eq('신규 2종목 난이도 포함(초급 0 · 중급 2 · 고급 2)', ['beginner', 'intermediate', 'advanced'].map(function (d) {
+    return ['dropsquat', 'hindupush'].filter(function (id) {
       return C.deckFor(d).some(function (e) { return e.id === id; });
     }).length;
-  }), [1, 3, 3]);
+  }), [0, 2, 2]);
   var badArtId = C.DECK.filter(function (e) { return !/^[a-z0-9_]+$/.test(String(e.id)); });
   eq('일러스트 파일 이름 규칙(영문 id)', badArtId.map(function (e) { return e.id; }), []);
   var dupDeckId = {};
@@ -315,7 +316,7 @@
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
     var missingArt = C.DECK.filter(function (e) { return !fs.existsSync(pathMod.join(exDir, e.id + '.webp')); });
-    eq('일러스트 파일 38장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
+    eq('일러스트 파일 37장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

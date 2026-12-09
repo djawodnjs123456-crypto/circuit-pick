@@ -35,7 +35,6 @@ const ASSETS = [
   './img/ex/crunch.webp',
   './img/ex/deadbug.webp',
   './img/ex/dropsquat.webp',
-  './img/ex/fastkick.webp',
   './img/ex/floorlunge.webp',
   './img/ex/frontkick.webp',
   './img/ex/hindupush.webp',
@@ -43,7 +42,6 @@ const ASSETS = [
   './img/ex/jog.webp',
   './img/ex/jumpingjack.webp',
   './img/ex/jumpsquat.webp',
-  './img/ex/jumptwist.webp',
   './img/ex/legraise.webp',
   './img/ex/lunge.webp',
   './img/ex/plank.webp',
@@ -66,7 +64,10 @@ const ASSETS = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE)
+    /* 같은 캐시 이름으로 다시 올릴 때도 옛 파일·이미 지운 그림이 남지 않게 새로 채웁니다 */
+    caches.delete(CACHE)
+      .catch(function () {})
+      .then(function () { return caches.open(CACHE); })
       .then(function (c) { return c.addAll(ASSETS); })
       .catch(function () {})
       .then(function () { return self.skipWaiting(); })

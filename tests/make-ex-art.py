@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK 37종목 캐릭터 일러스트 생성기
+CIRCUIT PICK 35종목 캐릭터 일러스트 생성기
 ------------------------------------------------
 `img/ex/{id}.webp` 512×512(투명 배경)를 다시 만들 때 씁니다.
 
@@ -29,14 +29,13 @@ BASE = os.path.join(os.path.basename(ROOT), "img", "ex", "frontkick.webp")   # �
 STYLE = ("keeping the exact same cute Korean Taekwondo kid character in white dobok and black belt, "
          "clean modern 2D game-card vector illustration, crisp lines, pure white background, no text, centered")
 
-# DECK(core.js) 순서 그대로 (v18 기준 37종목 중 기존 35장을 만드는 프롬프트)
+# DECK(core.js) 순서 그대로 (v18 기준 35종목 프롬프트)
 PROMPTS = {
     # ── 유산소 ──
     "jog": "running in place with knees lifted, both elbows bent and pumping",
     "jumpingjack": "doing a jumping jack with both arms raised overhead and legs spread wide",
     "steptouch": "doing an aerobic step touch, standing with one leg stretched out to the side and toes pointed, one arm raised overhead",
     "sideskip": "side skipping to the left with both feet apart, arms swinging naturally",
-    "jumptwist": "jumping in place while twisting the waist to one side, both arms bent at the elbows and swinging with the twist, feet together",
     "climber": "in a high plank position with one knee pulled forward toward the chest and the other leg extended straight back, both arms straight",
     "sprinter": "in a sprint start posture with one leg forward and the opposite knee driving up toward the chest, arms pumping like a runner, standing in place",
     "burpee": "finishing a burpee with an explosive jump, both arms raised overhead, body extended",
@@ -70,7 +69,6 @@ PROMPTS = {
     # ── 태권도 ──
     "frontkick": None,  # 기준 그림 그대로 사용
     "roundkick": "doing a roundhouse kick with the supporting foot turned and the kicking leg whipping horizontally across",
-    "fastkick": "doing rapid alternating front kicks, one knee raised high with the other foot planted",
 }
 
 

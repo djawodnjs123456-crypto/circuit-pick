@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v18 · 신규 종목 이름 변경 · 스타 크런치 제거 검증
+CIRCUIT PICK v18 · 종목 이름 변경 · 2종목 제거 · 난이도 재분류 검증
 ------------------------------------------------
 v17에서 넣은 신규 3종목 중
-  · dropsquat  → 드롭 스쿼트   (하체 BOSS)
-  · hindupush  → 힌두 푸쉬업   (상체 BOSS)
+  · dropsquat  → 드롭 스쿼트   (하체 BOSS, 고급)
+  · hindupush  → 힌두 푸쉬업   (상체 BOSS, 고급)
   · starcrunch → 제거 (기존 '누워서 팔다리 교차'와 겹침)
-이 되었는지 확인합니다.
+에 더해, v18에서
+  · fastkick(연속 앞차기) · jumptwist(허리 비틀며 뛰기) 영구 제거 → 35종목
+  · 난이도를 횟수가 아니라 동작 자체의 어려움으로 재분류 — 한 동작은 한 난이도에만
+    (초급 11 · 중급 13 · 고급 11)
+가 된 것을 확인합니다.
 
 1) 단위 테스트(tests/index.html) 전부 통과
-2) 종목 덱: 37종목(유산소 8 · 하체 10 · 상체 6 · 코어 10 · 태권도 3), 난이도 28/36/37
-   · 2종목 이름·tip·분류·BOSS·목표 · starcrunch 없음 · 일러스트 37장
-3) 홈: ● Patch 1.0.18 배지 · js ?v=18 · "37종목 랜덤 카드 뽑기"
-4) 서비스 워커: 캐시 circuitpick-v18 · 그림 37장 프리캐시(starcrunch 없음)
+2) 종목 덱: 35종목(유산소 7 · 하체 10 · 상체 6 · 코어 10 · 태권도 2), 난이도 11/13/11
+   · 한 동작은 t 키 하나만 · 두 신규 종목 이름·tip·고급 전용 · 제거 3종목 없음 · 일러스트 35장
+   · 🎲 랜덤(ALL)에서 초급/중급/고급 장수 지정 뽑기
+3) 홈: ● Patch 1.0.18 배지 · js ?v=18 · "35종목 랜덤 카드 뽑기"
+4) 서비스 워커: 캐시 circuitpick-v18 · 그림 35장 프리캐시(제거 3종목 없음)
 5) 2종목만 남긴 덱에서 2장 뽑아 카드 이름·tip 확인
    → downloads/circuitpick-v18-new2.png (390x844) · downloads/circuitpick-v18-new2-tv.png (1280x720)
 6) --live: 라이브(index.html · sw.js · js/core.js)의 Patch 1.0.18 · circuitpick-v18 · 새 이름 확인
@@ -158,30 +163,52 @@ def run_local(browser):
     check("단위 테스트 항목 수 400 이상", tr["total"] >= 400, str(tr["total"]))
     c0.close()
 
-    section("2. 종목 덱 데이터 (드롭 스쿼트 · 힌두 푸쉬업 / 스타 크런치 없음)")
+    section("2. 종목 덱 데이터 (35종목 · 드롭 스쿼트/힌두 푸쉬업 · 제거 3종목 없음)")
     c1, p1, e1 = new_page(browser, 1280, 720, BASE + "/index.html")
     deck = p1.evaluate("""() => CircuitCore.DECK.map(e => ({id: e.id, name: e.name, cat: e.cat,
         tip: e.tip, boss: !!e.boss, t: e.t}))""")
     by = {d["id"]: d for d in deck}
-    check("서킷 종목 37개", len(deck) == 37, str(len(deck)))
+    check("서킷 종목 35개", len(deck) == 35, str(len(deck)))
     cats = {}
     for d in deck:
         cats[d["cat"]] = cats.get(d["cat"], 0) + 1
-    check("분류 8·10·6·10·3 (유산소·하체·상체·코어·태권도)",
-          [cats.get(k) for k in ("cardio", "lower", "upper", "core", "taekwondo")] == [8, 10, 6, 10, 3], str(cats))
+    check("분류 7·10·6·10·2 (유산소·하체·상체·코어·태권도)",
+          [cats.get(k) for k in ("cardio", "lower", "upper", "core", "taekwondo")] == [7, 10, 6, 10, 2], str(cats))
     for i, name, tip in NEW:
         d = by.get(i) or {}
-        check(f"{name}: 이름·tip·분류·BOSS",
+        check(f"{name}: 이름·tip·분류·BOSS·고급 전용",
               d.get("name") == name and d.get("tip") == tip and d.get("boss") is True
-              and d.get("cat") == ("lower" if i == "dropsquat" else "upper"),
+              and d.get("cat") == ("lower" if i == "dropsquat" else "upper")
+              and list(d.get("t") or {}) == ["a"],
               json.dumps(d, ensure_ascii=False))
-    check("스타 크런치 제거됨", "starcrunch" not in by)
-    check("이름에 '스타 크런치' 없음", all("스타 크런치" not in d["name"] for d in deck))
+    for gone in ("starcrunch", "fastkick", "jumptwist"):
+        check(f"제거된 {gone} 없음", gone not in by)
+    check("제거된 이름이 덱에 안 남음",
+          not any(n in d["name"] for d in deck for n in ("스타 크런치", "연속 앞차기", "허리 비틀며")))
     tiers = p1.evaluate("""() => ['beginner','intermediate','advanced'].map(d => CircuitCore.deckFor(d).length)""")
-    check("난이도별 덱 28 · 36 · 37", tiers == [28, 36, 37], str(tiers))
-    newtier = p1.evaluate("""() => ['beginner','intermediate','advanced'].map(d =>
-        CircuitCore.deckFor(d).filter(e => ['dropsquat','hindupush'].indexOf(e.id) >= 0).length)""")
-    check("신규 2종목 포함: 초급 0 · 중급 2 · 고급 2", newtier == [0, 2, 2], str(newtier))
+    check("난이도별 덱 11 · 13 · 11", tiers == [11, 13, 11], str(tiers))
+    single = p1.evaluate("""() => CircuitCore.DECK.filter(e => Object.keys(e.t).length !== 1).map(e => e.id)""")
+    check("한 동작은 한 난이도에만 (t 키 1개)", single == [], str(single))
+    per = p1.evaluate("""() => ['beginner','intermediate','advanced'].map(d => {
+        const ids = CircuitCore.deckFor(d).map(e => e.id);
+        return {
+          dropsquat: ids.indexOf('dropsquat') >= 0, hindupush: ids.indexOf('hindupush') >= 0,
+          fastkick: ids.indexOf('fastkick') >= 0, jumptwist: ids.indexOf('jumptwist') >= 0
+        };
+    })""")
+    check("드롭 스쿼트·힌두 푸쉬업 = 고급에만",
+          all(not t["dropsquat"] and not t["hindupush"] for t in per[:2]) and per[2]["dropsquat"] and per[2]["hindupush"], str(per))
+    check("연속 앞차기·허리 비틀며 뛰기는 어느 난이도에도 없음",
+          all(not t["fastkick"] and not t["jumptwist"] for t in per), str(per))
+    mix = p1.evaluate("""() => {
+        function seeded(seed){ var s=seed>>>0; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+        const cards = CircuitCore.draw({count:8, difficulty:'all', mix:{b:3,i:3,a:2}, rng:seeded(13)});
+        const cnt = {beginner:0, intermediate:0, advanced:0};
+        cards.forEach(c => cnt[c.tier]++);
+        return {n: cards.length, cnt, ok: cards.every(c => !!CircuitCore.deckFor(c.tier).find(e => e.id === c.id))};
+    }""")
+    check("🎲 랜덤(ALL): 초급3·중급3·고급2 = 8장, 카드 난이도 = 종목 난이도",
+          mix["n"] == 8 and mix["cnt"] == {"beginner": 3, "intermediate": 3, "advanced": 2} and mix["ok"], str(mix))
     check("JS 오류 0", len(e1) == 0, " | ".join(e1[:2]))
     c1.close()
 
@@ -190,11 +217,12 @@ def run_local(browser):
     check(f"index.html 에 '{PATCH} 🔄'", f"{PATCH} 🔄" in html)
     check("index.html 스크립트 ?v=18 (core·sfx·app 3개)",
           all(f"js/{n}.js?v=18" in html for n in ("core", "sfx", "app")) and "?v=17" not in html)
-    check("홈 문구 '37종목 랜덤 카드 뽑기'", "37종목 랜덤 카드 뽑기" in html)
-    check("install.html '서킷 37종목'", "서킷 37종목" in open(os.path.join(ROOT, "install.html"), encoding="utf-8").read())
+    check("홈 문구 '35종목 랜덤 카드 뽑기'", "35종목 랜덤 카드 뽑기" in html)
+    check("install.html '서킷 35종목'", "서킷 35종목" in open(os.path.join(ROOT, "install.html"), encoding="utf-8").read())
     readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
-    check("README 37종목 · 코어 10 · 중급 36 · 고급 37",
-          "37종목" in readme and "코어 10" in readme and "중급 (36)" in readme and "고급 (37)" in readme)
+    check("README 35종목 · 코어 10 · 초급 11 · 중급 13 · 고급 11",
+          "35종목" in readme and "코어 10" in readme and "초급 (11)" in readme
+          and "중급 (13)" in readme and "고급 (11)" in readme)
     c3, p3, e3 = new_page(browser, 1280, 720, BASE + "/index.html")
     badge = p3.inner_text("#patchRefresh")
     check(f"화면 배지 '{PATCH} 🔄'", PATCH in badge, badge)
@@ -205,7 +233,8 @@ def run_local(browser):
     section("4. 서비스 워커 캐시 " + CACHE)
     swsrc = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
     check("sw.js CACHE = " + CACHE, re.search(r"CACHE\s*=\s*'([^']+)'", swsrc).group(1) == CACHE)
-    check("sw.js 프리캐시에 starcrunch 없음", "starcrunch" not in swsrc)
+    check("sw.js 프리캐시에 제거 3종목 없음",
+          not any(x in swsrc for x in ("starcrunch", "fastkick", "jumptwist")))
     c4, p4, e4 = new_page(browser, 1280, 720, BASE + "/index.html")
     sw = p4.evaluate("""async () => {
         if (!('serviceWorker' in navigator)) return { ok: false, why: 'no sw' };
@@ -216,12 +245,12 @@ def run_local(browser):
         const cache = await caches.open(name);
         const urls = (await cache.keys()).map(r => new URL(r.url).pathname);
         return { ok: !!reg.active, name, images: urls.filter(u => u.indexOf('/img/ex/') >= 0).length,
-                 star: urls.some(u => u.endsWith('/img/ex/starcrunch.webp')) };
+                 gone: urls.filter(u => /(starcrunch|fastkick|jumptwist)\.webp$/.test(u)) };
     }""")
     check("서비스 워커 활성", sw.get("ok") is True, str(sw))
     check("캐시 이름 " + CACHE, sw.get("name") == CACHE, str(sw.get("name")))
-    check("그림 37장 프리캐시 · starcrunch 제외", sw.get("images") == 37 and sw.get("star") is False,
-          f"images={sw.get('images')} starcrunch={sw.get('star')}")
+    check("그림 35장 프리캐시 · 제거 3종목 그림 없음", sw.get("images") == 35 and sw.get("gone") == [],
+          f"images={sw.get('images')} gone={sw.get('gone')}")
     c4.close()
 
     section("5. 2종목 뽑기 화면 (390x844 · 1280x720)")
@@ -247,11 +276,12 @@ def run_live(browser):
     core = fetch_text(LIVE + "js/core.js")
     check(f"라이브 index.html '{PATCH}'", PATCH in idx, idx[:80])
     check("라이브 index.html ?v=18", "js/core.js?v=18" in idx)
-    check("라이브 index.html '37종목'", "37종목 랜덤 카드 뽑기" in idx)
+    check("라이브 index.html '35종목'", "35종목 랜덤 카드 뽑기" in idx)
     check("라이브 sw.js CACHE = " + CACHE,
           re.search(r"CACHE\s*=\s*'([^']+)'", swsrc).group(1) == CACHE)
-    check("라이브 js/core.js 새 이름 2종목",
-          all(f"name: '{name}'" in core for _, name, _ in NEW) and "starcrunch" not in core)
+    check("라이브 js/core.js 새 이름 2종목 · 제거 3종목 없음",
+          all(f"name: '{name}'" in core for _, name, _ in NEW)
+          and not any(x in core for x in ("starcrunch", "fastkick", "jumptwist")))
 
     c7, p7, e7 = new_page(browser, 390, 844, LIVE, mobile=True)
     badge = p7.inner_text("#patchRefresh")

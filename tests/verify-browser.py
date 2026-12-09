@@ -179,7 +179,7 @@ def run():
         check("홈: 제목", "CIRCUIT PICK" in page.inner_text("#viewHome h1"), page.inner_text("#viewHome h1"))
         check("홈: 부제", "카드로 정하세요" in page.inner_text("#viewHome p"), page.inner_text("#viewHome p"))
         htxt = page.inner_text("#hubCards")
-        check("홈: 37종목 문구", "37종목 랜덤 카드 뽑기" in htxt, htxt[:120])
+        check("홈: 35종목 문구", "35종목 랜덤 카드 뽑기" in htxt, htxt[:120])
         check("홈: 급수별 문구", "급수별 기술 카드 뽑기" in htxt, htxt[:120])
         check("홈: 노래+영어 문구", "노래 + 영어 카운트다운" in htxt, htxt[:120])
         check("홈: 가로 넘침 없음", no_h_overflow(page))
@@ -260,7 +260,7 @@ def run():
         page.wait_for_timeout(500)
         check("전체 뒤집기: 4장 모두 앞면", page.eval_on_selector_all(".card.flipped", "els => els.length") == 4)
         bosses = page.eval_on_selector_all(".card.boss", "els => els.length")
-        check("전체 뒤집기: BOSS 카드 1장(중급 4장)", bosses == 1, f"{bosses}장")
+        check("전체 뒤집기: BOSS 카드 0장(중급은 BOSS 없음)", bosses == 0, f"{bosses}장")
         names = card_names(page)
         check("전체 뒤집기: 종목 이름 4개", len([n for n in names if n]) == 4, str(names))
         check("전체 뒤집기: 중복 종목 없음", len(set(names)) == len(names), str(names))
@@ -279,7 +279,7 @@ def run():
             }
             return out;
         }""")
-        check("일러스트: 37종목 모두 그림 파일 있음", len(art_files) == 37 and all(a["ok"] for a in art_files),
+        check("일러스트: 35종목 모두 그림 파일 있음", len(art_files) == 35 and all(a["ok"] for a in art_files),
               str([a["id"] for a in art_files if not a["ok"]]))
         check("일러스트: WebP 형식", all("image/webp" in a["type"] for a in art_files),
               str(sorted(set(a["type"] for a in art_files))))
@@ -394,9 +394,9 @@ def run():
         # 난이도 변경
         page.click("#diffs .diff[data-diff='advanced']")
         check("난이도: 고급 선택", page.eval_on_selector("#diffs .diff.on", "e => e.dataset.diff") == "advanced")
-        check("난이도: 고급 종목 수 35", page.inner_text("#poolCount") == "35", page.inner_text("#poolCount"))
+        check("난이도: 고급 종목 수 11", page.inner_text("#poolCount") == "11", page.inner_text("#poolCount"))
         page.click("#diffs .diff[data-diff='beginner']")
-        check("난이도: 초급 종목 수 28", page.inner_text("#poolCount") == "28", page.inner_text("#poolCount"))
+        check("난이도: 초급 종목 수 11", page.inner_text("#poolCount") == "11", page.inner_text("#poolCount"))
         page.click("#diffs .diff[data-diff='intermediate']")
 
         # 소리 토글
@@ -1511,7 +1511,7 @@ def run():
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
         check("서비스 워커: 캐시 이름 " + CACHE_NAME, sw.get("name") == CACHE_NAME, str(sw.get("name")))
-        check("서비스 워커: 37종목 그림 캐시", sw.get("images") == 37, str(sw.get("images")))
+        check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
         sp.reload(wait_until="load")

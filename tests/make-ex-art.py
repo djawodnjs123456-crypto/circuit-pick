@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK 35종목 캐릭터 일러스트 생성기
+CIRCUIT PICK 38종목 캐릭터 일러스트 생성기
 ------------------------------------------------
 `img/ex/{id}.webp` 512×512(투명 배경)를 다시 만들 때 씁니다.
 
@@ -29,7 +29,7 @@ BASE = os.path.join(os.path.basename(ROOT), "img", "ex", "frontkick.webp")   # �
 STYLE = ("keeping the exact same cute Korean Taekwondo kid character in white dobok and black belt, "
          "clean modern 2D game-card vector illustration, crisp lines, pure white background, no text, centered")
 
-# DECK(core.js) 순서 그대로 35종목
+# DECK(core.js) 순서 그대로 (v17 기준 38종목 중 기존 35장을 만드는 프롬프트)
 PROMPTS = {
     # ── 유산소 ──
     "jog": "running in place with knees lifted, both elbows bent and pumping",

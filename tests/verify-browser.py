@@ -176,7 +176,7 @@ def run():
         check("홈: 제목", "CIRCUIT PICK" in page.inner_text("#viewHome h1"), page.inner_text("#viewHome h1"))
         check("홈: 부제", "카드로 정하세요" in page.inner_text("#viewHome p"), page.inner_text("#viewHome p"))
         htxt = page.inner_text("#hubCards")
-        check("홈: 35종목 문구", "35종목 랜덤 카드 뽑기" in htxt, htxt[:120])
+        check("홈: 38종목 문구", "38종목 랜덤 카드 뽑기" in htxt, htxt[:120])
         check("홈: 급수별 문구", "급수별 기술 카드 뽑기" in htxt, htxt[:120])
         check("홈: 노래+영어 문구", "노래 + 영어 카운트다운" in htxt, htxt[:120])
         check("홈: 가로 넘침 없음", no_h_overflow(page))
@@ -276,7 +276,7 @@ def run():
             }
             return out;
         }""")
-        check("일러스트: 35종목 모두 그림 파일 있음", len(art_files) == 35 and all(a["ok"] for a in art_files),
+        check("일러스트: 38종목 모두 그림 파일 있음", len(art_files) == 38 and all(a["ok"] for a in art_files),
               str([a["id"] for a in art_files if not a["ok"]]))
         check("일러스트: WebP 형식", all("image/webp" in a["type"] for a in art_files),
               str(sorted(set(a["type"] for a in art_files))))
@@ -1508,7 +1508,7 @@ def run():
         }""")
         check("서비스 워커: 활성화", sw.get("ok") is True, str(sw))
         check("서비스 워커: 캐시 이름 circuitpick-v7", sw.get("name") == "circuitpick-v7", str(sw.get("name")))
-        check("서비스 워커: 35종목 그림 캐시", sw.get("images") == 35, str(sw.get("images")))
+        check("서비스 워커: 38종목 그림 캐시", sw.get("images") == 38, str(sw.get("images")))
         check("서비스 워커: 앱 파일 캐시", sw.get("hasApp") is True and sw.get("hasFront") is True, str(sw))
 
         sp.reload(wait_until="load")

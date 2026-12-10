@@ -1170,6 +1170,9 @@
     Sfx.tap();
     setTimeout(function () {
       try {
+        /* 그 사이 사용자가(또는 자동 검증이) 이미 입력칸을 눌렀으면 초점을 빼앗지 않습니다 */
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && el.drawCfgModal && el.drawCfgModal.contains(ae)) return;
         var f = focusTitle && el.drawSheetTitle ? el.drawSheetTitle : el.drawName0;
         f.focus();
         f.select();

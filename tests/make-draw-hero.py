@@ -90,13 +90,13 @@ def scene_classic(rnd):
     o.append('<g fill="#ffffff" opacity=".17">%s</g>' % "".join('<path d="%s"/>' % d for d in rays))
 
     # 가랜드(삼각 깃발) — 배너 안쪽으로 내려서 좌우 끝까지 보이게
-    p0, p1, p2 = (-40, 62), (600, 150), (1240, 70)
+    p0, p1, p2 = (-40, 88), (600, 168), (1240, 94)
     o.append('<path d="M%s %s Q%s %s %s %s" fill="none" stroke="#8a4b0a" stroke-opacity=".4" stroke-width="2.4"/>'
              % (f(p0[0]), f(p0[1]), f(p1[0]), f(p1[1]), f(p2[0]), f(p2[1])))
     cols = ["#2f69ea", "#ffffff", "#ef4444", "#ffd93b", "#10b981"]
     flags = []
     for i in range(19):
-        t = 0.02 + i * 0.0534
+        t = 0.01 + i * 0.0545
         x, y = quad_pt(p0, p1, p2, t)
         x2, y2 = quad_pt(p0, p1, p2, t + 0.004)
         tilt = math.degrees(math.atan2(y2 - y, x2 - x))

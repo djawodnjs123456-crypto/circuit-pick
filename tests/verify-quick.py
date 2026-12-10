@@ -833,8 +833,8 @@ def run():
         check("시트(폰): 3장 + ＋ 새 시트가 화면 안·안 잘림",
               len(pc_) == 4 and all(c["inView"] and c["cut"] <= 0 for c in pc_), str(pc_))
         check("시트(폰): 390x844 넘침 없음 · JS 오류 0", no_overflow(p11) and len(e11) == 0, " | ".join(e11[:2]))
-        p11.screenshot(path=os.path.join(SHOTS, "circuitpick-v21-sheets-mobile.png"))
-        print("     📸 downloads/circuitpick-v21-sheets-mobile.png")
+        p11.screenshot(path=os.path.join(SHOTS, "circuitpick-v22-sheets-mobile.png"))
+        print("     📸 downloads/circuitpick-v22-sheets-mobile.png")
         c11.close()
 
         browser.close()

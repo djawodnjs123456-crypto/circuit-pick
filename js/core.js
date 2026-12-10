@@ -1543,19 +1543,24 @@
     return d;
   }
 
-  /* 아직 뽑히지 않은 칸 수 (등급별 · 전체) */
+  /* 아직 뽑히지 않은 칸 수 (등급별 · 전체) + 등급별 전체 칸 수·뽑힌 칸 수
+     판(board)에 실제로 들어 있는 칸을 기준으로 세므로 설정을 바꿔 아직 새 판을 만들지 않은 상태에서도 어긋나지 않습니다. */
   function drawRemaining(draw) {
     var d = normalizeDraw(draw);
-    var rem = [], left = 0;
-    for (var k = 0; k < DRAW.RANK_N; k++) rem.push(0);
+    var rem = [], totals = [], picked = [], left = 0;
+    for (var k = 0; k < DRAW.RANK_N; k++) { rem.push(0); totals.push(0); picked.push(0); }
     for (var i = 0; i < d.board.length; i++) {
-      if (d.open.charAt(i) === '1') continue;
       var r = Number(d.board.charAt(i)) || 0;
       if (!(r >= 0 && r < DRAW.RANK_N)) r = 0;
+      totals[r]++;
+      if (d.open.charAt(i) === '1') { picked[r]++; continue; }
       rem[r]++;
       left++;
     }
-    return { ranks: rem, left: left, total: d.board.length };
+    return {
+      ranks: rem, left: left, total: d.board.length,
+      totals: totals, picked: picked, pickedAll: d.board.length - left
+    };
   }
 
   /* 지금 화면 상태 → 방에 올릴 스냅샷 */

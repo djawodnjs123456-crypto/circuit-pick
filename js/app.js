@@ -863,12 +863,24 @@
     var rem = drawRemain();
     var d = App.draw;
     var parts = [];
+    /* v22: 등수마다 '남음'과 '뽑힘'을 칩 하나에 같이 — 숫자만 있으면 헷갈리니
+       남음/뽑힘 글자를 붙이고, 폰에서는 좁아서 '남'·'뽑'으로 줄입니다. */
     for (var r = 0; r < C.DRAW.RANK_N; r++) {
-      parts.push('<span class="ds r' + r + (rem.ranks[r] ? '' : ' done') + '" title="' + esc(d.names[r]) + '">' +
-        C.DRAW.RANKS[r] + ' <span class="ds-name">' + esc(d.names[r]) + '</span> <b>' + rem.ranks[r] + '</b></span>');
+      var got = rem.picked[r], leftR = rem.ranks[r];
+      parts.push('<span class="ds r' + r + (leftR ? '' : ' done') + (got ? ' has' : '') + '"' +
+        ' title="' + esc(d.names[r]) + '"' +
+        ' aria-label="' + esc(C.DRAW.RANKS[r] + ' ' + d.names[r] + ' · 남음 ' + leftR + '개 · 뽑힘 ' + got + '개') + '">' +
+        '<span class="ds-top"><span class="ds-rank">' + esc(C.DRAW.RANKS[r]) + '</span>' +
+          '<span class="ds-name">' + esc(d.names[r]) + '</span></span>' +
+        '<span class="ds-nums">' +
+          '<span class="ds-l"><i>남<em>음</em></i><b>' + leftR + '</b></span>' +
+          '<span class="ds-dot" aria-hidden="true">·</span>' +
+          '<span class="ds-p"><i>뽑<em>힘</em></i><b>' + got + '</b></span>' +
+        '</span></span>');
     }
-    parts.push('<span class="ds-all">남은 <b>' + rem.left + '</b>/' + rem.total + '</span>');
-    el.drawSum.innerHTML = parts.join('<span class="ds-sep">·</span>');
+    parts.push('<span class="ds-all">남은 <b>' + rem.left + '</b>/' + rem.total +
+      ' <span class="ds-dot" aria-hidden="true">·</span> <span class="ds-allp">뽑힘 <b>' + rem.pickedAll + '</b></span></span>');
+    el.drawSum.innerHTML = parts.join('');
   }
 
   /* ---------- 칸 ---------- */
@@ -4672,7 +4684,40 @@
               open: d.open,
               opened: opened,
               remaining: rem.ranks,
+              picked: rem.picked,
+              totals: rem.totals,
               left: rem.left,
+              pickedAll: rem.pickedAll,
+              /* v22: 요약 줄 — 등수 칩마다 남은 수·뽑힌 수가 다 보이는지 */
+              sum: (function () {
+                if (!el.drawSum) return null;
+                var box = el.drawSum.getBoundingClientRect();
+                var chips = $$('.ds', el.drawSum).map(function (c) {
+                  var r2 = c.getBoundingClientRect();
+                  var l = c.querySelector('.ds-l b'), p = c.querySelector('.ds-p b');
+                  return {
+                    rank: (c.querySelector('.ds-rank') || {}).textContent || '',
+                    left: l ? Number(l.textContent) : null,
+                    pick: p ? Number(p.textContent) : null,
+                    on: c.classList.contains('has'),
+                    w: Math.round(r2.width * 10) / 10,
+                    h: Math.round(r2.height * 10) / 10,
+                    cut: c.scrollWidth - c.clientWidth,
+                    inside: r2.left >= box.left - 1 && r2.right <= box.right + 1
+                  };
+                });
+                return {
+                  text: el.drawSum.innerText || el.drawSum.textContent || '',
+                  chips: chips,
+                  rows: (function () {
+                    var ys = $$('.ds', el.drawSum).map(function (c) { return Math.round(c.getBoundingClientRect().top); });
+                    return ys.filter(function (y, i) { return ys.indexOf(y) === i; }).length;
+                  })(),
+                  w: Math.round(box.width * 10) / 10,
+                  h: Math.round(box.height * 10) / 10,
+                  cut: el.drawSum.scrollWidth - el.drawSum.clientWidth
+                };
+              })(),
               cols: Draw.cols,
               cfgOpen: drawCfgOpen(),
               gridCells: cells.length,

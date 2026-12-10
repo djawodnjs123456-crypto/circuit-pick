@@ -932,6 +932,28 @@
   var rem5 = C.drawRemaining({ board: '012340', open: '100000' });
   eq('뽑기: 꽝 남은 개수도 계산', [rem5.ranks[4], rem5.left], [1, 5]);
 
+  /* ---------------- v22: 등수마다 '몇 개 뽑혔는지' ---------------- */
+  var remP = C.drawRemaining({ board: '0012340', open: '1100000' });
+  eq('뽑힘: 등수별 전체 칸 수(판 기준)', remP.totals, [3, 1, 1, 1, 1]);
+  eq('뽑힘: 등수별 뽑힌 수', remP.picked, [2, 0, 0, 0, 0]);
+  eq('뽑힘: 남은 수·전체 뽑힘은 그대로', [remP.ranks, remP.left, remP.total, remP.pickedAll],
+    [[1, 1, 1, 1, 1], 5, 7, 2]);
+  eq('뽑힘: 뽑힘 + 남음 = 전체', remP.picked.map(function (v, r) { return v + remP.ranks[r]; }), remP.totals);
+  eq('뽑힘: 아직 안 뽑았으면 0', C.drawRemaining({ board: '0012334' }).picked, [0, 0, 0, 0, 0]);
+  eq('뽑힘: 다 뽑았으면 뽑힘 = 전체', (function () {
+    var x = C.drawRemaining({ board: '0012', open: '1111' });
+    return [x.ranks, x.picked, x.left, x.pickedAll];
+  })(), [[0, 0, 0, 0, 0], [2, 1, 1, 0, 0], 0, 4]);
+  eq('뽑힘: 꽝(4)도 뽑힌 수에 셈', C.drawRemaining({ board: '40', open: '10' }).picked[4], 1);
+  eq('뽑힘: 설정만 바꿔 판이 그대로면 판(board) 기준', (function () {
+    var x = C.drawRemaining({ counts: [9, 9, 9, 9, 9], board: '0012', open: '1000' });
+    return [x.totals, x.picked, x.left];
+  })(), [[2, 1, 1, 0, 0], [1, 0, 0, 0, 0], 3]);
+  eq('뽑힘: 판이 비면 모두 0', (function () {
+    var x = C.drawRemaining({ board: '', open: '' });
+    return [x.totals, x.picked, x.pickedAll, x.left];
+  })(), [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], 0, 0]);
+
   var drawSnap = C.buildSyncState({
     view: 'dice', tool: 'draw',
     draw: { theme: 'christmas', names: ['1등', '2등', '3등', '나머지', '꽝'], counts: [2, 2, 2, 2, 2], board: '0123401234', open: '1000000000', ev: { i: 1, r: 0, at: 1700000000123 } }

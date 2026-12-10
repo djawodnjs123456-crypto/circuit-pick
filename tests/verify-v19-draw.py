@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v20 · 🎟️ 추억의 뽑기 — 상단 컨셉 배너 + 꽝 등수 + 오버레이 재열기
+CIRCUIT PICK v21 · 🎟️ 추억의 뽑기 — 시트(판) 여러 장 저장·전환 + 상단 컨셉 배너 + 꽝 등수
 ------------------------------------------------------------
 1) 단위 테스트(tests/index.html) 전부 통과
 2) 홈: 4번째 메뉴가 🧰 도구, Patch 1.0.20 배지 겹침 없음
@@ -17,7 +17,9 @@ CIRCUIT PICK v20 · 🎟️ 추억의 뽑기 — 상단 컨셉 배너 + 꽝 등�
 10) 당첨 오버레이 1·2·3번째 연속 열기 — iOS Safari '두 번째에 검은 화면' 회귀 방지
     (카드 opacity 1 · 크기 정상 · 기본 CSS에 opacity:0 없음)
 11) 폰↔PC 실시간 연동(테스트 방 9919): 화면·도구·칸·오버레이·테마·새 판
-12) 가로 넘침 0px · 콘솔 오류 0 · 스크린샷(기본/크리스마스/할로윈 TV · 폰)
+11) 폰↔PC 실시간 연동(테스트 방 9919): 화면·도구·칸·오버레이·테마·새 판
+13) v21: 시트(판) 여러 장 — 칩 전환·만들기·이름·독립 상태·삭제·새로고침 유지 + 폰↔PC 시트 동기화
+12) 가로 넘침 0px · 콘솔 오류 0 · 스크린샷(기본/크리스마스/할로윈 TV · 폰 · 시트)
 
 실행:
   python3 tests/verify-v19-draw.py                    # 로컬 (127.0.0.1)
@@ -560,6 +562,167 @@ def check_themes(page, label, xmas_shot=None, hal_shot=None):
     page.wait_for_timeout(250)
 
 
+SHEETS_JS = r"""() => {
+  const box = document.querySelector('#drawSheets');
+  const chips = [].slice.call(box.querySelectorAll('.draw-sheet')).map(b => {
+    const r = b.getBoundingClientRect();
+    return {id: b.dataset.sheet || '', title: b.textContent.trim(), on: b.classList.contains('on'),
+            add: b.classList.contains('add'), w: Math.round(r.width), h: Math.round(r.height),
+            inView: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+            cut: b.scrollWidth - b.clientWidth};
+  });
+  const badge = document.querySelector('#drawSheetName');
+  return {chips: chips, n: chips.filter(c => !c.add).length, badge: badge ? badge.textContent.trim() : '',
+          boxOverflow: box.scrollWidth - box.clientWidth, boxIn: (() => {
+            const r = box.getBoundingClientRect();
+            return r.left >= -1 && r.right <= innerWidth + 1;
+          })()};
+}"""
+
+
+def sheets_of(page):
+    return page.evaluate(SHEETS_JS)
+
+
+def check_sheets(page, label, shots=None):
+    """v21: 시트(판) 여러 장 — 칩 줄 · 만들기 · 이름 · 독립 상태 · 삭제 · 저장"""
+    s = sheets_of(page)
+    st = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 시트 칩 줄 (1장 + ＋ 새 시트)",
+          s["n"] == 1 and s["chips"][-1]["add"] and s["chips"][0]["on"], json.dumps(s["chips"], ensure_ascii=False))
+    check(f"{label} 지금 시트 이름 배지",
+          bool(s["badge"]) and s["badge"] == st["sheetTitle"], f"badge={s['badge']} title={st['sheetTitle']}")
+    check(f"{label} 시트 칩이 화면 안·글자 안 잘림",
+          all(c["inView"] and c["cut"] <= 0 for c in s["chips"]) and s["boxOverflow"] <= 0 and s["boxIn"],
+          json.dumps(s, ensure_ascii=False))
+
+    # 시트가 한 장이면 삭제 버튼은 숨김
+    page.click("#drawCfgBtn")
+    page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === true", timeout=4000)
+    a_title = page.input_value("#drawSheetTitle")
+    check(f"{label} 설정에 시트 이름 칸", page.is_visible("#drawSheetTitle") and a_title == st["sheetTitle"], a_title)
+    check(f"{label} 1장뿐이면 🗑️ 이 시트 삭제 숨김", st["delShown"] is False and not page.is_visible("#drawSheetDelBtn"))
+    page.click("#drawCfgBack")
+    page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === false", timeout=4000)
+
+    board_a = board_of(page)
+    opened_a = page.evaluate("() => CircuitPickTest.state().draw.opened")
+    counts_a = page.evaluate("() => CircuitPickTest.state().draw.counts")
+    names_a = page.evaluate("() => CircuitPickTest.state().draw.names")
+
+    # ＋ 새 시트 → 2장 · 새 시트가 골라지고 설정(이름)이 바로 열림
+    page.click("#drawSheets .draw-sheet.add")
+    page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === true", timeout=5000)
+    page.wait_for_timeout(250)
+    s2 = sheets_of(page)
+    st2 = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} ＋ 새 시트 → 시트 2장", s2["n"] == 2 and s2["chips"][-1]["add"], json.dumps(s2["chips"], ensure_ascii=False))
+    check(f"{label} 새 시트가 골라지고 이름 칸 열림",
+          s2["chips"][1]["on"] and st2["sheetCount"] == 2 and page.is_visible("#drawSheetTitle"))
+    check(f"{label} 새 시트는 자기 판 (50칸 · 빈 판)", st2["n"] == 50 and st2["opened"] == [], f"n={st2['n']} opened={st2['opened']}")
+
+    # 이름 바꾸기 → 칩·배지에 반영
+    page.fill("#drawSheetTitle", "놀이체육 뽑기")
+    page.press("#drawSheetTitle", "Tab")
+    page.wait_for_timeout(300)
+    s3 = sheets_of(page)
+    check(f"{label} 시트 이름 바뀜 (칩·배지)",
+          any(c["title"] == "놀이체육 뽑기" for c in s3["chips"]) and s3["badge"] == "놀이체육 뽑기",
+          json.dumps(s3, ensure_ascii=False))
+
+    # 새 시트: 상품 구성·판을 자기 것으로 (등급마다 3칸 = 15칸)
+    page.fill("#drawName0", "놀이체육 상품")
+    page.press("#drawName0", "Tab")
+    for r in range(5):
+        page.fill(f"#drawCnt{r}", "3")
+        page.press(f"#drawCnt{r}", "Tab")
+    page.wait_for_timeout(250)
+    page.click("#drawNewBtn")
+    page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === false", timeout=5000)
+    page.wait_for_timeout(350)
+    stb = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 놀이체육 시트 = 15칸·자기 상품",
+          stb["n"] == 15 and stb["names"][0] == "놀이체육 상품" and stb["counts"] == [3, 3, 3, 3, 3],
+          f"n={stb['n']} names0={stb['names'][0]} counts={stb['counts']}")
+
+    # 이 시트에서 뽑기 → 이 시트에만 기록
+    num_b = first_unopened(page, 0)
+    page.fill("#drawPickNo", str(num_b))
+    page.click("#drawPickBtn")
+    page.wait_for_function("() => CircuitPickTest.state().draw.overlay.shown", timeout=5000)
+    ov = page.evaluate("() => CircuitPickTest.state().draw.overlay")
+    check(f"{label} 놀이체육 시트에서 뽑기 (상품·오버레이)",
+          ov["prize"] == "놀이체육 상품" and ov["rank"] == "1등", json.dumps(ov, ensure_ascii=False))
+    page.click("#drawOvOk")
+    page.wait_for_timeout(250)
+    check(f"{label} 놀이체육 시트에만 뽑힌 칸 1개",
+          len(page.evaluate("() => CircuitPickTest.state().draw.opened")) == 1)
+
+    if shots and "two" in shots:
+        page.wait_for_timeout(250)
+        page.screenshot(path=shots["two"])
+        print("    📸 " + shots["two"])
+
+    # 첫 시트로 전환 → 판·뽑은 칸·상품 구성 그대로 (다른 시트는 안 건드림)
+    first_id = s3["chips"][0]["id"]
+    page.click(f"#drawSheets .draw-sheet[data-sheet='{first_id}']")
+    page.wait_for_timeout(350)
+    sta = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 다른 시트 누르면 그 시트로 전환 (이름·판)",
+          sta["sheetId"] == first_id and sta["sheetTitle"] == a_title and board_of(page) == board_a,
+          f"{sta['sheetTitle']} / {board_of(page)[:12]}")
+    check(f"{label} 전환해도 원래 시트 뽑은 칸·상품 구성 그대로",
+          sta["opened"] == opened_a and sta["counts"] == counts_a and sta["names"] == names_a,
+          f"opened={sta['opened']} counts={sta['counts']}")
+
+    # 다시 놀이체육 시트 → 자기 진행 상태 유지
+    page.click(f"#drawSheets .draw-sheet[data-sheet='{s3['chips'][1]['id']}']")
+    page.wait_for_timeout(350)
+    stb2 = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 돌아온 시트도 진행 상태 유지",
+          stb2["n"] == 15 and len(stb2["opened"]) == 1 and stb2["names"][0] == "놀이체육 상품",
+          f"n={stb2['n']} opened={stb2['opened']}")
+
+    # 새로고침해도 시트·이름·진행 상태 저장
+    page.reload(wait_until="load")
+    page.wait_for_function("() => window.CircuitPickTest && window.CircuitPickTest.state", timeout=15000)
+    enter_draw(page)
+    s4 = sheets_of(page)
+    st4 = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 새로고침해도 시트 2장·이름 유지",
+          s4["n"] == 2 and [c["title"] for c in s4["chips"][:2]] == [a_title, "놀이체육 뽑기"],
+          json.dumps([c["title"] for c in s4["chips"]], ensure_ascii=False))
+    check(f"{label} 새로고침해도 고른 시트·진행 상태 유지",
+          st4["sheetTitle"] == "놀이체육 뽑기" and st4["n"] == 15 and len(st4["opened"]) == 1,
+          f"{st4['sheetTitle']} n={st4['n']} opened={st4['opened']}")
+    ok, o = no_overflow(page)
+    check(f"{label} 시트 전환 뒤 넘침 없음", ok, str(o))
+
+    # 🗑️ 이 시트 삭제 — 두 번 눌러 확인
+    page.click("#drawCfgBtn")
+    page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === true", timeout=4000)
+    check(f"{label} 2장이면 🗑️ 이 시트 삭제 보임", page.is_visible("#drawSheetDelBtn"))
+    page.click("#drawSheetDelBtn")
+    page.wait_for_timeout(200)
+    st5 = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 삭제는 한 번 더 눌러 확인",
+          st5["delArmed"] and st5["sheetCount"] == 2 and "지울까요" in page.inner_text("#drawSheetDelBtn"),
+          page.inner_text("#drawSheetDelBtn"))
+    page.click("#drawSheetDelBtn")
+    page.wait_for_timeout(500)
+    s6 = sheets_of(page)
+    st6 = page.evaluate("() => CircuitPickTest.state().draw")
+    check(f"{label} 시트 삭제 → 1장 남음", st6["sheetCount"] == 1 and s6["n"] == 1, json.dumps(s6, ensure_ascii=False))
+    check(f"{label} 남은 시트는 처음 시트(판 그대로)",
+          st6["sheetTitle"] == a_title and board_of(page) == board_a and st6["opened"] == opened_a,
+          f"{st6['sheetTitle']} opened={st6['opened']}")
+    check(f"{label} 1장이 되면 삭제 버튼 숨김", st6["delShown"] is False)
+    page.click("#drawCfgBack")
+    page.wait_for_timeout(250)
+    ok, o = no_overflow(page)
+    check(f"{label} 시트 삭제 뒤 넘침 없음", ok, str(o))
+
+
 def check_back(page, label):
     page.click("#backBtn")
     page.wait_for_function("() => CircuitPickTest.state().view === 'home'", timeout=5000)
@@ -682,6 +845,42 @@ def check_sync(browser, base):
                          arg=nb, timeout=20000)
     check("폰 새 판이 PC에도 반영 (뽑은 칸 초기화)", True)
 
+    # v21: 시트(판) 여러 장도 폰 → PC 그대로
+    phone.click("#drawCfgBtn")
+    phone.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === true", timeout=5000)
+    phone.click("#drawSheetNewBtn")
+    phone.wait_for_function("() => CircuitPickTest.state().draw.sheetCount === 2", timeout=8000)
+    phone.fill("#drawSheetTitle", "놀이체육 뽑기")
+    phone.press("#drawSheetTitle", "Tab")
+    phone.wait_for_timeout(400)
+    pc.wait_for_function("() => CircuitPickTest.state().draw.sheetCount === 2", timeout=20000)
+    pct = pc.evaluate("() => CircuitPickTest.state().draw")
+    check("폰 새 시트가 PC에도 2장으로", any(s["title"] == "놀이체육 뽑기" for s in pct["sheets"]),
+          json.dumps(pct["sheets"], ensure_ascii=False))
+    check("PC에도 같은 시트가 골라져 있음", pct["sheetTitle"] == "놀이체육 뽑기", pct["sheetTitle"])
+    phone.click("#drawCfgBack")
+    phone.wait_for_timeout(250)
+    phone.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === false", timeout=5000)
+
+    # 폰에서 첫 시트로 전환 → PC도 같은 시트·판
+    first_id = phone.evaluate("() => CircuitPickTest.state().draw.sheets[0].id")
+    first_board = phone.evaluate("() => CircuitPickTest.state().draw.sheetStore[0].n")
+    phone.click(f"#drawSheets .draw-sheet[data-sheet='{first_id}']")
+    pc.wait_for_function("(id) => CircuitPickTest.state().draw.sheetId === id", arg=first_id, timeout=20000)
+    check("폰에서 시트를 바꾸면 PC도 같은 시트", pc.evaluate("() => CircuitPickTest.state().draw.n") == first_board,
+          str(pc.evaluate("() => CircuitPickTest.state().draw"))[:120])
+    check("PC 시트 칩도 2장 + 전환 반영",
+          [s["title"] for s in pc.evaluate("() => CircuitPickTest.state().draw.sheets")][:2]
+          == [s["title"] for s in phone.evaluate("() => CircuitPickTest.state().draw.sheets")][:2],
+          json.dumps(pc.evaluate("() => CircuitPickTest.state().draw.sheets"), ensure_ascii=False))
+
+    # PC에서 놀이체육 시트로 바꿔 뽑기 → 폰도 그 시트로
+    second_id = phone.evaluate("() => CircuitPickTest.state().draw.sheets[1].id")
+    pc.click(f"#drawSheets .draw-sheet[data-sheet='{second_id}']")
+    phone.wait_for_function("(id) => CircuitPickTest.state().draw.sheetId === id", arg=second_id, timeout=20000)
+    check("PC에서 시트를 바꿔도 폰이 따라감", phone.evaluate("() => CircuitPickTest.state().draw.sheetTitle") == "놀이체육 뽑기",
+          phone.evaluate("() => CircuitPickTest.state().draw.sheetTitle"))
+
     for label, page in (("폰", phone), ("PC", pc)):
         check(f"연동 {label} 콘솔 오류 0건", len(perrs if label == "폰" else cerrs) == 0,
               " | ".join((perrs if label == "폰" else cerrs)[:4]))
@@ -731,17 +930,18 @@ def main():
         section("2) PC/TV 1280x720")
         ctx, page, errs = open_app(browser, base, 1280, 720)
         check_home(page, "TV")
-        check_tools_menu(page, "TV", os.path.join(SHOTS, "circuitpick-v20-tools-menu.png"))
-        check_draw(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-board.png"),
-                   hero_shots={"classic": os.path.join(SHOTS, "circuitpick-v20-classic-tv.png"),
-                               "christmas": os.path.join(SHOTS, "circuitpick-v20-xmas-tv.png"),
-                               "halloween": os.path.join(SHOTS, "circuitpick-v20-halloween-tv.png")})
-        check_prizes(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-1st.png"))
+        check_tools_menu(page, "TV", os.path.join(SHOTS, "circuitpick-v21-tools-menu.png"))
+        check_draw(page, "TV", os.path.join(SHOTS, "circuitpick-v21-draw-board.png"),
+                   hero_shots={"classic": os.path.join(SHOTS, "circuitpick-v21-classic-tv.png"),
+                               "christmas": os.path.join(SHOTS, "circuitpick-v21-xmas-tv.png"),
+                               "halloween": os.path.join(SHOTS, "circuitpick-v21-halloween-tv.png")})
+        check_prizes(page, "TV", os.path.join(SHOTS, "circuitpick-v21-draw-1st.png"))
         check_overlay_reopen(page, "TV")
         check_input(page, "TV")
         check_settings(page, "TV")
-        check_themes(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-xmas.png"),
-                     os.path.join(SHOTS, "circuitpick-v20-draw-halloween.png"))
+        check_themes(page, "TV", os.path.join(SHOTS, "circuitpick-v21-draw-xmas.png"),
+                     os.path.join(SHOTS, "circuitpick-v21-draw-halloween.png"))
+        check_sheets(page, "TV", {"two": os.path.join(SHOTS, "circuitpick-v21-sheets-tv.png")})
         check_back(page, "TV")
         check("TV 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:4]))
         ctx.close()
@@ -750,12 +950,13 @@ def main():
         ctx, page, errs = open_app(browser, base, 390, 844, mobile=True)
         check_home(page, "폰")
         check_tools_menu(page, "폰")
-        check_draw(page, "폰", os.path.join(SHOTS, "circuitpick-v20-mobile.png"))
+        check_draw(page, "폰", os.path.join(SHOTS, "circuitpick-v21-mobile.png"))
         check_prizes(page, "폰")
         check_overlay_reopen(page, "폰")
         check_input(page, "폰")
         check_settings(page, "폰")
         check_themes(page, "폰")
+        check_sheets(page, "폰", {"two": os.path.join(SHOTS, "circuitpick-v21-sheets-mobile.png")})
         ok, o = no_overflow(page)
         check("폰 마지막 화면 가로 넘침 없음", ok, str(o))
         check("폰 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:4]))
@@ -799,10 +1000,13 @@ def main():
     if not live:
         idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
         sw = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
-        check("sw.js CACHE circuitpick-v20", "circuitpick-v20" in sw, sw.split("\n")[3])
-        check("index.html ?v=20 스크립트", idx.count("?v=20") == 3, str(idx.count("?v=20")))
-        check("index.html Patch 1.0.20", "Patch 1.0.20" in idx, PATCH_TAG)
+        check("sw.js CACHE circuitpick-v21", "circuitpick-v21" in sw, sw.split("\n")[3])
+        check("sw.js ASSETS ?v=21", sw.count("?v=21") >= 3, str(sw.count("?v=21")))
+        check("index.html ?v=21 스크립트", idx.count("?v=21") == 3, str(idx.count("?v=21")))
+        check("index.html Patch 1.0.21", "Patch 1.0.21" in idx, PATCH_TAG)
         check("index.html 상단 배너 그림 3종", idx.count('class="dh-scene"') == 3, str(idx.count('class="dh-scene"')))
+        check("index.html 시트 칩 줄·설정 시트 칸", 'id="drawSheets"' in idx and 'id="drawSheetTitle"' in idx
+              and 'id="drawSheetDelBtn"' in idx, "drawSheets/drawSheetTitle")
 
     section("결과")
     passed = sum(1 for r in results if r[1])

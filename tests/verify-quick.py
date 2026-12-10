@@ -748,6 +748,95 @@ def run():
         print("     📸 downloads/circuit-pick-laps-tv.png")
         c9.close()
 
+        # 9) 🎟️ 추억의 뽑기 시트 여러 장 (v21) ----------------------------
+        section("9. 🎟️ 뽑기 시트 여러 장 (1280x720 · 390x844)")
+        c10, p10, e10 = new_page(browser, 1280, 720)
+        p10.click("#hubCards .hub-card[data-mode='dice']")
+        p10.wait_for_function("() => CircuitPickTest.state().view === 'dice'", timeout=8000)
+        p10.click("#toolsTabs .tool-tab[data-tool='draw']")
+        p10.wait_for_function("() => CircuitPickTest.state().tool === 'draw'", timeout=5000)
+        p10.wait_for_timeout(300)
+
+        def dstate():
+            return p10.evaluate("() => CircuitPickTest.state().draw")
+
+        def chips10():
+            return p10.evaluate("""() => [...document.querySelectorAll('#drawSheets .draw-sheet')].map(b => {
+                const r = b.getBoundingClientRect();
+                return {t: b.textContent.trim(), on: b.classList.contains('on'), add: b.classList.contains('add'),
+                        cut: b.scrollWidth - b.clientWidth, inView: r.left >= -1 && r.right <= innerWidth + 1};
+            })""")
+
+        c0_ = chips10()
+        check("시트: 처음엔 1장 + ＋ 새 시트", len([c for c in c0_ if not c["add"]]) == 1 and c0_[-1]["add"], str(c0_))
+        board_a = p10.evaluate("() => CircuitPickTest.state().draw.board")
+        p10.click("#drawSheets .draw-sheet.add")
+        p10.wait_for_function("() => CircuitPickTest.state().draw.sheetCount === 2", timeout=6000)
+        check("시트: ＋ 새 시트 → 2장 · 이름 칸 열림",
+              dstate()["cfgOpen"] and p10.is_visible("#drawSheetTitle"), str(dstate()["sheetCount"]))
+        p10.fill("#drawSheetTitle", "놀이체육 뽑기")
+        p10.press("#drawSheetTitle", "Tab")
+        p10.wait_for_timeout(300)
+        check("시트: 이름 바꾸면 칩·배지에 반영",
+              any(c["t"] == "놀이체육 뽑기" for c in chips10()) and p10.inner_text("#drawSheetName") == "놀이체육 뽑기",
+              str([c["t"] for c in chips10()]))
+        for r in range(5):
+            p10.fill(f"#drawCnt{r}", "3")
+            p10.press(f"#drawCnt{r}", "Tab")
+        p10.click("#drawNewBtn")
+        p10.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === false", timeout=6000)
+        check("시트: 새 시트는 자기 판(15칸)", dstate()["n"] == 15, str(dstate()["n"]))
+        p10.fill("#drawPickNo", "1")
+        p10.click("#drawPickBtn")
+        p10.wait_for_function("() => CircuitPickTest.state().draw.overlay.shown", timeout=5000)
+        p10.click("#drawOvOk")
+        p10.wait_for_timeout(250)
+        first_id = dstate()["sheets"][0]["id"]
+        p10.click(f"#drawSheets .draw-sheet[data-sheet='{first_id}']")
+        p10.wait_for_timeout(350)
+        st_a = dstate()
+        check("시트: 전환하면 그 시트 판·진행 상태 그대로",
+              st_a["board"] == board_a and st_a["opened"] == [] and st_a["n"] == 50,
+              f"n={st_a['n']} opened={st_a['opened']}")
+        p10.click("#drawCfgBtn")
+        p10.wait_for_timeout(300)
+        p10.click("#drawSheetDelBtn")
+        p10.wait_for_timeout(200)
+        check("시트: 삭제는 한 번 더 확인", dstate()["delArmed"] and "지울까요" in p10.inner_text("#drawSheetDelBtn"),
+              p10.inner_text("#drawSheetDelBtn"))
+        p10.click("#drawSheetDelBtn")
+        p10.wait_for_timeout(500)
+        check("시트: 삭제 → 1장 · 삭제 버튼 숨김",
+              dstate()["sheetCount"] == 1 and dstate()["delShown"] is False, str(dstate()["sheetCount"]))
+        check("시트: TV 넘침 없음 · JS 오류 0", no_overflow(p10) and len(e10) == 0, " | ".join(e10[:2]))
+        c10.close()
+
+        c11, p11, e11 = new_page(browser, 390, 844, mobile=True)
+        p11.click("#hubCards .hub-card[data-mode='dice']")
+        p11.wait_for_function("() => CircuitPickTest.state().view === 'dice'", timeout=8000)
+        p11.click("#toolsTabs .tool-tab[data-tool='draw']")
+        p11.wait_for_function("() => CircuitPickTest.state().tool === 'draw'", timeout=5000)
+        p11.wait_for_timeout(250)
+        for i, name in enumerate(("놀이체육 뽑기", "크리스마스 뽑기")):
+            p11.click("#drawSheets .draw-sheet.add")
+            p11.wait_for_function("(n) => CircuitPickTest.state().draw.sheetCount === n", arg=i + 2, timeout=6000)
+            p11.fill("#drawSheetTitle", name)
+            p11.press("#drawSheetTitle", "Tab")
+            p11.wait_for_timeout(250)
+            p11.click("#drawCfgBack")
+            p11.wait_for_timeout(250)
+        pc_ = p11.evaluate("""() => [...document.querySelectorAll('#drawSheets .draw-sheet')].map(b => {
+            const r = b.getBoundingClientRect();
+            return {t: b.textContent.trim(), cut: b.scrollWidth - b.clientWidth,
+                    inView: r.left >= -1 && r.right <= innerWidth + 1};
+        })""")
+        check("시트(폰): 3장 + ＋ 새 시트가 화면 안·안 잘림",
+              len(pc_) == 4 and all(c["inView"] and c["cut"] <= 0 for c in pc_), str(pc_))
+        check("시트(폰): 390x844 넘침 없음 · JS 오류 0", no_overflow(p11) and len(e11) == 0, " | ".join(e11[:2]))
+        p11.screenshot(path=os.path.join(SHOTS, "circuitpick-v21-sheets-mobile.png"))
+        print("     📸 downloads/circuitpick-v21-sheets-mobile.png")
+        c11.close()
+
         browser.close()
     httpd.shutdown()
 

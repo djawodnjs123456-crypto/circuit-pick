@@ -1257,7 +1257,10 @@
     COUNTS: [1, 3, 6, 30, 10],
     MIN_CELLS: 1,
     MAX_CELLS: 200,
-    NAME_MAX: 14
+    NAME_MAX: 14,
+    /* v21: 판(시트)을 여러 개 저장 — 용도별(포인트·놀이체육)로 따로 쓰고 전환 */
+    SHEET_MAX: 10,
+    SHEET_TITLE_MAX: 12
   };
 
   /* 등급 개수(1등~꽝) — 화면·저장·연동이 모두 이 값을 씁니다 */
@@ -1337,6 +1340,209 @@
     };
   }
 
+  /* =========================================================
+   * 7-c. 🎟️ 뽑기 시트 여러 개 (v21)
+   *   · 시트 한 장 = { id, title, theme, names[5], counts[5], board, open, ev }
+   *     → 판·상품 구성·테마·뽑은 칸이 시트마다 따로 저장됩니다.
+   *   · 저장 모양 = { v: 2, activeId, sheets: [시트...] }
+   *     예전(cp_draw_v1) 저장값은 시트 한 장으로 그대로 옮겨 옵니다(진행 상태 보존).
+   *   · 시트는 최대 10장, 마지막 한 장은 지울 수 없습니다.
+   * ======================================================= */
+
+  /* 시트 이름 — 빈 값이면 '기본 뽑기' · '뽑기 2' 처럼 차례대로 */
+  function normalizeDrawSheetTitle(v, i) {
+    var s = String(v == null ? '' : v).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DRAW.SHEET_TITLE_MAX);
+    if (s) return s;
+    var n = (typeof i === 'number' && i >= 0) ? Math.round(i) : 0;
+    return n === 0 ? '기본 뽑기' : '뽑기 ' + (n + 1);
+  }
+
+  function drawSheetIdOf(v) {
+    return String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+  }
+
+  /* 새 시트 id — 이미 쓰는 id(seen)는 피해서 */
+  function drawSheetId(rand, seen) {
+    var r = typeof rand === 'function' ? rand : Math.random;
+    for (var k = 0; k < 50; k++) {
+      var s = 's';
+      for (var i = 0; i < 6; i++) s += Math.min(35, Math.floor(r() * 36)).toString(36);
+      if (!seen || !seen[s]) return s;
+    }
+    return 's' + Date.now().toString(36);
+  }
+
+  /* 시트 한 장 만들기 — 판을 주지 않으면 개수대로 새로 섞습니다 */
+  function createDrawSheet(opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var d = normalizeDraw(opts);
+    if (!d.board) {
+      d.board = makeDrawBoard(d.counts, opts.rng);
+      d.open = '';
+      while (d.open.length < d.board.length) d.open += '0';
+      d.ev = { i: 0, r: 0, at: 0 };
+    }
+    return {
+      id: drawSheetIdOf(opts.id) || drawSheetId(opts.rng),
+      title: normalizeDrawSheetTitle(opts.title, opts.index),
+      theme: d.theme,
+      names: d.names,
+      counts: d.counts,
+      board: d.board,
+      open: d.open,
+      ev: d.ev
+    };
+  }
+
+  /* 저장·방에서 받은 시트 → 믿을 수 있는 모양으로 */
+  function normalizeDrawSheet(raw, i) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var d = normalizeDraw(raw);
+    return {
+      id: drawSheetIdOf(raw.id || raw.sheetId),
+      title: normalizeDrawSheetTitle(raw.title || raw.sheetTitle, i),
+      theme: d.theme,
+      names: d.names,
+      counts: d.counts,
+      board: d.board,
+      open: d.open,
+      ev: d.ev
+    };
+  }
+
+  /* 시트 목록 → 최대 10장 · id 중복 없음 */
+  function normalizeDrawSheetList(list, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var arr = Array.isArray(list) ? list.slice(0, DRAW.SHEET_MAX) : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var sh = normalizeDrawSheet(arr[i], i);
+      if (!sh.id || seen[sh.id]) sh.id = drawSheetId(opts.rng, seen);
+      seen[sh.id] = 1;
+      out.push(sh);
+    }
+    return out;
+  }
+
+  /* 저장값(또는 예전 cp_draw_v1 한 장) → { v:2, activeId, sheets } */
+  function normalizeDrawStore(raw, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var list = Array.isArray(raw.sheets) ? raw.sheets : null;
+    /* 예전 저장값: 판 한 장이 그대로 들어 있습니다 */
+    if (!list && (raw.board !== undefined || raw.names || raw.counts || raw.theme || raw.title)) list = [raw];
+    if (!list || !list.length) list = [{}];
+    var sheets = normalizeDrawSheetList(list, opts);
+    if (!sheets.length) sheets = [createDrawSheet({ index: 0, rng: opts.rng })];
+    /* 예전 판을 옮겨 올 때 첫 시트 이름을 넘겨받을 수 있습니다 (예: '포인트 뽑기') */
+    if (opts.firstTitle && !String((list[0] || {}).title || (list[0] || {}).sheetTitle || '').trim()) {
+      sheets[0].title = normalizeDrawSheetTitle(opts.firstTitle, 0);
+    }
+    var activeId = drawSheetIdOf(raw.activeId);
+    var hit = false;
+    for (var k = 0; k < sheets.length; k++) if (sheets[k].id === activeId) hit = true;
+    if (!hit) activeId = sheets[0].id;
+    /* 시트마다 판이 비어 있으면 개수대로 새로 섞습니다 */
+    for (var j = 0; j < sheets.length; j++) {
+      if (!sheets[j].board) {
+        sheets[j].board = makeDrawBoard(sheets[j].counts, opts.rng);
+        sheets[j].open = '';
+        while (sheets[j].open.length < sheets[j].board.length) sheets[j].open += '0';
+        sheets[j].ev = { i: 0, r: 0, at: 0 };
+      }
+    }
+    return { v: 2, activeId: activeId, sheets: sheets };
+  }
+
+  /* 지금 고른 시트 (없으면 첫 시트) */
+  function drawStoreSheet(store, id) {
+    var list = (store && Array.isArray(store.sheets)) ? store.sheets : [];
+    var want = drawSheetIdOf(id);
+    for (var i = 0; i < list.length; i++) if (list[i].id === want) return list[i];
+    return list[0] || null;
+  }
+
+  /* 새 시트 추가 (가득 찼으면 null) — 새 시트가 곧바로 골라진 시트가 됩니다 */
+  function drawStoreAdd(store, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    if (!store || !Array.isArray(store.sheets)) return null;
+    if (store.sheets.length >= DRAW.SHEET_MAX) return null;
+    var seen = {}, i;
+    for (i = 0; i < store.sheets.length; i++) seen[store.sheets[i].id] = 1;
+    var sh = createDrawSheet({
+      id: opts.id || drawSheetId(opts.rng, seen),
+      title: opts.title,
+      index: store.sheets.length,
+      theme: opts.theme,
+      names: opts.names,
+      counts: opts.counts,
+      board: opts.board,
+      open: opts.open,
+      ev: opts.ev,
+      rng: opts.rng
+    });
+    store.sheets.push(sh);
+    store.v = 2;
+    store.activeId = sh.id;
+    return sh;
+  }
+
+  /* 시트 이름 바꾸기 */
+  function drawStoreRename(store, id, title) {
+    var sh = drawStoreSheet(store, id);
+    if (!sh) return null;
+    var idx = (store.sheets || []).indexOf(sh);
+    sh.title = normalizeDrawSheetTitle(title, idx < 0 ? 0 : idx);
+    return sh;
+  }
+
+  /* 시트 지우기 (마지막 한 장은 못 지움) */
+  function drawStoreRemove(store, id) {
+    var list = (store && Array.isArray(store.sheets)) ? store.sheets : [];
+    if (list.length <= 1) return false;
+    var want = drawSheetIdOf(id), idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === want) idx = i;
+    if (idx < 0) return false;
+    list.splice(idx, 1);
+    if (store.activeId === want) store.activeId = list[Math.min(idx, list.length - 1)].id;
+    return true;
+  }
+
+  /* 폰이 보낸 스냅샷(draw) → 이 기기의 시트 저장값 (시트 전체를 그대로 받아 옵니다) */
+  function drawStoreFromSnapshot(d) {
+    d = (d && typeof d === 'object') ? d : {};
+    var act = normalizeDrawSheet({
+      id: d.sheetId,
+      title: d.sheetTitle,
+      theme: d.theme,
+      names: d.names,
+      counts: d.counts,
+      board: d.board,
+      open: d.open,
+      ev: d.ev
+    }, 0);
+    var list = Array.isArray(d.sheets) ? d.sheets.slice(0, DRAW.SHEET_MAX) : [];
+    var hit = -1;
+    if (act.id) {
+      for (var i = 0; i < list.length; i++) if (drawSheetIdOf(list[i] && list[i].id) === act.id) hit = i;
+      if (hit >= 0) list[hit] = act;
+      else list.unshift(act);
+      list = list.slice(0, DRAW.SHEET_MAX);
+    }
+    var store = normalizeDrawStore({ v: 2, activeId: act.id, sheets: list });
+    return store;
+  }
+
+  /* 방에 올릴 뽑기 스냅샷 — 지금 시트의 판 + 시트 목록(다른 기기도 시트를 바꿀 수 있게) */
+  function drawSnapshot(raw) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var d = normalizeDraw(raw);
+    d.sheetId = drawSheetIdOf(raw.sheetId || raw.id);
+    d.sheetTitle = normalizeDrawSheetTitle(raw.sheetTitle || raw.title);
+    d.sheets = normalizeDrawSheetList(raw.sheets);
+    return d;
+  }
+
   /* 아직 뽑히지 않은 칸 수 (등급별 · 전체) */
   function drawRemaining(draw) {
     var d = normalizeDraw(draw);
@@ -1397,8 +1603,9 @@
       },
       /* 🧰 도구: 지금 열어 둔 도구('dice' 주사위 / 'draw' 추억의 뽑기) */
       tool: src.tool === 'draw' ? 'draw' : 'dice',
-      /* 🎟️ 추억의 뽑기판: 테마 · 상품 이름·개수 · 칸 배열 · 뽑힌 칸 · 마지막 당첨 */
-      draw: normalizeDraw(src.draw),
+      /* 🎟️ 추억의 뽑기판: 테마 · 상품 이름·개수 · 칸 배열 · 뽑힌 칸 · 마지막 당첨
+         · v21: 지금 고른 시트(sheetId·sheetTitle)와 시트 목록 전체(sheets) */
+      draw: drawSnapshot(src.draw),
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
     };
@@ -1527,6 +1734,17 @@
     normalizeDrawCount: normalizeDrawCount,
     drawCellTotal: drawCellTotal,
     drawRemaining: drawRemaining,
+    normalizeDrawSheetTitle: normalizeDrawSheetTitle,
+    createDrawSheet: createDrawSheet,
+    normalizeDrawSheet: normalizeDrawSheet,
+    normalizeDrawSheetList: normalizeDrawSheetList,
+    normalizeDrawStore: normalizeDrawStore,
+    drawStoreSheet: drawStoreSheet,
+    drawStoreAdd: drawStoreAdd,
+    drawStoreRename: drawStoreRename,
+    drawStoreRemove: drawStoreRemove,
+    drawStoreFromSnapshot: drawStoreFromSnapshot,
+    drawSnapshot: drawSnapshot,
     makeDrawBoard: makeDrawBoard,
     buildSyncState: buildSyncState,
     normalizeSyncState: normalizeSyncState,

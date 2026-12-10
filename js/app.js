@@ -31,6 +31,7 @@
     tabata: 'cp_tabata_v1',
     dice: 'cp_dice_v1',
     draw: 'cp_draw_v1',
+    drawStore: 'cp_draw_v2',
     tool: 'cp_tool_v1'
   };
 
@@ -54,8 +55,12 @@
     tool: 'dice',
     /* 🎲 주사위: min~max 숫자 범위 · value(나온 숫자) · at(폰↔PC 동기화 시각) · lastMs(결과까지 걸린 시간) */
     dice: { value: 0, min: 1, max: 6, custom: false, at: 0, rolling: false, lastMs: 0, landFace: 0, t1: 0, t2: 0, t3: 0, tick: 0 },
-    /* 🎟️ 추억의 뽑기: 테마 · 등수별 상품 이름/개수 · 칸 배열(board) · 뽑힌 칸(open) · 마지막 당첨(ev) */
-    draw: { theme: 'classic', names: ['100포인트', '50포인트', '30포인트', '10포인트'], counts: [1, 3, 6, 40], board: '', open: '', ev: { i: 0, r: 0, at: 0 } },
+    /* 🎟️ 추억의 뽑기 (v21: 시트 여러 장)
+       · drawStore = 저장 모양 { v:2, activeId, sheets:[시트...] }
+       · draw = 지금 고른 시트 한 장 { id, title, theme, names[5], counts[5], board, open, ev }
+       → 나머지 뽑기 코드는 늘 '지금 시트'만 봅니다 (loadDraw 에서 채웁니다) */
+    draw: null,
+    drawStore: { v: 2, activeId: '', sheets: [] },
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -814,28 +819,40 @@
     lastSfx: '', lastFx: '', lastPrize: null,
     gridSig: '', closeTimer: 0,
     /* 이 기기에서 뽑아서 띄운 당첨인지 / 폰에서 받아 띄운 당첨인지 */
-    evLocal: false, remoteOpen: false
+    evLocal: false, remoteOpen: false,
+    /* 🗑️ 시트 삭제 확인(두 번 누르기) 타이머 */
+    delArm: false, delTimer: 0
   };
 
-  /* ---------- 저장 ---------- */
+  /* ---------- 저장 (v21: 시트 여러 장) ---------- */
   function saveDraw() {
-    safeSet(LS.draw, JSON.stringify(App.draw));
+    safeSet(LS.drawStore, JSON.stringify(App.drawStore));
+  }
+
+  /* 고른 시트를 App.draw 로 묶습니다 — 나머지 뽑기 코드는 늘 '지금 시트'만 봅니다 */
+  function bindActiveDraw() {
+    var sh = C.drawStoreSheet(App.drawStore, App.drawStore.activeId);
+    if (!sh) {
+      sh = C.createDrawSheet({ index: 0 });
+      App.drawStore.sheets = [sh];
+    }
+    App.drawStore.activeId = sh.id;
+    App.draw = sh;
+    Draw.n = sh.board.length;
+    return sh;
   }
 
   function loadDraw() {
-    var raw = null;
-    try { raw = JSON.parse(safeGet(LS.draw) || 'null'); } catch (e) { raw = null; }
-    var d = C.normalizeDraw(raw || {});
-    /* 처음이거나 칸이 비어 있으면 설정한 개수대로 새 뽑기판을 만듭니다 */
-    if (!d.board) {
-      d.board = C.makeDrawBoard(d.counts);
-      d.open = '';
-      while (d.open.length < d.board.length) d.open += '0';
-      d.ev = { i: 0, r: 0, at: 0 };
-      safeSet(LS.draw, JSON.stringify(d));
+    var raw = null, legacy = null;
+    try { raw = JSON.parse(safeGet(LS.drawStore) || 'null'); } catch (e) { raw = null; }
+    if (!raw) {
+      /* v20 이하: 판 한 장(cp_draw_v1) → 1번 시트로 그대로 옮겨 옵니다 */
+      try { legacy = JSON.parse(safeGet(LS.draw) || 'null'); } catch (e) { legacy = null; }
     }
-    App.draw = d;
-    Draw.n = d.board.length;
+    /* 예전 판이 포인트 상품이었으니 시트 이름은 '포인트 뽑기'로 */
+    App.drawStore = C.normalizeDrawStore(raw || legacy || {}, { firstTitle: legacy ? '포인트 뽑기' : '' });
+    bindActiveDraw();
+    saveDraw();
   }
 
   /* ---------- 요약 ---------- */
@@ -950,6 +967,7 @@
       el.drawTotal.textContent = '총 ' + total + '칸' +
         (d.board.length && total !== d.board.length ? ' · 새 뽑기판을 누르면 ' + total + '칸으로 바뀝니다' : '');
     }
+    renderDrawSheets();
   }
 
   function setDrawCount(r, v) {
@@ -976,6 +994,7 @@
     if (el.viewDraw) el.viewDraw.dataset.theme = App.draw.theme;
     if (el.drawOv) el.drawOv.dataset.theme = App.draw.theme;
     if (el.drawTitle) el.drawTitle.textContent = drawTitleText();
+    if (el.drawSheetName) el.drawSheetName.textContent = App.draw.title;
     $$('#drawThemes .draw-theme').forEach(function (b) {
       var on = b.dataset.theme === App.draw.theme;
       b.classList.toggle('on', on);
@@ -996,17 +1015,166 @@
     Sfx.tap();
   }
 
+  /* ---------- 시트(판) 여러 장: 고르기 · 만들기 · 이름 · 지우기 ---------- */
+  function drawSheetIndex() {
+    var list = App.drawStore.sheets || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === App.drawStore.activeId) return i;
+    return 0;
+  }
+
+  function renderDrawSheets() {
+    var list = App.drawStore.sheets || [];
+    if (el.drawSheets) {
+      var html = [];
+      list.forEach(function (s) {
+        var on = s.id === App.drawStore.activeId;
+        html.push('<button type="button" class="draw-sheet' + (on ? ' on' : '') + '" data-sheet="' + esc(s.id) + '"' +
+          ' role="tab" aria-selected="' + (on ? 'true' : 'false') + '" title="' + esc(s.title) + '">' +
+          esc(s.title) + '</button>');
+      });
+      if (list.length < C.DRAW.SHEET_MAX) {
+        html.push('<button type="button" class="draw-sheet add" id="drawSheetAdd" title="새 뽑기 시트 만들기">＋ 새 시트</button>');
+      }
+      el.drawSheets.innerHTML = html.join('');
+    }
+    if (el.drawSheetName) el.drawSheetName.textContent = App.draw.title;
+    if (el.drawSheetTitle && document.activeElement !== el.drawSheetTitle) el.drawSheetTitle.value = App.draw.title;
+    var only = list.length < 2;
+    if (el.drawSheetDelBtn) {
+      el.drawSheetDelBtn.hidden = only;
+      el.drawSheetDelBtn.disabled = only;
+      if (only) disarmDrawSheetDel();
+    }
+    if (el.drawSheetNewBtn) el.drawSheetNewBtn.disabled = list.length >= C.DRAW.SHEET_MAX;
+    if (el.drawSheetHint) {
+      el.drawSheetHint.textContent = list.length >= C.DRAW.SHEET_MAX
+        ? '시트는 최대 ' + C.DRAW.SHEET_MAX + '장까지 만들어요.'
+        : '시트마다 상품 · 테마 · 뽑은 칸이 따로 저장돼요 (지금 ' + list.length + '/' + C.DRAW.SHEET_MAX + '장).';
+    }
+  }
+
+  /* 다른 시트로 전환 — 그 시트의 제목 · 테마 · 상품 구성 · 진행된 판으로 바뀝니다 */
+  function switchDrawSheet(id, opts) {
+    opts = opts || {};
+    var sh = C.drawStoreSheet(App.drawStore, id);
+    if (!sh) return false;
+    if (sh.id === App.drawStore.activeId && !opts.force) return false;
+    if (drawPrizeOpen()) closeDrawPrize(true);
+    App.drawStore.activeId = sh.id;
+    bindActiveDraw();
+    Draw.gridSig = '';
+    Draw.lastEvAt = 0;
+    Draw.armedAt = 0;
+    saveDraw();
+    renderDrawSheets();
+    renderDrawTheme();
+    renderDrawSettings();
+    renderDrawGrid(true);
+    requestAnimationFrame(drawLayout);
+    if (!opts.quiet) {
+      Sfx.tap();
+      toast('🎟️ ' + sh.title, 1500);
+    }
+    if (!opts.remote) publishNow();
+    return true;
+  }
+
+  /* 새 시트 — 새로 만들고 바로 설정(이름)을 열어 줍니다 */
+  function addDrawSheet(opts) {
+    opts = opts || {};
+    if (drawPrizeOpen()) closeDrawPrize(true);
+    var sh = C.drawStoreAdd(App.drawStore, { title: opts.title, index: (App.drawStore.sheets || []).length });
+    if (!sh) {
+      toast('시트는 최대 ' + C.DRAW.SHEET_MAX + '장까지 만들 수 있어요');
+      return null;
+    }
+    bindActiveDraw();
+    Draw.gridSig = '';
+    Draw.lastEvAt = 0;
+    saveDraw();
+    renderDrawSheets();
+    renderDrawTheme();
+    renderDrawSettings();
+    renderDrawGrid(true);
+    requestAnimationFrame(drawLayout);
+    Sfx.unlock();
+    Sfx.riffle();
+    toast('🎟️ 새 시트를 만들었어요 — 이름을 적어 주세요', 2000);
+    publishNow();
+    if (!opts.noCfg) openDrawCfg(true);
+    return sh;
+  }
+
+  function renameDrawSheet(v, quiet) {
+    var before = App.draw.title;
+    var sh = C.drawStoreRename(App.drawStore, App.draw.id, v);
+    if (!sh) return false;
+    if (sh.title === before) return false;
+    saveDraw();
+    renderDrawSheets();
+    if (!quiet) publishNow(); else publishSoon();
+    return true;
+  }
+
+  /* 🗑️ 이 시트 삭제 — 두 번 눌러 확인 (실수로 지우지 않게) */
+  function disarmDrawSheetDel() {
+    clearTimeout(Draw.delTimer);
+    Draw.delTimer = 0;
+    if (!el.drawSheetDelBtn) return;
+    el.drawSheetDelBtn.classList.remove('arm');
+    el.drawSheetDelBtn.textContent = '🗑️ 이 시트 삭제';
+  }
+
+  function removeDrawSheet() {
+    var list = App.drawStore.sheets || [];
+    if (list.length < 2) return false;
+    if (!Draw.delArm) {
+      Draw.delArm = true;
+      if (el.drawSheetDelBtn) {
+        el.drawSheetDelBtn.classList.add('arm');
+        el.drawSheetDelBtn.textContent = '정말 지울까요? (한 번 더)';
+      }
+      Draw.delTimer = setTimeout(function () { Draw.delArm = false; disarmDrawSheetDel(); }, 4000);
+      return false;
+    }
+    Draw.delArm = false;
+    disarmDrawSheetDel();
+    var title = App.draw.title;
+    if (drawPrizeOpen()) closeDrawPrize(true);
+    if (!C.drawStoreRemove(App.drawStore, App.draw.id)) return false;
+    bindActiveDraw();
+    Draw.gridSig = '';
+    Draw.lastEvAt = 0;
+    saveDraw();
+    renderDrawSheets();
+    renderDrawTheme();
+    renderDrawSettings();
+    renderDrawGrid(true);
+    requestAnimationFrame(drawLayout);
+    Sfx.tap();
+    toast('🗑️ "' + title + '" 시트를 지웠어요', 1800);
+    publishNow();
+    return true;
+  }
+
   /* ⚙️ 설정은 모달로만 — 닫으면 깔끔한 뽑기판으로 돌아옵니다 (판은 그대로) */
   function drawCfgOpen() { return !!(el.drawCfgModal && el.drawCfgModal.classList.contains('show')); }
 
-  function openDrawCfg() {
+  function openDrawCfg(focusTitle) {
     if (!el.drawCfgModal) return;
     renderDrawSettings();
+    var wasOpen = el.drawCfgModal.classList.contains('show');
     el.drawCfgModal.classList.add('show');
     if (el.drawCfgBtn) el.drawCfgBtn.setAttribute('aria-expanded', 'true');
-    pushAux();
+    if (!wasOpen) pushAux();
     Sfx.tap();
-    setTimeout(function () { try { el.drawName0.focus(); el.drawName0.select(); } catch (e) {} }, 60);
+    setTimeout(function () {
+      try {
+        var f = focusTitle && el.drawSheetTitle ? el.drawSheetTitle : el.drawName0;
+        f.focus();
+        f.select();
+      } catch (e) {}
+    }, 60);
   }
 
   function closeDrawCfg(fromHistory) {
@@ -2705,8 +2873,17 @@
       },
       dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling },
       tool: App.tool,
-      draw: App.draw
+      /* 지금 시트의 판 + 시트 목록 전체 (PC/TV에서도 시트를 바꿀 수 있게) */
+      draw: drawSyncPayload()
     }, Sync.senderId, syncServerNow());
+  }
+
+  function drawSyncPayload() {
+    var d = App.draw;
+    return {
+      theme: d.theme, names: d.names, counts: d.counts, board: d.board, open: d.open, ev: d.ev,
+      sheetId: d.id, sheetTitle: d.title, sheets: App.drawStore.sheets
+    };
   }
 
   function publishNow() {
@@ -2841,28 +3018,64 @@
     rollDice(val, at || App.dice.at);
   }
 
-  /* 폰에서 뽑은 칸·새 뽑기판·테마를 이 화면(PC/TV)에도 그대로 */
+  /* 폰에서 뽑은 칸·새 뽑기판·테마·시트를 이 화면(PC/TV)에도 그대로 */
   function applyRemoteDraw(n) {
     var d = n.draw;
     if (!d || typeof d !== 'object') return;
     /* 예전 버전(v18 이하)이 보낸 스냅샷에는 draw 가 없습니다 — 이 기기의 뽑기판을 지우지 않습니다 */
     if (!n.raw || !n.raw.draw || typeof n.raw.draw !== 'object') return;
-    var sig = d.theme + '|' + d.board + '|' + d.open + '|' + d.names.join(',') + '|' + d.counts.join(',');
+    var sheets = (d.sheets && d.sheets.length) ? d.sheets : null;
+    var sheetSig = sheets ? sheets.map(function (s) {
+      return [s.id, s.title, s.theme, s.board, s.open, (s.names || []).join('/'), (s.counts || []).join('/')].join(':');
+    }).join('|') : '';
+    var sig = d.theme + '|' + d.board + '|' + d.open + '|' + d.names.join(',') + '|' + d.counts.join(',') +
+      '|' + (d.sheetId || '') + '|' + (d.sheetTitle || '') + '|' + sheetSig;
     var boardChanged = String(d.board) !== String(App.draw.board);
+    var sheetChanged = !!d.sheetId && d.sheetId !== App.draw.id;
     if (sig !== (App._syncDrawSig || '')) {
       App._syncDrawSig = sig;
-      App.draw.theme = d.theme;
-      App.draw.names = d.names.slice();
-      App.draw.counts = d.counts.slice();
-      App.draw.board = d.board;
-      App.draw.open = d.open;
-      App.draw.ev = d.ev;
+      if (d.sheetId) {
+        /* v21: 폰이 가진 시트 전체를 그대로 받아 옵니다 (이 화면에서도 시트 전환이 됩니다) */
+        if (sheets) {
+          App.drawStore = C.drawStoreFromSnapshot(d);
+        } else {
+          /* 목록은 없고 고른 시트만 온 경우 — 이 기기 목록에서 그 시트를 찾아 채웁니다 */
+          var sh = null, list = App.drawStore.sheets || [];
+          for (var i = 0; i < list.length; i++) if (list[i].id === d.sheetId) sh = list[i];
+          if (!sh) {
+            sh = C.createDrawSheet({ id: d.sheetId, title: d.sheetTitle, index: list.length });
+            list.push(sh);
+            App.drawStore.sheets = list;
+          }
+          sh.title = d.sheetTitle || sh.title;
+          sh.theme = d.theme;
+          sh.names = d.names.slice();
+          sh.counts = d.counts.slice();
+          sh.board = d.board;
+          sh.open = d.open;
+          sh.ev = d.ev;
+          App.drawStore.activeId = sh.id;
+        }
+        bindActiveDraw();
+      } else {
+        /* v20 이하: 시트 정보 없이 판만 옵니다 — 지금 시트에 그대로 적용 */
+        App.draw.theme = d.theme;
+        App.draw.names = d.names.slice();
+        App.draw.counts = d.counts.slice();
+        App.draw.board = d.board;
+        App.draw.open = d.open;
+        App.draw.ev = d.ev;
+      }
       saveDraw();
-      if (boardChanged) {
+      if (boardChanged || sheetChanged) {
         Draw.gridSig = '';
-        Draw.lastEvAt = 0;
+        /* 시트를 바꿔 온 경우 그 시트에 남아 있던 지난 당첨은 다시 띄우지 않습니다 */
+        Draw.lastEvAt = sheetChanged ? (Number(d.ev && d.ev.at) || 0) : 0;
+        Draw.evLocal = false;
+        Draw.remoteOpen = false;
         closeDrawPrize(true);
       }
+      renderDrawSheets();
       renderDrawTheme();
       renderDrawSettings();
       if (App.view === 'dice' && App.tool === 'draw') {
@@ -3548,6 +3761,36 @@
     if (el.drawCfgBtn) {
       el.drawCfgBtn.addEventListener('click', function () { Sfx.unlock(); openDrawCfg(); });
     }
+    /* 시트 칩 줄 — 다른 시트로 전환 · ＋ 새 시트 */
+    if (el.drawSheets) {
+      el.drawSheets.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('.draw-sheet') : null;
+        if (!b) return;
+        Sfx.unlock();
+        if (b.classList.contains('add')) addDrawSheet();
+        else switchDrawSheet(b.dataset.sheet);
+      });
+    }
+    /* ⚙️ 설정 안: 시트 이름 · 새 시트 · 이 시트 삭제 */
+    if (el.drawSheetTitle) {
+      el.drawSheetTitle.addEventListener('input', function () { renameDrawSheet(el.drawSheetTitle.value, true); });
+      el.drawSheetTitle.addEventListener('change', function () { renameDrawSheet(el.drawSheetTitle.value); });
+      el.drawSheetTitle.addEventListener('blur', function () {
+        renameDrawSheet(el.drawSheetTitle.value);
+        el.drawSheetTitle.value = App.draw.title;
+      });
+    }
+    if (el.drawSheetNewBtn) {
+      el.drawSheetNewBtn.addEventListener('click', function () { Sfx.unlock(); addDrawSheet(); });
+    }
+    if (el.drawSheetDelBtn) {
+      el.drawSheetDelBtn.addEventListener('click', function () {
+        Sfx.unlock();
+        if (removeDrawSheet()) {
+          if (drawCfgOpen()) renderDrawSettings();
+        }
+      });
+    }
     if (el.drawCfgClose) el.drawCfgClose.addEventListener('click', function () { closeDrawCfg(); });
     if (el.drawCfgBack) el.drawCfgBack.addEventListener('click', function () { closeDrawCfg(); });
     if (el.drawNewBtn) {
@@ -4067,6 +4310,12 @@
     el.drawCfgClose = $('#drawCfgClose');
     el.drawCfgBack = $('#drawCfgBack');
     el.drawTitle = $('#drawTitle');
+    el.drawSheets = $('#drawSheets');
+    el.drawSheetName = $('#drawSheetName');
+    el.drawSheetTitle = $('#drawSheetTitle');
+    el.drawSheetNewBtn = $('#drawSheetNewBtn');
+    el.drawSheetDelBtn = $('#drawSheetDelBtn');
+    el.drawSheetHint = $('#drawSheetHint');
     el.drawNewBtn = $('#drawNewBtn');
     el.drawTotal = $('#drawTotal');
     el.drawName0 = $('#drawName0');
@@ -4399,6 +4648,20 @@
             return {
               theme: d.theme,
               themeAttr: el.viewDraw ? el.viewDraw.dataset.theme : '',
+              /* v21: 시트(판) 여러 장 */
+              sheetId: d.id || '',
+              sheetTitle: d.title || '',
+              sheetCount: App.drawStore.sheets.length,
+              sheetName: el.drawSheetName ? el.drawSheetName.textContent : '',
+              sheets: $$('#drawSheets .draw-sheet').map(function (b) {
+                return { id: b.dataset.sheet || '', title: b.textContent.trim(), on: b.classList.contains('on'), add: b.classList.contains('add') };
+              }),
+              sheetStore: App.drawStore.sheets.map(function (s) {
+                var rr = C.drawRemaining(s);
+                return { id: s.id, title: s.title, theme: s.theme, n: s.board.length, left: rr.left, counts: s.counts.slice(), names: s.names.slice() };
+              }),
+              delArmed: !!Draw.delArm,
+              delShown: el.drawSheetDelBtn ? !el.drawSheetDelBtn.hidden : false,
               names: d.names.slice(),
               counts: d.counts.slice(),
               n: d.board.length,

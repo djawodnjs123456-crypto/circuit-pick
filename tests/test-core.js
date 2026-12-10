@@ -946,6 +946,116 @@
   eq('연동: 도구 없는 예전 스냅샷은 주사위', C.normalizeSyncState({ view: 'dice' }).tool, 'dice');
   eq('연동: 뽑기판 없는 스냅샷도 열림', C.normalizeSyncState({ view: 'dice', draw: null }).draw.board, '');
 
+  /* ---------------- v21: 🎟️ 뽑기 시트 여러 장 ---------------- */
+  eq('시트: 최대 10장', C.DRAW.SHEET_MAX, 10);
+  eq('시트: 이름 기본값(첫 시트)', C.normalizeDrawSheetTitle('', 0), '기본 뽑기');
+  eq('시트: 이름 기본값(2번째부터)', C.normalizeDrawSheetTitle('', 1), '뽑기 2');
+  eq('시트: 이름 공백 정리', C.normalizeDrawSheetTitle('  놀이체육   뽑기 ', 0), '놀이체육 뽑기');
+  eq('시트: 이름 12자까지만', C.normalizeDrawSheetTitle('가나다라마바사아자차카타파하', 0).length, C.DRAW.SHEET_TITLE_MAX);
+
+  /* 예전(cp_draw_v1) 판 한 장 → 1번 시트로 그대로 */
+  var legacyBoard = '01234';
+  while (legacyBoard.length < 50) legacyBoard += '0';
+  var legacyOpen = '1';
+  while (legacyOpen.length < 50) legacyOpen += '0';
+  var legacy = {
+    theme: 'christmas',
+    names: ['1등상', '2등상', '3등상', '나머지상', '꽝!'],
+    counts: [2, 3, 6, 30, 10],
+    board: legacyBoard, open: legacyOpen, ev: { i: 1, r: 0, at: 1700000000000 }
+  };
+  var stL = C.normalizeDrawStore(legacy);
+  eq('시트: 예전 판은 시트 1장', stL.sheets.length, 1);
+  eq('시트: 예전 판 내용 그대로 (테마·판·뽑은 칸·당첨)',
+    [stL.sheets[0].theme, stL.sheets[0].board, stL.sheets[0].open, stL.sheets[0].ev.i, stL.sheets[0].names[0]],
+    ['christmas', legacyBoard, legacyOpen, 1, '1등상']);
+  eq('시트: 예전 판 첫 시트 이름 기본값', stL.sheets[0].title, '기본 뽑기');
+  eq('시트: 예전 판 이름 지정 가능', C.normalizeDrawStore(legacy, { firstTitle: '포인트 뽑기' }).sheets[0].title, '포인트 뽑기');
+  eq('시트: 고른 시트는 첫 시트', stL.activeId, stL.sheets[0].id);
+
+  /* 처음 → 시트 한 장 · 새 시트 추가 · 독립 상태 */
+  var stA = C.normalizeDrawStore({});
+  eq('시트: 처음엔 1장', stA.sheets.length, 1);
+  eq('시트: 처음 시트는 50칸', stA.sheets[0].board.length, 50);
+  eq('시트: 처음 시트는 뽑은 칸 없음', stA.sheets[0].open.replace(/0/g, ''), '');
+  var shA = stA.sheets[0];
+  var shB = C.drawStoreAdd(stA, { title: '놀이체육 뽑기', rng: seeded(4) });
+  eq('시트: 새 시트 추가 → 2장', stA.sheets.length, 2);
+  eq('시트: 새 시트가 곧바로 골라짐', stA.activeId, shB && shB.id);
+  eq('시트: 새 시트 이름', shB && shB.title, '놀이체육 뽑기');
+  ok('시트: 시트마다 id 다름', shA.id !== shB.id, shA.id + ' / ' + shB.id);
+  eq('시트: 새 시트도 자기 판 50칸', shB.board.length, 50);
+  eq('시트: 새 시트는 빈 판', shB.open.replace(/0/g, ''), '');
+  shA.open = '1' + shA.open.slice(1);
+  eq('시트: A에 뽑으면 A만 바뀜', [shA.open.charAt(0), shB.open.charAt(0)], ['1', '0']);
+  eq('시트: id로 시트 찾기', C.drawStoreSheet(stA, shA.id).id, shA.id);
+  eq('시트: 없는 id면 첫 시트', C.drawStoreSheet(stA, 'nope').id, shA.id);
+  eq('시트: 다른 시트로 전환(고른 시트 id)', (stA.activeId = shA.id, C.drawStoreSheet(stA, stA.activeId).title), '기본 뽑기');
+
+  /* 이름 바꾸기 */
+  eq('시트: 이름 바꾸기', C.drawStoreRename(stA, shB.id, '  포인트 뽑기 ').title, '포인트 뽑기');
+  eq('시트: 바꾼 이름이 저장됨', C.drawStoreSheet(stA, shB.id).title, '포인트 뽑기');
+  eq('시트: 다른 시트 이름은 그대로', shA.title, '기본 뽑기');
+  eq('시트: 빈 이름은 기본값으로', C.drawStoreRename(stA, shB.id, '   ').title, '뽑기 2');
+
+  /* 삭제 */
+  var stD = C.normalizeDrawStore({});
+  C.drawStoreAdd(stD, { title: 'B' });
+  C.drawStoreAdd(stD, { title: 'C' });
+  eq('시트: 3장', stD.sheets.length, 3);
+  var delOk = C.drawStoreRemove(stD, stD.activeId);
+  eq('시트: 고른 시트 삭제', delOk, true);
+  eq('시트: 삭제 뒤 2장', stD.sheets.map(function (s) { return s.title; }), ['기본 뽑기', 'B']);
+  eq('시트: 삭제한 시트가 골라져 있지 않음', stD.sheets.some(function (s) { return s.id === stD.activeId; }), true);
+  eq('시트: 없는 id 삭제는 false', C.drawStoreRemove(stD, 'zzz'), false);
+  var stOne = C.normalizeDrawStore({});
+  eq('시트: 마지막 한 장은 못 지움', C.drawStoreRemove(stOne, stOne.activeId), false);
+
+  /* 최대 10장 */
+  var stMax = C.normalizeDrawStore({});
+  for (var mi = 0; mi < 12; mi++) C.drawStoreAdd(stMax, { rng: seeded(100 + mi) });
+  eq('시트: 최대 10장까지만', stMax.sheets.length, 10);
+  eq('시트: 10장이면 더 안 만들어짐', C.drawStoreAdd(stMax, {}), null);
+  var idsSeen = {}, dupId = null;
+  stMax.sheets.forEach(function (s) { if (idsSeen[s.id]) dupId = s.id; idsSeen[s.id] = 1; });
+  eq('시트: id 중복 없음', dupId, null);
+
+  /* 저장 → 다시 읽기 */
+  var stRound = C.normalizeDrawStore(JSON.parse(JSON.stringify(stD)));
+  eq('시트: 저장했다가 읽어도 그대로',
+    [stRound.sheets.map(function (s) { return s.title; }), stRound.activeId],
+    [stD.sheets.map(function (s) { return s.title; }), stD.activeId]);
+  eq('시트: 이상한 모양도 1장으로 살아남음', C.normalizeDrawStore('nope').sheets.length, 1);
+  eq('시트: 시트 10장 넘게 저장돼도 10장만', C.normalizeDrawStore({ sheets: new Array(15) }).sheets.length, 10);
+
+  /* 연동 스냅샷 (v21) */
+  var stSync = C.normalizeDrawStore({});
+  C.drawStoreAdd(stSync, { title: '놀이체육 뽑기', rng: seeded(7) });
+  var actSync = C.drawStoreSheet(stSync, stSync.activeId);
+  var snapS = C.buildSyncState({
+    view: 'dice', tool: 'draw',
+    draw: {
+      theme: actSync.theme, names: actSync.names, counts: actSync.counts, board: actSync.board, open: actSync.open, ev: actSync.ev,
+      sheetId: actSync.id, sheetTitle: actSync.title, sheets: stSync.sheets
+    }
+  }, 'devA', 1700000000123);
+  eq('연동: 지금 시트 id·이름', [snapS.draw.sheetId, snapS.draw.sheetTitle], [actSync.id, '놀이체육 뽑기']);
+  eq('연동: 시트 목록도 함께', snapS.draw.sheets.map(function (s) { return s.title; }), ['기본 뽑기', '놀이체육 뽑기']);
+  eq('연동: 시트마다 판·상품', snapS.draw.sheets.map(function (s) { return s.board.length; }), [50, 50]);
+  var backS = C.normalizeSyncState(JSON.parse(JSON.stringify(snapS)));
+  eq('연동: 받은 쪽도 시트 그대로', [backS.draw.sheets.length, backS.draw.sheetId, backS.draw.sheetTitle],
+    [2, actSync.id, '놀이체육 뽑기']);
+  var fromSnap = C.drawStoreFromSnapshot(backS.draw);
+  eq('연동: 받은 스냅샷 → 시트 저장값', [fromSnap.sheets.length, fromSnap.activeId], [2, actSync.id]);
+  eq('연동: 받은 뒤 고른 시트 내용', C.drawStoreSheet(fromSnap, fromSnap.activeId).board, actSync.board);
+  var noSheetSnap = C.buildSyncState({ view: 'dice', draw: { theme: 'classic', board: '01', open: '10' } }, 'devA', 5);
+  eq('연동: 시트 정보 없는 스냅샷도 옛 방식대로', [noSheetSnap.draw.sheetId, noSheetSnap.draw.sheets.length], ['', 0]);
+  eq('연동: v20 스냅샷 그대로 읽힘',
+    (function () {
+      var o = C.normalizeSyncState({ view: 'dice', tool: 'draw', draw: { theme: 'halloween', board: '0011', open: '1000', ev: { i: 1, r: 0, at: 9 } } });
+      return [o.draw.board, o.draw.theme, o.draw.sheetId];
+    })(), ['0011', 'halloween', '']);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

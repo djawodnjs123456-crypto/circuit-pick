@@ -1685,8 +1685,11 @@
   .draw-cell .dc-rank.r3{background:#64748b; color:#fff}
   .draw-cell .dc-rank.r4{background:#94a3b8; color:#0f172a}
   .draw-cell .dc-prize{
-    z-index:2; max-width:96%; font-size:calc(var(--cellw, 56px) * .19); font-weight:900; line-height:1.1;
-    text-align:center; color:var(--d-open-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    z-index:2; max-width:96%; font-size:calc(var(--cellw, 56px) * .19); font-weight:900; line-height:1.05;
+    text-align:center; color:var(--d-open-ink);
+    /* 상품 이름이 길어도 첫 줄에서 '…'로 끝나지 않게 두 줄까지 */
+    white-space:normal; word-break:keep-all; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   }
   .draw-cell.just{animation:drawCellPop .45s ease-out}
   @keyframes drawCellPop{

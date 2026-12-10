@@ -723,6 +723,49 @@ def check_sheets(page, label, shots=None):
     check(f"{label} 시트 삭제 뒤 넘침 없음", ok, str(o))
 
 
+def check_migrate(browser, base):
+    """v20 이하(cp_draw_v1) 판 하나 → v21 첫 시트('포인트 뽑기')로 그대로 옮겨 오는지"""
+    section("5) v20 저장값(cp_draw_v1) → 시트 1장 마이그레이션")
+    ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+    page.goto(base, wait_until="load")
+    page.wait_for_function("() => window.CircuitPickTest && window.CircuitPickTest.state", timeout=15000)
+    legacy = {
+        "theme": "christmas",
+        "names": ["1등 상품", "2등 상품", "3등 상품", "나머지 상품", "꽝!"],
+        "counts": [1, 2, 3, 4, 0],
+        "board": "0011222333",
+        "open": "1100000000",
+        "ev": {"i": 2, "r": 0, "at": 1700000000000}
+    }
+    page.evaluate("(o) => { localStorage.clear(); localStorage.setItem('cp_draw_v1', JSON.stringify(o)); }", legacy)
+    page.reload(wait_until="load")
+    page.wait_for_function("() => window.CircuitPickTest && window.CircuitPickTest.state", timeout=15000)
+    enter_draw(page)
+    page.wait_for_timeout(300)
+    st = page.evaluate("() => CircuitPickTest.state().draw")
+    check("마이그레이션: 예전 판이 시트 1장으로", st["sheetCount"] == 1, str(st["sheetCount"]))
+    check("마이그레이션: 시트 이름 '포인트 뽑기'", st["sheetTitle"] == "포인트 뽑기", st["sheetTitle"])
+    check("마이그레이션: 판·테마·상품 그대로",
+          st["board"] == legacy["board"] and st["theme"] == "christmas" and st["names"] == legacy["names"],
+          f"{st['board']} / {st['theme']} / {st['names']}")
+    check("마이그레이션: 뽑은 칸(1·2번) 그대로", st["opened"] == [1, 2] and st["n"] == 10, f"{st['opened']} n={st['n']}")
+    saved = page.evaluate("() => localStorage.getItem('cp_draw_v2')")
+    ok_saved = False
+    try:
+        ok_saved = json.loads(saved)["sheets"][0]["title"] == "포인트 뽑기"
+    except Exception:
+        ok_saved = False
+    check("마이그레이션: cp_draw_v2 로 저장됨", ok_saved, str(saved)[:80])
+    chips = page.evaluate("() => [...document.querySelectorAll('#drawSheets .draw-sheet')].map(b => b.textContent.trim())")
+    check("마이그레이션: 칩은 포인트 뽑기 + ＋ 새 시트", chips == ["포인트 뽑기", "＋ 새 시트"], str(chips))
+    check("마이그레이션: 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:3]))
+    ctx.close()
+
+
 def check_back(page, label):
     page.click("#backBtn")
     page.wait_for_function("() => CircuitPickTest.state().view === 'home'", timeout=5000)
@@ -994,8 +1037,8 @@ def main():
         ctx.close()
 
         check_sync(browser, base)
+        check_migrate(browser, base)
         browser.close()
-
     section("배포 확인")
     if not live:
         idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()

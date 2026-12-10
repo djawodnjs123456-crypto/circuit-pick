@@ -802,7 +802,7 @@
     christmas: ['❄', '✦', '🎄', '🎁'],
     halloween: ['🎃', '👻', '🍬', '🕸']
   };
-  var DRAW_FX = ['first', 'second', 'third', 'rest'];
+  var DRAW_FX = ['first', 'second', 'third', 'rest', 'blank'];
   var DRAW_CONF = {
     classic: ['#ffd93b', '#f59e0b', '#2f69ea', '#ef4444', '#10b981', '#ffffff'],
     christmas: ['#f6d069', '#e11d2e', '#ffffff', '#2e7d4f', '#b8f2c9'],
@@ -845,10 +845,11 @@
     if (!el.drawSum) return;
     var rem = drawRemain();
     var d = App.draw;
-    var parts = [0, 1, 2, 3].map(function (r) {
-      return '<span class="ds r' + r + (rem.ranks[r] ? '' : ' done') + '" title="' + esc(d.names[r]) + '">' +
-        C.DRAW.RANKS[r] + ' <span class="ds-name">' + esc(d.names[r]) + '</span> <b>' + rem.ranks[r] + '</b></span>';
-    });
+    var parts = [];
+    for (var r = 0; r < C.DRAW.RANK_N; r++) {
+      parts.push('<span class="ds r' + r + (rem.ranks[r] ? '' : ' done') + '" title="' + esc(d.names[r]) + '">' +
+        C.DRAW.RANKS[r] + ' <span class="ds-name">' + esc(d.names[r]) + '</span> <b>' + rem.ranks[r] + '</b></span>');
+    }
     parts.push('<span class="ds-all">남은 <b>' + rem.left + '</b>/' + rem.total + '</span>');
     el.drawSum.innerHTML = parts.join('<span class="ds-sep">·</span>');
   }
@@ -937,7 +938,7 @@
   /* ---------- 설정 (상품 이름 · 개수) ---------- */
   function renderDrawSettings() {
     var d = App.draw;
-    for (var r = 0; r < 4; r++) {
+    for (var r = 0; r < C.DRAW.RANK_N; r++) {
       var nameEl = el['drawName' + r];
       var cntEl = el['drawCnt' + r];
       if (nameEl && document.activeElement !== nameEl) nameEl.value = d.names[r];
@@ -1102,15 +1103,24 @@
     clearTimeout(Draw.closeTimer);
     Draw.evLocal = !remote;
     Draw.remoteOpen = !!remote;
-    var rank = Math.max(0, Math.min(3, Math.round(Number(r) || 0)));
+    var rank = Math.max(0, Math.min(C.DRAW.RANK_N - 1, Math.round(Number(r) || 0)));
     el.drawOv.dataset.theme = App.draw.theme;
+    el.drawOv.dataset.rank = String(rank);
     el.drawOvRank.textContent = C.DRAW.RANKS[rank];
     el.drawOvRank.className = 'ov-rank r' + rank;
-    el.drawOvTitle.textContent = '축하합니다!';
+    /* 꽝은 축하 대신 아쉬운 한마디 */
+    el.drawOvTitle.textContent = rank === C.DRAW.BLANK ? '아쉽네요!' : '축하합니다!';
     el.drawOvPrize.textContent = App.draw.names[rank];
     el.drawOvNo.textContent = '🎟️ ' + num + '번';
-    el.drawOv.className = 'draw-ov show fx-' + DRAW_FX[rank];
+    el.drawOv.className = 'draw-ov show fx-' + (DRAW_FX[rank] || 'rest');
     el.drawOv.hidden = false;
+    /* iOS Safari: 닫았다 다시 열면 ovPop 이 다시 돌지 않고 opacity:0 에 멈추던 문제 →
+       카드 애니메이션을 매번 새로 걸어 줍니다 */
+    if (el.drawOvCard) {
+      el.drawOvCard.style.animation = 'none';
+      void el.drawOvCard.offsetWidth;
+      el.drawOvCard.style.animation = '';
+    }
     spawnConfetti(rank);
     Sfx.unlock();
     Sfx.drawTear();
@@ -1169,7 +1179,7 @@
 
   /* 설정 입력창에 지금 적힌 값을 그대로 읽어 둡니다 (초기화 직전) */
   function syncDrawCfgInputs() {
-    for (var r = 0; r < 4; r++) {
+    for (var r = 0; r < C.DRAW.RANK_N; r++) {
       var nameEl = el['drawName' + r];
       var cntEl = el['drawCnt' + r];
       if (nameEl) App.draw.names[r] = C.normalizeDrawName(nameEl.value, r);
@@ -3543,7 +3553,7 @@
     if (el.drawNewBtn) {
       el.drawNewBtn.addEventListener('click', function () { Sfx.unlock(); newDrawBoard(); });
     }
-    [0, 1, 2, 3].forEach(function (r) {
+    [0, 1, 2, 3, 4].forEach(function (r) {
       var nameEl = el['drawName' + r];
       var cntEl = el['drawCnt' + r];
       if (nameEl) {
@@ -4063,10 +4073,12 @@
     el.drawName1 = $('#drawName1');
     el.drawName2 = $('#drawName2');
     el.drawName3 = $('#drawName3');
+    el.drawName4 = $('#drawName4');
     el.drawCnt0 = $('#drawCnt0');
     el.drawCnt1 = $('#drawCnt1');
     el.drawCnt2 = $('#drawCnt2');
     el.drawCnt3 = $('#drawCnt3');
+    el.drawCnt4 = $('#drawCnt4');
     el.drawOv = $('#drawOv');
     el.drawFx = $('#drawFx');
     el.drawOvCard = $('#drawOvCard');

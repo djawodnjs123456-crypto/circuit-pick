@@ -1242,20 +1242,28 @@
 
   /* =========================================================
    * 7-b. 🎟️ 추억의 뽑기 (문방구 뽑기판)
-   *   · 1등·2등·3등·나머지 네 등급의 상품 이름과 개수로 칸을 만듭니다.
-   *   · board = 칸마다 등급 숫자('0'~'3')를 이어 붙인 글자, open = '1'이면 뽑힌 칸.
+   *   · 1등·2등·3등·나머지·꽝 다섯 등급의 상품 이름과 개수로 칸을 만듭니다.
+   *   · board = 칸마다 등급 숫자('0'~'4')를 이어 붙인 글자, open = '1'이면 뽑힌 칸.
    *     (칸이 200개까지라 숫자 배열보다 글자 하나가 방(RTDB)에 가볍습니다)
+   *   · '4' = 꽝. 예전에 저장된 판('0'~'3')은 그대로 읽힙니다(꽝 칸이 없을 뿐).
    * ======================================================= */
   var DRAW = {
     THEMES: ['classic', 'christmas', 'halloween'],
     THEME_LABELS: { classic: '기본', christmas: '크리스마스', halloween: '할로윈' },
-    RANKS: ['1등', '2등', '3등', '나머지'],
-    NAMES: ['100포인트', '50포인트', '30포인트', '10포인트'],
-    COUNTS: [1, 3, 6, 40],
+    RANKS: ['1등', '2등', '3등', '나머지', '꽝'],
+    /* 4번(꽝)은 상품 대신 '꽝' 문구를 씁니다 */
+    BLANK: 4,
+    NAMES: ['100포인트', '50포인트', '30포인트', '10포인트', '다음 기회에!'],
+    COUNTS: [1, 3, 6, 30, 10],
     MIN_CELLS: 1,
     MAX_CELLS: 200,
     NAME_MAX: 14
   };
+
+  /* 등급 개수(1등~꽝) — 화면·저장·연동이 모두 이 값을 씁니다 */
+  DRAW.RANK_N = DRAW.RANKS.length;
+  /* 판에 쓸 수 없는 글자(등급 숫자 0~4 이외) */
+  var DRAW_BOARD_BAD = new RegExp('[^0-' + (DRAW.RANK_N - 1) + ']', 'g');
 
   function normalizeDrawTheme(v) {
     var t = String(v == null ? '' : v);
@@ -1273,17 +1281,17 @@
     return Math.min(DRAW.MAX_CELLS, n);
   }
 
-  /* 개수 네 개 → 총 칸 수 */
+  /* 개수 다섯 개 → 총 칸 수 */
   function drawCellTotal(counts) {
     var t = 0;
-    for (var i = 0; i < 4; i++) t += normalizeDrawCount((counts || [])[i]);
+    for (var i = 0; i < DRAW.RANK_N; i++) t += normalizeDrawCount((counts || [])[i]);
     return t;
   }
 
   /* 개수대로 등급을 채운 칸 배열을 무작위로 섞어 만듭니다 (rnd 는 테스트용) */
   function makeDrawBoard(counts, rnd) {
     var arr = [];
-    for (var r = 0; r < 4; r++) {
+    for (var r = 0; r < DRAW.RANK_N; r++) {
       var c = normalizeDrawCount((counts || [])[r]);
       for (var k = 0; k < c; k++) arr.push(String(r));
     }
@@ -1302,11 +1310,12 @@
     var names = [], counts = [];
     var rawNames = Array.isArray(raw.names) ? raw.names : [];
     var rawCounts = Array.isArray(raw.counts) ? raw.counts : [];
-    for (var i = 0; i < 4; i++) {
+    /* 예전 저장값(cp_draw_v1)은 이름·개수가 네 개뿐 → 꽝(5번째)은 기본값으로 채웁니다 */
+    for (var i = 0; i < DRAW.RANK_N; i++) {
       names.push(normalizeDrawName(rawNames[i], i));
       counts.push(normalizeDrawCount(rawCounts[i] == null ? DRAW.COUNTS[i] : rawCounts[i]));
     }
-    var board = String(raw.board == null ? '' : raw.board).replace(/[^0-3]/g, '').slice(0, DRAW.MAX_CELLS);
+    var board = String(raw.board == null ? '' : raw.board).replace(DRAW_BOARD_BAD, '').slice(0, DRAW.MAX_CELLS);
     var open = String(raw.open == null ? '' : raw.open).replace(/[^0-1]/g, '').slice(0, DRAW.MAX_CELLS);
     while (open.length < board.length) open += '0';
     open = open.slice(0, board.length);
@@ -1322,7 +1331,7 @@
       open: open,
       ev: {
         i: (isFinite(evI) && evI >= 1 && evI <= board.length) ? evI : 0,
-        r: (isFinite(evR) && evR >= 0 && evR <= 3) ? evR : 0,
+        r: (isFinite(evR) && evR >= 0 && evR < DRAW.RANK_N) ? evR : 0,
         at: (isFinite(evAt) && evAt > 0) ? Math.round(evAt) : 0
       }
     };
@@ -1331,10 +1340,12 @@
   /* 아직 뽑히지 않은 칸 수 (등급별 · 전체) */
   function drawRemaining(draw) {
     var d = normalizeDraw(draw);
-    var rem = [0, 0, 0, 0], left = 0;
+    var rem = [], left = 0;
+    for (var k = 0; k < DRAW.RANK_N; k++) rem.push(0);
     for (var i = 0; i < d.board.length; i++) {
       if (d.open.charAt(i) === '1') continue;
       var r = Number(d.board.charAt(i)) || 0;
+      if (!(r >= 0 && r < DRAW.RANK_N)) r = 0;
       rem[r]++;
       left++;
     }

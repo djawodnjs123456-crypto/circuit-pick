@@ -279,10 +279,19 @@
     tone(320, 0.07, 0.05, 'triangle', 0.02, 180);
   }
 
-  /* 등수별 당첨음: 0=1등 1=2등 2=3등 3=나머지 */
+  /* 등수별 당첨음: 0=1등 1=2등 2=3등 3=나머지 4=꽝 */
   function drawPrize(rank) {
     if (!ready()) return;
-    var r = Math.max(0, Math.min(3, Math.round(Number(rank) || 0)));
+    var r = Math.max(0, Math.min(4, Math.round(Number(rank) || 0)));
+
+    /* 꽝 — 유쾌하게 꺾이는 띠-용~ (내려가는 두음 + 툭) */
+    if (r === 4) {
+      tone(620, 0.34, 0.11, 'sawtooth', 0, 300);
+      tone(300, 0.26, 0.09, 'triangle', 0.28, 196);
+      tone(196, 0.42, 0.07, 'sine', 0.5, 130);
+      noise(0.1, 0.05, 700, 0.78, 1.1, 'lowpass');
+      return;
+    }
 
     /* 1등 — 빵파레: 낮은 팀파니 → 올라가는 금관 아르페지오 → 3화음 + 심벌 */
     if (r === 0) {

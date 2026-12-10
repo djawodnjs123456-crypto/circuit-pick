@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v19 · 🧰 도구 메뉴 + 🎟️ 추억의 뽑기 검증
+CIRCUIT PICK v20 · 🎟️ 추억의 뽑기 — 상단 컨셉 배너 + 꽝 등수 + 오버레이 재열기
 ------------------------------------------------------------
 1) 단위 테스트(tests/index.html) 전부 통과
-2) 홈: 4번째 메뉴가 🧰 도구, Patch 1.0.19 배지 겹침 없음
+2) 홈: 4번째 메뉴가 🧰 도구, Patch 1.0.20 배지 겹침 없음
 3) 도구 화면: 🎲 주사위 / 🎟️ 추억의 뽑기 서브 탭 · 주사위 기능 그대로(굴리기·범위)
 4) 뽑기판: 5~6열(폰) · TV 한눈에, 1..N 번호가 모든 칸에 크게 보임(대비 4.5:1 이상)
-5) 등수별 뽑기: 오버레이 문구·등수·상품 + 등수별 효과음/폭죽 등급
-6) ⚙️ 설정: 상품 이름·개수 입력 → 🔄 초기화(새 판 섞기)에서만 재정렬,
+5) 상단 배너(v20): 컨셉별 SVG 그림 1개만 보임 · 타이틀/칩/번호칸/요약이 배너 판 안에 ·
+   PC 좌우 여백에 그림 · 폰 위아래 띠에 그림 · 판 배경 불투명(글자 가독)
+6) 등수별 뽑기: 1·2·3등·나머지·꽝 — 오버레이 문구·등수·상품 + 등수별 효과음/폭죽 등급
+   (꽝은 '아쉽네요!' + 폭죽·빛줄기 없음)
+7) ⚙️ 설정: 5등급(1·2·3등·나머지·꽝) 이름·개수 입력 → 🔄 초기화(새 판 섞기)에서만 재정렬,
    컨셉(테마) 변경·설정 열고 닫기로는 판이 바뀌지 않음
-7) 번호 입력 + 뽑기(Enter) · 이미 뽑힌 번호/범위 밖 안내
-8) 3가지 테마(기본·크리스마스·할로윈) 전환
-9) 폰↔PC 실시간 연동(테스트 방 9919): 화면·도구·칸·오버레이·테마·새 판
-10) 가로 넘침 0px · 콘솔 오류 0 · 스크린샷 4장
+8) 번호 입력 + 뽑기(Enter) · 이미 뽑힌 번호/범위 밖 안내
+9) 3가지 테마(기본·크리스마스·할로윈) 전환
+10) 당첨 오버레이 1·2·3번째 연속 열기 — iOS Safari '두 번째에 검은 화면' 회귀 방지
+    (카드 opacity 1 · 크기 정상 · 기본 CSS에 opacity:0 없음)
+11) 폰↔PC 실시간 연동(테스트 방 9919): 화면·도구·칸·오버레이·테마·새 판
+12) 가로 넘침 0px · 콘솔 오류 0 · 스크린샷(기본/크리스마스/할로윈 TV · 폰)
 
 실행:
   python3 tests/verify-v19-draw.py                    # 로컬 (127.0.0.1)
@@ -193,7 +198,82 @@ def theme_contrast(page):
     return page.evaluate(CONTRAST_JS)
 
 
-def check_draw(page, label, shot=None, xmas_shot=None):
+HERO_JS = r"""() => {
+  const v = document.querySelector('#viewDraw');
+  const hero = document.querySelector('#drawHero');
+  const plate = document.querySelector('.draw-hero-in');
+  if (!v || !hero || !plate) return {missing: true};
+  const art = [].slice.call(document.querySelectorAll('#drawHero .dh-scene'));
+  const shown = art.filter(s => getComputedStyle(s).display !== 'none');
+  const r = e => { const b = e.getBoundingClientRect(); return {x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height)}; };
+  const hr = r(hero), pr = r(plate);
+  const cs = getComputedStyle(plate);
+  const alpha = (() => {
+    const m = String(cs.backgroundColor).match(/rgba?\(([^)]+)\)/);
+    if (!m) return 1;
+    const parts = m[1].split(',').map(v => parseFloat(v));
+    return parts.length > 3 ? parts[3] : 1;
+  })();
+  return {
+    theme: v.dataset.theme,
+    scenes: art.length,
+    shown: shown.map(s => s.dataset.scene),
+    hero: hr, plate: pr,
+    sideLeft: Math.round(pr.x - hr.x),
+    sideRight: Math.round((hr.x + hr.w) - (pr.x + pr.w)),
+    bandTop: Math.round(pr.y - hr.y),
+    bandBottom: Math.round((hr.y + hr.h) - (pr.y + pr.h)),
+    plateAlpha: alpha,
+    plateBg: cs.backgroundColor,
+    title: r(document.querySelector('#drawTitle')),
+    themes: r(document.querySelector('#drawThemes')),
+    cfg: r(document.querySelector('#drawCfgBtn')),
+    pick: r(document.querySelector('#drawPickForm')),
+    sum: r(document.querySelector('#drawSum')),
+    heroBg: getComputedStyle(hero).backgroundImage.slice(0, 60)
+  };
+}"""
+
+
+def inside(child, parent, pad=2):
+    return (child["x"] >= parent["x"] - pad and child["y"] >= parent["y"] - pad and
+            child["x"] + child["w"] <= parent["x"] + parent["w"] + pad and
+            child["y"] + child["h"] <= parent["y"] + parent["h"] + pad)
+
+
+def check_hero(page, label, shots=None):
+    """v20 상단 배너: 컨셉 그림 + 판 안의 조작부 (PC 좌우 · 폰 위아래에 그림)"""
+    phone = page.evaluate("() => innerWidth") < 700
+    for th in ("classic", "christmas", "halloween"):
+        page.click(f"#drawThemes .draw-theme[data-theme='{th}']")
+        page.wait_for_timeout(320)
+        h = page.evaluate(HERO_JS)
+        check(f"{label} {th} 배너 있음", not h.get("missing") and h["hero"]["w"] > 200, str(h.get("hero")))
+        check(f"{label} {th} 그림 3종 중 1종만 보임", h["scenes"] == 3 and h["shown"] == [th], str(h["shown"]))
+        check(f"{label} {th} 배너에 컨셉 색", "gradient" in h["heroBg"], h["heroBg"])
+        check(f"{label} {th} 타이틀·칩·번호칸·요약이 판 안에",
+              all(inside(h[k], h["plate"]) for k in ("title", "themes", "pick", "sum")),
+              json.dumps({k: h[k] for k in ("title", "themes", "pick", "sum", "plate")}, ensure_ascii=False))
+        check(f"{label} {th} 판 배경 불투명(글자 가독)", h["plateAlpha"] >= 0.6, f"alpha={h['plateAlpha']}")
+        if phone:
+            check(f"{label} {th} 폰: 배너 위아래에 그림 띠 ({h['bandTop']}/{h['bandBottom']}px)",
+                  h["bandTop"] >= 12 and h["bandBottom"] >= 10, f"{h['bandTop']}/{h['bandBottom']}")
+        else:
+            check(f"{label} {th} PC: 판 좌우에 그림 여백 ({h['sideLeft']}/{h['sideRight']}px)",
+                  h["sideLeft"] >= 150 and h["sideRight"] >= 150, f"{h['sideLeft']}/{h['sideRight']}")
+            check(f"{label} {th} PC: 그림 여백이 화면의 1/5 이상",
+                  (h["sideLeft"] + h["sideRight"]) >= h["hero"]["w"] * 0.34,
+                  f"{h['sideLeft'] + h['sideRight']} / {h['hero']['w']}")
+        ok, o = no_overflow(page)
+        check(f"{label} {th} 배너 넘침 없음", ok, str(o))
+        if shots and th in shots:
+            page.screenshot(path=shots[th])
+            print("    📸 " + shots[th])
+    page.click("#drawThemes .draw-theme[data-theme='classic']")
+    page.wait_for_timeout(250)
+
+
+def check_draw(page, label, shot=None, xmas_shot=None, hero_shots=None):
     enter_draw(page)
     st = page.evaluate("() => CircuitPickTest.state()")
     d = st["draw"]
@@ -222,6 +302,7 @@ def check_draw(page, label, shot=None, xmas_shot=None):
     if shot:
         page.screenshot(path=shot)
         print("    📸 " + shot)
+    check_hero(page, label, shots=hero_shots)
 
 
 def board_of(page):
@@ -238,7 +319,8 @@ def first_unopened(page, rank, skip=None):
 
 
 def check_prizes(page, label, shot_first=None):
-    shapes = {0: ("1등", "first", 90), 1: ("2등", "second", 50), 2: ("3등", "third", 20), 3: ("나머지", "rest", 0)}
+    shapes = {0: ("1등", "first", 90), 1: ("2등", "second", 50), 2: ("3등", "third", 20),
+              3: ("나머지", "rest", 0), 4: ("꽝", "blank", 0)}
     for rank, (rank_txt, fx, min_conf) in shapes.items():
         num = first_unopened(page, rank)
         if num is None:
@@ -250,11 +332,20 @@ def check_prizes(page, label, shot_first=None):
         st = page.evaluate("() => CircuitPickTest.state().draw")
         ov = st["overlay"]
         name = st["names"][rank]
-        check(f"{label} {rank_txt} 오버레이 '축하합니다!' + 상품", ov["title"] == "축하합니다!" and ov["prize"] == name,
+        want_title = "아쉽네요!" if rank == 4 else "축하합니다!"
+        check(f"{label} {rank_txt} 오버레이 '{want_title}' + 상품", ov["title"] == want_title and ov["prize"] == name,
               json.dumps(ov, ensure_ascii=False))
         check(f"{label} {rank_txt} 등수 배지", ov["rank"] == rank_txt, ov["rank"])
         check(f"{label} {rank_txt} 뽑은 번호 표시", str(num) in ov["no"], ov["no"])
         check(f"{label} {rank_txt} 등수별 연출 ({fx})", fx in ov["fx"], ov["fx"])
+        if rank == 4:
+            check(f"{label} {rank_txt} 폭죽·빛줄기 없음", ov["confetti"] == 0 and "fx-blank" in ov["fx"], ov["fx"])
+            page.click("#drawOvOk")
+            page.wait_for_function("() => !CircuitPickTest.state().draw.overlay.shown", timeout=4000)
+            st2 = page.evaluate("() => CircuitPickTest.state().draw")
+            check(f"{label} {rank_txt} 칸이 뜯어진 모습 + 문구", st2["cells"][num - 1]["opened"] and
+                  st2["cells"][num - 1]["prize"] == name, json.dumps(st2["cells"][num - 1], ensure_ascii=False))
+            continue
         check(f"{label} {rank_txt} 폭죽 {min_conf}개 이상", ov["confetti"] >= min_conf, f"실제 {ov['confetti']}")
         check(f"{label} {rank_txt} 등수별 효과음", st["lastSfx"] == f"drawPrize:{rank}", str(st["lastSfx"]))
         ok, o = no_overflow(page)
@@ -278,6 +369,63 @@ def check_prizes(page, label, shot_first=None):
     after = page.evaluate("() => CircuitPickTest.state().draw")
     check(f"{label} 뽑힌 칸 재터치 방지", len(after["opened"]) == before and not after["overlay"]["shown"],
           f"{before} → {len(after['opened'])}")
+
+
+CARD_JS = """() => {
+  const c = document.querySelector('#drawOvCard');
+  if (!c) return {missing: true};
+  const cs = getComputedStyle(c);
+  const b = c.getBoundingClientRect();
+  const base = getComputedStyle(document.querySelector('#drawOv'));
+  return {
+    op: cs.opacity,
+    anim: cs.animationName,
+    w: Math.round(b.width), h: Math.round(b.height),
+    x: Math.round(b.x), y: Math.round(b.y),
+    ovOp: base.opacity,
+    visible: document.querySelector('#drawOv').hidden === false
+  };
+}"""
+
+
+def check_overlay_reopen(page, label):
+    """아이폰 사파리에서 '두 번째 뽑기 = 검은 화면'이던 문제 회귀 방지.
+    - .ov-card 기본 상태가 opacity:1 (애니메이션은 .show 일 때만)
+    - 1·2·3번째로 열어도 카드가 불투명하고 크기가 정상
+    """
+    base_css = page.evaluate("""() => {
+      for (const sheet of document.styleSheets) {
+        let rules = [];
+        try { rules = sheet.cssRules; } catch (e) { continue; }
+        for (const r of rules) {
+          if (r.selectorText === '.ov-card' && r.style && r.style.opacity) return r.style.opacity;
+        }
+      }
+      return null;
+    }""")
+    check(f"{label} .ov-card 기본 CSS에 opacity:0 없음", base_css in (None, "", "1"), str(base_css))
+
+    for k in (1, 2, 3):
+        num = None
+        for rank in (0, 1, 2, 3, 4):
+            num = first_unopened(page, rank)
+            if num:
+                break
+        page.fill("#drawPickNo", str(num))
+        page.click("#drawPickBtn")
+        page.wait_for_function("() => CircuitPickTest.state().draw.overlay.shown", timeout=5000)
+        page.wait_for_timeout(620)   # ovPop(.46s) 이 끝난 뒤 상태
+        c = page.evaluate(CARD_JS)
+        check(f"{label} {k}번째 당첨 카드가 보임 (opacity 1)", c.get("op") == "1", json.dumps(c, ensure_ascii=False))
+        check(f"{label} {k}번째 당첨 카드 크기 정상", c.get("w", 0) > 200 and c.get("h", 0) > 150,
+              f"{c.get('w')}x{c.get('h')}")
+        ok, o = no_overflow(page)
+        check(f"{label} {k}번째 당첨 화면 넘침 없음", ok, str(o))
+        page.click("#drawOvOk")
+        page.wait_for_function("() => !CircuitPickTest.state().draw.overlay.shown", timeout=5000)
+        page.wait_for_timeout(340)
+        after = page.evaluate(CARD_JS)
+        check(f"{label} {k}번째 닫힘 (hidden)", after.get("visible") is False, json.dumps(after, ensure_ascii=False))
 
 
 def check_input(page, label):
@@ -318,11 +466,14 @@ def check_settings(page, label):
     page.click("#drawCfgBtn")
     page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === true", timeout=4000)
     check(f"{label} ⚙️ 설정 열림", page.is_visible("#drawCfgModal .dcg-rows"))
-    check(f"{label} 1~4등 이름·개수 입력칸", page.is_visible("#drawName0") and page.is_visible("#drawCnt0") and
-          page.is_visible("#drawName3") and page.is_visible("#drawCnt3"))
-    check(f"{label} 현재 값 그대로 (1·3·6·40)",
-          [page.input_value(f"#drawCnt{i}") for i in range(4)] == ["1", "3", "6", "40"],
-          str([page.input_value(f"#drawCnt{i}") for i in range(4)]))
+    check(f"{label} 1~4등 + 꽝 이름·개수 입력칸",
+          all(page.is_visible(f"#drawName{i}") and page.is_visible(f"#drawCnt{i}") for i in range(5)))
+    check(f"{label} 꽝 행 라벨", "꽝" in page.inner_text("#drawCfgModal .dcg-row[data-rank='4']"),
+          page.inner_text("#drawCfgModal .dcg-row[data-rank='4']")[:40])
+    check(f"{label} 현재 값 그대로 (1·3·6·30·10)",
+          [page.input_value(f"#drawCnt{i}") for i in range(5)] == ["1", "3", "6", "30", "10"],
+          str([page.input_value(f"#drawCnt{i}") for i in range(5)]))
+    check(f"{label} 꽝 기본 문구", page.input_value("#drawName4") == "다음 기회에!", page.input_value("#drawName4"))
     check(f"{label} '🔄 초기화 (새 판 섞기)' 버튼", "초기화" in page.inner_text("#drawNewBtn"), page.inner_text("#drawNewBtn"))
 
     # 이름·개수 바꾸기
@@ -336,11 +487,19 @@ def check_settings(page, label):
     page.fill("#drawCnt2", "6")
     page.press("#drawCnt2", "Tab")
     page.wait_for_timeout(200)
-    page.fill("#drawCnt3", "38")
+    page.fill("#drawCnt3", "26")
     page.press("#drawCnt3", "Tab")
+    page.wait_for_timeout(200)
+    page.fill("#drawName4", "꽝! 다음 기회에")
+    page.press("#drawName4", "Tab")
+    page.wait_for_timeout(200)
+    page.fill("#drawCnt4", "12")
+    page.press("#drawCnt4", "Tab")
     page.wait_for_timeout(300)
     st = page.evaluate("() => CircuitPickTest.state().draw")
-    check(f"{label} 바꾼 이름·개수 저장", st["names"][0] == "황금 티켓" and st["counts"] == [2, 4, 6, 38], str(st["counts"]))
+    check(f"{label} 바꾼 이름·개수 저장",
+          st["names"][0] == "황금 티켓" and st["names"][4] == "꽝! 다음 기회에" and st["counts"] == [2, 4, 6, 26, 12],
+          str(st["counts"]) + " / " + str(st["names"][4]))
     check(f"{label} 설정만 바꿔도 판은 그대로", board_of(page) == board_before)
 
     # 닫았다 열어도 그대로
@@ -364,13 +523,15 @@ def check_settings(page, label):
     page.wait_for_function("() => CircuitPickTest.state().draw.cfgOpen === false", timeout=5000)
     page.wait_for_timeout(350)
     st = page.evaluate("() => CircuitPickTest.state().draw")
-    counts = [st["board"].count(str(r)) for r in range(4)]
-    check(f"{label} 🔄 초기화로 등수/개수대로 새로 섞임", counts == [2, 4, 6, 38] and st["n"] == 50, str(counts))
+    counts = [st["board"].count(str(r)) for r in range(5)]
+    check(f"{label} 🔄 초기화로 등수/개수대로 새로 섞임 (꽝 12칸 포함)", counts == [2, 4, 6, 26, 12] and st["n"] == 50,
+          str(counts))
     check(f"{label} 초기화 뒤 뽑은 칸 없음", st["opened"] == [], str(st["opened"]))
     check(f"{label} 초기화 뒤 판이 실제로 달라짐", st["board"] != board_before)
     sum_txt = page.inner_text("#drawSum")
     sum_title = page.eval_on_selector("#drawSum .ds.r0", "e => e.getAttribute('title')")
     check(f"{label} 바꾼 상품 이름이 요약에 반영", "황금 티켓" in sum_txt or sum_title == "황금 티켓", f"{sum_txt} / {sum_title}")
+    check(f"{label} 요약 줄에 꽝 남은 개수", "꽝" in sum_txt and "12" in sum_txt, sum_txt)
     check(f"{label} 칸 번호는 다시 1..N", [c["no"] for c in st["cells"]] == [str(i + 1) for i in range(50)], "번호")
 
 
@@ -570,13 +731,17 @@ def main():
         section("2) PC/TV 1280x720")
         ctx, page, errs = open_app(browser, base, 1280, 720)
         check_home(page, "TV")
-        check_tools_menu(page, "TV", os.path.join(SHOTS, "circuitpick-v19-tools-menu.png"))
-        check_draw(page, "TV", os.path.join(SHOTS, "circuitpick-v19-draw-board.png"))
-        check_prizes(page, "TV", os.path.join(SHOTS, "circuitpick-v19-draw-1st.png"))
+        check_tools_menu(page, "TV", os.path.join(SHOTS, "circuitpick-v20-tools-menu.png"))
+        check_draw(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-board.png"),
+                   hero_shots={"classic": os.path.join(SHOTS, "circuitpick-v20-classic-tv.png"),
+                               "christmas": os.path.join(SHOTS, "circuitpick-v20-xmas-tv.png"),
+                               "halloween": os.path.join(SHOTS, "circuitpick-v20-halloween-tv.png")})
+        check_prizes(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-1st.png"))
+        check_overlay_reopen(page, "TV")
         check_input(page, "TV")
         check_settings(page, "TV")
-        check_themes(page, "TV", os.path.join(SHOTS, "circuitpick-v19-draw-xmas.png"),
-                     os.path.join(SHOTS, "circuitpick-v19-draw-halloween.png"))
+        check_themes(page, "TV", os.path.join(SHOTS, "circuitpick-v20-draw-xmas.png"),
+                     os.path.join(SHOTS, "circuitpick-v20-draw-halloween.png"))
         check_back(page, "TV")
         check("TV 콘솔 오류 0건", len(errs) == 0, " | ".join(errs[:4]))
         ctx.close()
@@ -585,8 +750,9 @@ def main():
         ctx, page, errs = open_app(browser, base, 390, 844, mobile=True)
         check_home(page, "폰")
         check_tools_menu(page, "폰")
-        check_draw(page, "폰", os.path.join(SHOTS, "circuitpick-v19-draw-mobile.png"))
+        check_draw(page, "폰", os.path.join(SHOTS, "circuitpick-v20-mobile.png"))
         check_prizes(page, "폰")
+        check_overlay_reopen(page, "폰")
         check_input(page, "폰")
         check_settings(page, "폰")
         check_themes(page, "폰")
@@ -633,8 +799,10 @@ def main():
     if not live:
         idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
         sw = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
-        check("sw.js CACHE circuitpick-v19", "circuitpick-v19" in sw, sw.split("\n")[3])
-        check("index.html ?v=19 스크립트", idx.count("?v=19") == 3, str(idx.count("?v=19")))
+        check("sw.js CACHE circuitpick-v20", "circuitpick-v20" in sw, sw.split("\n")[3])
+        check("index.html ?v=20 스크립트", idx.count("?v=20") == 3, str(idx.count("?v=20")))
+        check("index.html Patch 1.0.20", "Patch 1.0.20" in idx, PATCH_TAG)
+        check("index.html 상단 배너 그림 3종", idx.count('class="dh-scene"') == 3, str(idx.count('class="dh-scene"')))
 
     section("결과")
     passed = sum(1 for r in results if r[1])

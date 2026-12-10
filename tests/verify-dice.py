@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v16 · 🎲 주사위 4번째 메뉴 검증
+CIRCUIT PICK v16~ · 🎲 주사위(🧰 도구 안) 검증
 ------------------------------------------------
 1) 단위 테스트(tests/index.html) 전부 통과
 2) 홈: 메뉴 카드 4장(서킷·줄넘기·타바타·주사위) + Patch 1.0.16 배지 겹침 없음
@@ -101,7 +101,8 @@ def check_home(page, label, shot=None):
     cards = page.locator("#hubCards .hub-card")
     check(f"{label} 홈 메뉴 카드 4장", cards.count() == 4, f"실제 {cards.count()}")
     names = page.eval_on_selector_all("#hubCards .hub-card .hub-txt b", "els => els.map(e => e.textContent.trim())")
-    check(f"{label} 4번째 메뉴가 '주사위'", names[3:] == ["주사위"], str(names))
+    # v19부터 4번째 메뉴는 🧰 도구(그 안에 주사위·추억의 뽑기)입니다
+    check(f"{label} 4번째 메뉴가 '도구'", names[3:] == ["도구"], str(names))
     badge = page.locator("#patchRefresh")
     check(f"{label} Patch {PATCH_TAG} 배지", PATCH_TAG in badge.inner_text(), badge.inner_text())
     # 겹침 없음: 4번째 카드 아래 + 오른쪽

@@ -1240,6 +1240,107 @@
     };
   }
 
+  /* =========================================================
+   * 7-b. 🎟️ 추억의 뽑기 (문방구 뽑기판)
+   *   · 1등·2등·3등·나머지 네 등급의 상품 이름과 개수로 칸을 만듭니다.
+   *   · board = 칸마다 등급 숫자('0'~'3')를 이어 붙인 글자, open = '1'이면 뽑힌 칸.
+   *     (칸이 200개까지라 숫자 배열보다 글자 하나가 방(RTDB)에 가볍습니다)
+   * ======================================================= */
+  var DRAW = {
+    THEMES: ['classic', 'christmas', 'halloween'],
+    THEME_LABELS: { classic: '기본', christmas: '크리스마스', halloween: '할로윈' },
+    RANKS: ['1등', '2등', '3등', '나머지'],
+    NAMES: ['100포인트', '50포인트', '30포인트', '10포인트'],
+    COUNTS: [1, 3, 6, 40],
+    MIN_CELLS: 1,
+    MAX_CELLS: 200,
+    NAME_MAX: 14
+  };
+
+  function normalizeDrawTheme(v) {
+    var t = String(v == null ? '' : v);
+    return DRAW.THEMES.indexOf(t) >= 0 ? t : 'classic';
+  }
+
+  function normalizeDrawName(v, i) {
+    var s = String(v == null ? '' : v).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DRAW.NAME_MAX);
+    return s || DRAW.NAMES[i] || '';
+  }
+
+  function normalizeDrawCount(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n) || n < 0) n = 0;
+    return Math.min(DRAW.MAX_CELLS, n);
+  }
+
+  /* 개수 네 개 → 총 칸 수 */
+  function drawCellTotal(counts) {
+    var t = 0;
+    for (var i = 0; i < 4; i++) t += normalizeDrawCount((counts || [])[i]);
+    return t;
+  }
+
+  /* 개수대로 등급을 채운 칸 배열을 무작위로 섞어 만듭니다 (rnd 는 테스트용) */
+  function makeDrawBoard(counts, rnd) {
+    var arr = [];
+    for (var r = 0; r < 4; r++) {
+      var c = normalizeDrawCount((counts || [])[r]);
+      for (var k = 0; k < c; k++) arr.push(String(r));
+    }
+    arr = arr.slice(0, DRAW.MAX_CELLS);
+    var rand = typeof rnd === 'function' ? rnd : Math.random;
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr.join('');
+  }
+
+  /* 방에서 받은·저장해 둔 뽑기판 → 믿을 수 있는 모양으로 */
+  function normalizeDraw(raw) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var names = [], counts = [];
+    var rawNames = Array.isArray(raw.names) ? raw.names : [];
+    var rawCounts = Array.isArray(raw.counts) ? raw.counts : [];
+    for (var i = 0; i < 4; i++) {
+      names.push(normalizeDrawName(rawNames[i], i));
+      counts.push(normalizeDrawCount(rawCounts[i] == null ? DRAW.COUNTS[i] : rawCounts[i]));
+    }
+    var board = String(raw.board == null ? '' : raw.board).replace(/[^0-3]/g, '').slice(0, DRAW.MAX_CELLS);
+    var open = String(raw.open == null ? '' : raw.open).replace(/[^0-1]/g, '').slice(0, DRAW.MAX_CELLS);
+    while (open.length < board.length) open += '0';
+    open = open.slice(0, board.length);
+    var ev = (raw.ev && typeof raw.ev === 'object') ? raw.ev : {};
+    var evI = Math.round(Number(ev.i));
+    var evR = Math.round(Number(ev.r));
+    var evAt = Number(ev.at);
+    return {
+      theme: normalizeDrawTheme(raw.theme),
+      names: names,
+      counts: counts,
+      board: board,
+      open: open,
+      ev: {
+        i: (isFinite(evI) && evI >= 1 && evI <= board.length) ? evI : 0,
+        r: (isFinite(evR) && evR >= 0 && evR <= 3) ? evR : 0,
+        at: (isFinite(evAt) && evAt > 0) ? Math.round(evAt) : 0
+      }
+    };
+  }
+
+  /* 아직 뽑히지 않은 칸 수 (등급별 · 전체) */
+  function drawRemaining(draw) {
+    var d = normalizeDraw(draw);
+    var rem = [0, 0, 0, 0], left = 0;
+    for (var i = 0; i < d.board.length; i++) {
+      if (d.open.charAt(i) === '1') continue;
+      var r = Number(d.board.charAt(i)) || 0;
+      rem[r]++;
+      left++;
+    }
+    return { ranks: rem, left: left, total: d.board.length };
+  }
+
   /* 지금 화면 상태 → 방에 올릴 스냅샷 */
   function buildSyncState(src, senderId, ts) {
     src = src || {};
@@ -1283,6 +1384,10 @@
         at: isFinite(diceAt) && diceAt > 0 ? Math.round(diceAt) : 0,
         rolling: !!d.rolling
       },
+      /* 🧰 도구: 지금 열어 둔 도구('dice' 주사위 / 'draw' 추억의 뽑기) */
+      tool: src.tool === 'draw' ? 'draw' : 'dice',
+      /* 🎟️ 추억의 뽑기판: 테마 · 상품 이름·개수 · 칸 배열 · 뽑힌 칸 · 마지막 당첨 */
+      draw: normalizeDraw(src.draw),
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
     };
@@ -1299,7 +1404,9 @@
       cards: Array.isArray(raw.cards) ? raw.cards : [],
       queue: Array.isArray(raw.queue) ? raw.queue : [],
       tabata: raw.tabata || {},
-      dice: raw.dice || {}
+      dice: raw.dice || {},
+      tool: raw.tool,
+      draw: raw.draw || {}
     }, raw.senderId, raw.updatedAt);
     b.raw = raw;
     return b;
@@ -1402,6 +1509,14 @@
     normalizeSong: normalizeSong,
     songMeta: songMeta,
     mergeSongs: mergeSongs,
+    DRAW: DRAW,
+    normalizeDrawTheme: normalizeDrawTheme,
+    normalizeDraw: normalizeDraw,
+    normalizeDrawName: normalizeDrawName,
+    normalizeDrawCount: normalizeDrawCount,
+    drawCellTotal: drawCellTotal,
+    drawRemaining: drawRemaining,
+    makeDrawBoard: makeDrawBoard,
     buildSyncState: buildSyncState,
     normalizeSyncState: normalizeSyncState,
     shouldApplyRemote: shouldApplyRemote

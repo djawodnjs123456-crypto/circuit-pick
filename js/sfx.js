@@ -266,6 +266,67 @@
     tone(1568, 0.2, 0.075, 'sine', 0.16);        /* v16: 0.055 → 0.075 */
   }
 
+  /* ---------- 🎟️ 추억의 뽑기 ----------
+   * 딱지를 뜯는 소리 + 등수별 당첨음(1등 빵파레 → 나머지 뿅).
+   * 여러 음이 겹쳐도 찢어지지 않게 음마다 게인을 낮게 잡았습니다.
+   */
+  function drawTear() {
+    if (!ready()) return;
+    /* 뜯- 찌익: 짧은 종이 소리 네 번 + 살짝 내려가는 톡 */
+    for (var i = 0; i < 4; i++) {
+      noise(0.045, 0.055 - i * 0.007, 2600 + i * 520, i * 0.026, 1.5, 'highpass');
+    }
+    tone(320, 0.07, 0.05, 'triangle', 0.02, 180);
+  }
+
+  /* 등수별 당첨음: 0=1등 1=2등 2=3등 3=나머지 */
+  function drawPrize(rank) {
+    if (!ready()) return;
+    var r = Math.max(0, Math.min(3, Math.round(Number(rank) || 0)));
+
+    /* 1등 — 빵파레: 낮은 팀파니 → 올라가는 금관 아르페지오 → 3화음 + 심벌 */
+    if (r === 0) {
+      noise(0.3, 0.13, 380, 0, 0.8, 'lowpass');
+      tone(110, 0.42, 0.2, 'sine', 0, 55);
+      tone(220, 0.18, 0.08, 'triangle', 0, 130);
+      var mel = [523, 659, 784, 1047, 1319];
+      mel.forEach(function (f, i) {
+        tone(f, 0.26, 0.11, 'square', i * 0.1);
+        tone(f / 2, 0.26, 0.07, 'triangle', i * 0.1);
+      });
+      [523, 659, 784].forEach(function (f) {
+        tone(f, 0.85, 0.055, 'sawtooth', 0.5);
+        tone(f * 2, 0.8, 0.035, 'triangle', 0.5);
+      });
+      noise(0.95, 0.08, 6400, 0.46, 0.7, 'highpass');
+      [1568, 2093, 2637].forEach(function (f, i) { tone(f, 0.5, 0.035, 'sine', 0.58 + i * 0.07); });
+      return;
+    }
+
+    /* 2등 — 경쾌한 상승 벨 아르페지오 + 은은한 반짝임 */
+    if (r === 1) {
+      tone(180, 0.22, 0.09, 'sine', 0, 120);
+      [659, 880, 1047, 1319].forEach(function (f, i) {
+        tone(f, 0.34, 0.1, 'triangle', i * 0.085);
+      });
+      tone(1760, 0.4, 0.045, 'sine', 0.28);
+      noise(0.4, 0.045, 6600, 0.16, 0.8, 'highpass');
+      return;
+    }
+
+    /* 3등 — 짧은 성공 딩동 */
+    if (r === 2) {
+      tone(784, 0.14, 0.12, 'triangle');
+      tone(1047, 0.24, 0.1, 'triangle', 0.11);
+      tone(1568, 0.16, 0.04, 'sine', 0.14);
+      return;
+    }
+
+    /* 나머지 — 가볍고 경쾌한 뿅 */
+    tone(660, 0.09, 0.09, 'triangle', 0, 990);
+    tone(1320, 0.12, 0.055, 'sine', 0.05);
+  }
+
   /* ---------- 미리 받아 둔 코치 목소리 (audio/*.wav → AudioBuffer) ----------
    * wav는 인코더 지연이 없어 디코딩한 오디오가 0.000초에서 바로 시작합니다.
    * 브라우저 TTS는 말이 시작되기까지 0.2~0.4초가 걸려, 띵 소리·화면 숫자보다
@@ -400,6 +461,8 @@
     diceRoll: diceRoll,
     diceLand: diceLand,
     diceResult: diceResult,
+    drawTear: drawTear,
+    drawPrize: drawPrize,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

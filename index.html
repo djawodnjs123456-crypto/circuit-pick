@@ -1359,7 +1359,296 @@
     .dice-hint{display:none}
   }
 
-  /* ================= 반응형 ================= */ */
+  /* ================= 🧰 도구 (4번째 메뉴: 주사위 · 추억의 뽑기) ================= */
+  #viewTools{gap:8px; min-height:0; overflow:hidden}
+  .tools-bar{flex:0 0 auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .tools-tabs{
+    display:flex; gap:4px; padding:4px; border-radius:14px;
+    border:1px solid var(--line); background:#fff; box-shadow:0 2px 6px rgba(15,23,42,.05);
+  }
+  .tool-tab{
+    display:inline-flex; align-items:center; gap:5px; padding:7px 14px; border-radius:11px;
+    font-size:clamp(11px,1.5vh,14px); font-weight:900; color:var(--dim); white-space:nowrap; transition:.16s;
+  }
+  .tool-tab:hover{background:#f1f5f9; color:var(--ink2)}
+  .tool-tab.on{
+    color:#fff; background:linear-gradient(180deg,#1f2937,#0f172a);
+    box-shadow:0 6px 14px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .tools-note{margin-left:auto; font-size:clamp(10px,1.25vh,12.5px); font-weight:800; color:var(--dim); white-space:nowrap}
+  @media (max-width:560px){ .tools-note{display:none} }
+
+  /* ---------- 🎟️ 추억의 뽑기 ---------- */
+  /* 테마 색은 뽑기 화면과 당첨 오버레이가 같이 씁니다 */
+  #viewDraw, #drawOv{
+    /* ⭐ 기본(문방구): 노랑 판 + 파랑 별 딱지 */
+    --d-banner1:#ffd93b; --d-banner2:#f2a900; --d-banner-ink:#0b3d91;
+    --d-stage:#fff8cf; --d-stage2:#ffeda1; --d-frame:#f0bf27;
+    --d-tile1:#2f69ea; --d-tile2:#12379c; --d-tile-line:#ffd94a; --d-motif:#ffd94a;
+    --d-no:#ffffff; --d-no-sh:rgba(6,20,60,.58);
+    --d-open:#fffdf4; --d-open-ink:#4a4028;
+    --d-ov1:#ffd93b; --d-ov2:#e8a100; --d-ov-card:#fffdf2;
+    --d-title1:#f59e0b; --d-title2:#c2410c;
+    --d-prize1:#b45309; --d-prize2:#d97706;
+  }
+  #viewDraw{display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:clamp(4px,1vh,9px); overflow:hidden}
+  #viewDraw[data-theme="christmas"], #drawOv[data-theme="christmas"]{
+    /* 🎄 크리스마스: 빨강·초록·금색 */
+    --d-banner1:#e11d2e; --d-banner2:#8f0c17; --d-banner-ink:#ffe9a8;
+    --d-stage:#0e3b24; --d-stage2:#062315; --d-frame:#f2c74c;
+    --d-tile1:#c81b31; --d-tile2:#780a17; --d-tile-line:#f6d069; --d-motif:#f6d069;
+    --d-no:#fff8e6; --d-no-sh:rgba(46,0,0,.62);
+    --d-open:#fff7e8; --d-open-ink:#4a3a22;
+    --d-ov1:#f6d069; --d-ov2:#c81b31; --d-ov-card:#fff6e2;
+    --d-title1:#e11d2e; --d-title2:#0b6b3a;
+    --d-prize1:#8f0c17; --d-prize2:#c81b31;
+  }
+  #viewDraw[data-theme="halloween"], #drawOv[data-theme="halloween"]{
+    /* 🎃 할로윈: 보라·주황·다크 */
+    --d-banner1:#ff9f1c; --d-banner2:#e8590c; --d-banner-ink:#2a0a45;
+    --d-stage:#241041; --d-stage2:#140725; --d-frame:#ff9f1c;
+    --d-tile1:#7b2ff7; --d-tile2:#3f108c; --d-tile-line:#ffa53a; --d-motif:#ffa53a;
+    --d-no:#fff4e6; --d-no-sh:rgba(26,0,54,.66);
+    --d-open:#f7f0ff; --d-open-ink:#33204a;
+    --d-ov1:#ff9f1c; --d-ov2:#7b2ff7; --d-ov-card:#fff6ea;
+    --d-title1:#f97316; --d-title2:#6d28d9;
+    --d-prize1:#4c1d95; --d-prize2:#7b2ff7;
+  }
+  .draw-title{
+    flex:0 0 auto; margin:0; text-align:center; line-height:1.1;
+    font-size:clamp(19px,4vh,42px); font-weight:900; letter-spacing:-.02em;
+    background:linear-gradient(180deg,var(--d-title1),var(--d-title2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.75)) drop-shadow(0 3px 8px rgba(15,23,42,.16));
+    padding:clamp(1px,.6vh,6px) 0 0;
+  }
+  .draw-row{flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap}
+  .draw-pickrow{margin-top:1px}
+  .draw-themes{display:flex; gap:3px; padding:3px; border-radius:12px; border:1px solid var(--line); background:#fff}
+  .draw-theme{
+    padding:6px 10px; border-radius:9px; font-size:clamp(10px,1.3vh,12.5px);
+    font-weight:900; color:var(--dim); white-space:nowrap; transition:.15s;
+  }
+  .draw-theme:hover{background:#f1f5f9; color:var(--ink2)}
+  .draw-theme.on{color:#fff; background:linear-gradient(180deg,#334155,#0f172a); box-shadow:0 4px 10px rgba(15,23,42,.2)}
+  .draw-sum{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+    font-size:clamp(9px,1.2vh,11.5px); font-weight:800; color:var(--dim);
+    padding:0 2px; min-height:14px;
+  }
+  .draw-sum b{font-variant-numeric:tabular-nums; font-weight:900}
+  .draw-sum .ds{white-space:nowrap}
+  .draw-sum .ds.r0 b{color:#b47b04}
+  .draw-sum .ds.r1 b{color:#64748b}
+  .draw-sum .ds.r2 b{color:#a9602f}
+  .draw-sum .ds.r3 b{color:#475569}
+  .draw-sum .ds.done{opacity:.45}
+  .draw-sum .ds-all{color:var(--ink2); font-weight:900}
+  .draw-sum .ds-all b{color:#0f172a}
+  @media (max-width:560px){ .draw-sum .ds-name{display:none} }
+  .draw-pick{display:flex; align-items:center; gap:4px}
+  .draw-pick input{
+    width:clamp(74px,8vw,96px); padding:6px 8px; border-radius:10px; border:1px solid var(--line2);
+    background:#fff; font-size:clamp(11px,1.45vh,13.5px); font-weight:900; color:var(--ink); text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .draw-pick input.err{border-color:#ef4444; box-shadow:0 0 0 2px rgba(239,68,68,.18)}
+  .draw-pick input::-webkit-outer-spin-button,
+  .draw-pick input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .draw-pick input[type=number]{-moz-appearance:textfield; appearance:textfield}
+  .draw-pick-go{
+    padding:6px 13px; border-radius:10px; font-size:clamp(11px,1.4vh,13.5px); font-weight:900; color:#3b2400;
+    background:linear-gradient(180deg,#fbbf24,#f59e0b);
+    box-shadow:0 6px 14px rgba(245,158,11,.3), inset 0 1px 0 rgba(255,255,255,.45); transition:.12s;
+  }
+  .draw-pick-go:hover{filter:brightness(1.05)}
+  .draw-pick-go:active{transform:translateY(1px)}
+  .draw-btns{margin-left:auto; display:flex; gap:5px}
+  .draw-btn{
+    padding:6px 11px; border-radius:10px; border:1px solid var(--line); background:#fff;
+    font-size:clamp(10px,1.3vh,12.5px); font-weight:900; color:var(--ink2); white-space:nowrap;
+    box-shadow:0 2px 6px rgba(15,23,42,.05); transition:.15s;
+  }
+  .draw-btn:hover{background:#f1f5f9}
+  .draw-btn.on{background:#0f172a; border-color:#0f172a; color:#fff}
+
+  .dcg-head{font-size:clamp(9.5px,1.25vh,12px); font-weight:800; color:var(--dim)}
+  .dcg-head b{color:var(--gold2)}
+  .dcg-rows{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px}
+  @media (max-width:820px){ .dcg-rows{grid-template-columns:1fr} }
+  .dcg-row{display:flex; align-items:center; gap:6px; min-width:0}
+  .dcg-rank{flex:0 0 auto; padding:3px 8px; border-radius:8px; font-size:11px; font-weight:900; color:#fff}
+  .dcg-rank.r0{background:linear-gradient(180deg,#f7c948,#b47b04); color:#3b2400}
+  .dcg-rank.r1{background:linear-gradient(180deg,#e6ecf3,#8b9cae); color:#1f2937}
+  .dcg-rank.r2{background:linear-gradient(180deg,#eab08a,#a9602f); color:#2b1400}
+  .dcg-rank.r3{background:#64748b}
+  .dcg-fld{display:flex; align-items:center; gap:5px; flex:1 1 auto; min-width:0}
+  .dcg-fld span{font-size:10px; font-weight:800; color:var(--dim); white-space:nowrap}
+  .dcg-fld input{
+    flex:1 1 auto; min-width:0; padding:5px 8px; border-radius:8px; border:1px solid var(--line2);
+    background:#fff; font-size:12px; font-weight:800; color:var(--ink);
+  }
+  .dcg-cnt{flex:0 0 auto; display:flex; align-items:center; gap:3px}
+  .dcg-cnt .dcg-lab{font-size:10px; font-weight:800; color:var(--dim)}
+  .dcg-step{
+    width:22px; height:22px; border-radius:7px; background:#fff; border:1px solid var(--line);
+    font-weight:900; font-size:13px; line-height:1; color:var(--ink2); display:grid; place-items:center;
+  }
+  .dcg-cnt input{
+    width:52px; padding:4px 4px; text-align:center; border-radius:8px; border:1px solid var(--line2);
+    background:#fff; font-size:12px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;
+  }
+  .dcg-cnt input::-webkit-outer-spin-button, .dcg-cnt input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .dcg-foot{display:flex; align-items:center; gap:8px; font-size:clamp(10px,1.3vh,12px); font-weight:800; color:var(--dim)}
+  .dcg-total{color:var(--gold2); font-weight:900}
+  .dcg-warn{color:#b45309; font-weight:900}
+  .dcg-actions{display:flex; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .dcg-actions .btn.primary{flex:1 1 auto; justify-content:center; text-align:center}
+  #drawCfgModal .mcard.sm{width:min(620px,100%)}
+
+  .draw-board{
+    flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
+    padding:8px; border-radius:18px; border:4px solid var(--d-frame);
+    background:
+      radial-gradient(circle at 12% 6%, rgba(255,255,255,.5), transparent 42%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 22px, transparent 22px 44px),
+      linear-gradient(180deg,var(--d-stage),var(--d-stage2));
+    box-shadow:inset 0 2px 10px rgba(0,0,0,.16), 0 10px 26px rgba(15,23,42,.12);
+  }
+  .draw-grid{display:grid; grid-template-columns:repeat(var(--cols,6), minmax(0,1fr)); gap:var(--gap,7px); align-content:start}
+  .draw-cell{
+    position:relative; aspect-ratio:1/1; display:grid; place-items:center; overflow:hidden;
+    padding:0; border-radius:11px; border:2px solid var(--d-tile-line);
+    background:linear-gradient(160deg,var(--d-tile1),var(--d-tile2));
+    box-shadow:0 3px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .1s ease, filter .12s;
+  }
+  .draw-cell:hover{filter:brightness(1.06)}
+  .draw-cell:active{transform:scale(.95)}
+  .draw-cell .dc-motif{
+    position:absolute; inset:0; display:grid; place-items:center; z-index:1;
+    font-size:calc(var(--cellw, 56px) * .8); line-height:1; opacity:.26; color:var(--d-motif);
+    filter:drop-shadow(0 1px 0 rgba(0,0,0,.28)); pointer-events:none;
+  }
+  .draw-cell .dc-no{
+    position:relative; z-index:2; line-height:1; font-weight:900;
+    font-size:calc(var(--cellw, 56px) * .46);
+    color:var(--d-no);
+    text-shadow:0 2px 0 var(--d-no-sh), 0 0 7px var(--d-no-sh), 0 0 2px var(--d-no-sh);
+    font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+  }
+  /* 뽑힌 칸: 뜯어진 종이처럼 */
+  .draw-cell.opened{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:2px; border:0; box-shadow:none; border-radius:0;
+    background:
+      repeating-linear-gradient(135deg, rgba(0,0,0,.04) 0 5px, transparent 5px 10px),
+      var(--d-open);
+    clip-path:polygon(0 0, 22% 4%, 44% 0, 66% 5%, 86% 0, 100% 6%, 96% 28%, 100% 52%, 94% 74%, 100% 94%, 80% 100%, 58% 94%, 38% 100%, 16% 94%, 0 100%, 2% 72%, 0 46%, 3% 24%);
+    cursor:default; filter:none;
+  }
+  .draw-cell.opened:hover{filter:none}
+  .draw-cell.opened:active{transform:none}
+  .draw-cell.opened .dc-motif{display:none}
+  .draw-cell.opened .dc-no{
+    position:absolute; left:8%; top:4%; z-index:2;
+    font-size:calc(var(--cellw, 56px) * .28); color:var(--d-open-ink); opacity:.78; text-shadow:none;
+  }
+  .draw-cell .dc-rank{
+    z-index:2; font-size:calc(var(--cellw, 56px) * .2); font-weight:900; line-height:1.3;
+    padding:0 5px; border-radius:999px; background:#0f172a; color:#fff; white-space:nowrap;
+  }
+  .draw-cell .dc-rank.r0{background:linear-gradient(180deg,#f7c948,#b47b04); color:#3b2400}
+  .draw-cell .dc-rank.r1{background:linear-gradient(180deg,#e6ecf3,#8b9cae); color:#1f2937}
+  .draw-cell .dc-rank.r2{background:linear-gradient(180deg,#eab08a,#a9602f); color:#2b1400}
+  .draw-cell .dc-rank.r3{background:#64748b; color:#fff}
+  .draw-cell .dc-prize{
+    z-index:2; max-width:96%; font-size:calc(var(--cellw, 56px) * .19); font-weight:900; line-height:1.1;
+    text-align:center; color:var(--d-open-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .draw-cell.just{animation:drawCellPop .45s ease-out}
+  @keyframes drawCellPop{
+    0%{transform:scale(1)}
+    35%{transform:scale(1.12)}
+    100%{transform:scale(1)}
+  }
+
+  @media (max-height:560px){
+    .db-top small{display:none}
+    .draw-banner{padding:5px 10px 6px; gap:3px}
+    .draw-cell .dc-no{font-size:calc(var(--cellw, 56px) * .5)}
+    .dcg-head{display:none}
+  }
+
+  /* ---------- 🎟️ 당첨 오버레이 (TV에서도 크게) ---------- */
+  .draw-ov{
+    position:fixed; inset:0; z-index:150; display:grid; place-items:center; padding:14px;
+    background:radial-gradient(circle at 50% 42%, rgba(15,23,42,.55), rgba(4,8,20,.88));
+    opacity:0; transition:opacity .2s ease;
+  }
+  .draw-ov.show{opacity:1}
+  .ov-beams{
+    position:absolute; inset:-30%; pointer-events:none; opacity:0;
+    background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,226,150,.6) 0deg 5deg, transparent 5deg 24deg);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 8%, rgba(0,0,0,.35) 36%, transparent 62%);
+    mask-image:radial-gradient(circle at 50% 50%, #000 8%, rgba(0,0,0,.35) 36%, transparent 62%);
+    animation:ovSpin 14s linear infinite;
+  }
+  @keyframes ovSpin{to{transform:rotate(360deg)}}
+  .draw-ov.fx-first .ov-beams{opacity:.6}
+  .draw-ov.fx-second .ov-beams{opacity:.26; filter:hue-rotate(185deg) saturate(.55)}
+  .draw-ov.fx-third .ov-beams{opacity:.12}
+  .ov-fx{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2}
+  .ov-fx i{
+    position:absolute; top:-12vh; left:var(--x); width:var(--w); height:var(--h);
+    border-radius:2px; background:var(--c); opacity:0; transform:rotate(var(--r));
+    animation:ovFall var(--dur) linear var(--delay) forwards;
+  }
+  @keyframes ovFall{
+    0%{opacity:0; transform:translate3d(0,-10vh,0) rotate(0deg)}
+    8%{opacity:1}
+    100%{opacity:.9; transform:translate3d(var(--drift), 116vh, 0) rotate(760deg)}
+  }
+  .ov-card{
+    position:relative; z-index:3; width:min(92vw, 760px);
+    padding:clamp(16px,3.4vh,34px) clamp(16px,4vw,44px) clamp(14px,2.6vh,26px);
+    border-radius:clamp(20px,3vh,32px); text-align:center;
+    background:linear-gradient(180deg,#fffdf6,var(--d-ov-card));
+    border:4px solid var(--d-ov1);
+    box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.85);
+    transform:scale(.72) translateY(10px); opacity:0;
+    animation:ovPop .46s cubic-bezier(.2,1.5,.4,1) forwards;
+  }
+  @keyframes ovPop{to{transform:none; opacity:1}}
+  .ov-rank{
+    display:inline-block; padding:clamp(3px,1vh,8px) clamp(14px,2.4vw,26px); border-radius:999px;
+    font-size:clamp(15px,2.7vh,29px); font-weight:900; letter-spacing:.02em;
+    background:linear-gradient(180deg,#ffe27a,#e8a200); color:#4a2a00;
+    box-shadow:0 8px 18px rgba(0,0,0,.18);
+  }
+  .ov-rank.r0{background:linear-gradient(180deg,#ffe27a,#d99400); color:#402700}
+  .ov-rank.r1{background:linear-gradient(180deg,#f3f7fb,#a9b8c9); color:#1f2937}
+  .ov-rank.r2{background:linear-gradient(180deg,#f0bf9a,#ac6a36); color:#2b1400}
+  .ov-rank.r3{background:linear-gradient(180deg,#e7edf4,#9aa8b9); color:#1f2937}
+  .ov-title{margin:clamp(7px,1.6vh,16px) 0 0; font-size:clamp(20px,4.4vh,52px); font-weight:900; color:#111827; letter-spacing:-.02em}
+  .ov-prize{
+    margin:clamp(3px,1vh,10px) 0 0; font-size:clamp(26px,7vh,84px); font-weight:900; line-height:1.05;
+    letter-spacing:-.03em; word-break:keep-all;
+    background:linear-gradient(180deg,var(--d-prize1),var(--d-prize2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 8px rgba(0,0,0,.18));
+  }
+  .ov-no{margin:clamp(3px,1vh,10px) 0 0; font-size:clamp(11px,1.7vh,16px); font-weight:900; color:#64748b; letter-spacing:.06em}
+  .ov-ok{
+    margin-top:clamp(9px,1.8vh,18px); padding:clamp(8px,1.5vh,13px) clamp(26px,4vw,46px);
+    border-radius:14px; font-size:clamp(14px,2vh,20px); font-weight:900; color:#fff;
+    background:linear-gradient(180deg,#334155,#0f172a);
+    box-shadow:0 10px 24px rgba(15,23,42,.3), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .ov-ok:active{transform:translateY(1px)}
+  .ov-hint{margin:7px 0 0; font-size:clamp(9px,1.25vh,12px); font-weight:700; color:#94a3b8}
+
+  /* ================= 반응형 ================= */
   @media (max-width:900px){
     .brand small{display:none}
     .diff small{display:none}
@@ -1604,13 +1893,13 @@
         <span class="hub-go">›</span>
       </button>
       <button class="hub-card" data-mode="dice">
-        <span class="hub-ico i-dice">🎲</span>
-        <span class="hub-txt"><b>주사위</b><small>던져서 숫자 뽑기</small></span>
+        <span class="hub-ico i-dice">🧰</span>
+        <span class="hub-txt"><b>도구</b><small>주사위 · 추억의 뽑기</small></span>
         <span class="hub-go">›</span>
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.18 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.19 🔄</span>
     </div>
   </section>
 
@@ -1621,7 +1910,7 @@
       <button class="mode-pill on" data-mode="circuit">🏋️ <span>서킷 트레이닝</span></button>
       <button class="mode-pill" data-mode="rope">🪢 <span>줄넘기</span></button>
       <button class="mode-pill" data-mode="tabata">⏱️ <span>타바타</span></button>
-      <button class="mode-pill" data-mode="dice">🎲 <span>주사위</span></button>
+      <button class="mode-pill" data-mode="dice">🧰 <span>도구</span></button>
     </div>
     <div class="set-group">
       <span class="set-label">카드 수</span>
@@ -1803,8 +2092,17 @@
     </div>
   </section>
 
-  <!-- 🎲 주사위 (4번째 메뉴) -->
-  <section class="view dice" id="viewDice" hidden aria-label="주사위">
+  <!-- 🧰 도구 (4번째 메뉴): 🎲 주사위 · 🎟️ 추억의 뽑기 -->
+  <section class="view tools" id="viewTools" hidden aria-label="도구">
+    <div class="tools-bar">
+      <div class="tools-tabs" id="toolsTabs" role="tablist" aria-label="도구 선택">
+        <button class="tool-tab on" type="button" data-tool="dice" role="tab" aria-selected="true">🎲 주사위</button>
+        <button class="tool-tab" type="button" data-tool="draw" role="tab" aria-selected="false">🎟️ 추억의 뽑기</button>
+      </div>
+      <span class="tools-note" id="toolsNote">던져서 숫자 뽑기</span>
+    </div>
+
+    <section class="view dice" id="viewDice" hidden aria-label="주사위">
     <div class="dice-head">
       <h2>🎲 주사위</h2>
       <p>버튼을 누르면 주사위가 튀어 올랐다가 굴러서 숫자가 나와요</p>
@@ -1849,8 +2147,102 @@
       <button class="dice-btn" id="diceRollBtn" type="button">🎲 주사위 돌리기</button>
       <span class="dice-hint" id="diceHint">지금은 1~6 — 다시 돌리려면 한 번 더 누르면 돼요</span>
     </div>
+    </section>
+
+    <!-- 🎟️ 추억의 뽑기 -->
+    <section class="tool-pane draw" id="viewDraw" hidden aria-label="추억의 뽑기">
+      <h2 class="draw-title" id="drawTitle">⭐ 추억의 뽑기!</h2>
+      <div class="draw-row">
+        <div class="draw-themes" id="drawThemes" role="group" aria-label="뽑기판 컨셉">
+          <button type="button" class="draw-theme on" data-theme="classic" aria-pressed="true">⭐ 기본</button>
+          <button type="button" class="draw-theme" data-theme="christmas" aria-pressed="false">🎄 크리스마스</button>
+          <button type="button" class="draw-theme" data-theme="halloween" aria-pressed="false">🎃 할로윈</button>
+        </div>
+        <button type="button" class="draw-btn" id="drawCfgBtn" aria-haspopup="dialog">⚙️ 설정</button>
+      </div>
+      <div class="draw-row draw-pickrow">
+        <form class="draw-pick" id="drawPickForm" autocomplete="off">
+          <input id="drawPickNo" type="number" inputmode="numeric" min="1" step="1" placeholder="번호 입력" aria-label="뽑을 번호" />
+          <button type="submit" class="draw-pick-go" id="drawPickBtn">뽑기</button>
+        </form>
+      </div>
+      <div class="draw-sum" id="drawSum" aria-live="polite"></div>
+      <div class="draw-board" id="drawBoard">
+        <div class="draw-grid" id="drawGrid" role="group" aria-label="뽑기판"></div>
+      </div>
+    </section>
   </section>
 </main>
+
+<!-- 🎟️ 당첨 오버레이 -->
+<div class="draw-ov" id="drawOv" role="dialog" aria-modal="true" aria-labelledby="drawOvTitle" hidden>
+  <div class="ov-beams" id="drawBeams" aria-hidden="true"></div>
+  <div class="ov-fx" id="drawFx" aria-hidden="true"></div>
+  <div class="ov-card" id="drawOvCard">
+    <span class="ov-rank r0" id="drawOvRank">1등</span>
+    <h2 class="ov-title" id="drawOvTitle">축하합니다!</h2>
+    <p class="ov-prize" id="drawOvPrize">100포인트</p>
+    <p class="ov-no" id="drawOvNo">🎟️ 1번</p>
+    <button class="ov-ok" id="drawOvOk" type="button">확인</button>
+    <p class="ov-hint">화면을 눌러도 닫혀요</p>
+  </div>
+</div>
+
+<!-- 🎟️ 뽑기판 설정 (⚙️ 설정을 눌렀을 때만) -->
+<div class="modal" id="drawCfgModal" role="dialog" aria-modal="true" aria-labelledby="drawCfgTitle">
+  <div class="mcard sm">
+    <button class="mx" id="drawCfgClose" aria-label="닫기">✕</button>
+    <h3 id="drawCfgTitle">🎟️ 뽑기판 설정</h3>
+    <p class="mdesc">등수별 <b>상품 이름</b>과 <b>개수</b>를 정하고 <b>🔄 초기화 (새 판 섞기)</b>를 누르면 그 개수대로 새로 섞여요. 컨셉만 바꾸거나 설정을 열었다 닫아도 지금까지 뽑은 판은 그대로예요.</p>
+    <div class="dcg-rows">
+      <div class="dcg-row" data-rank="0">
+        <span class="dcg-rank r0">1등</span>
+        <label class="dcg-fld"><span>상품</span><input id="drawName0" type="text" maxlength="14" value="100포인트" autocomplete="off" aria-label="1등 상품 이름"></label>
+        <div class="dcg-cnt">
+          <span class="dcg-lab">개수</span>
+          <button type="button" class="dcg-step" data-step="-1" data-rank="0" aria-label="1등 개수 줄이기">−</button>
+          <input id="drawCnt0" type="number" inputmode="numeric" min="0" max="200" step="1" value="1" aria-label="1등 개수">
+          <button type="button" class="dcg-step" data-step="1" data-rank="0" aria-label="1등 개수 늘리기">+</button>
+        </div>
+      </div>
+      <div class="dcg-row" data-rank="1">
+        <span class="dcg-rank r1">2등</span>
+        <label class="dcg-fld"><span>상품</span><input id="drawName1" type="text" maxlength="14" value="50포인트" autocomplete="off" aria-label="2등 상품 이름"></label>
+        <div class="dcg-cnt">
+          <span class="dcg-lab">개수</span>
+          <button type="button" class="dcg-step" data-step="-1" data-rank="1" aria-label="2등 개수 줄이기">−</button>
+          <input id="drawCnt1" type="number" inputmode="numeric" min="0" max="200" step="1" value="3" aria-label="2등 개수">
+          <button type="button" class="dcg-step" data-step="1" data-rank="1" aria-label="2등 개수 늘리기">+</button>
+        </div>
+      </div>
+      <div class="dcg-row" data-rank="2">
+        <span class="dcg-rank r2">3등</span>
+        <label class="dcg-fld"><span>상품</span><input id="drawName2" type="text" maxlength="14" value="30포인트" autocomplete="off" aria-label="3등 상품 이름"></label>
+        <div class="dcg-cnt">
+          <span class="dcg-lab">개수</span>
+          <button type="button" class="dcg-step" data-step="-1" data-rank="2" aria-label="3등 개수 줄이기">−</button>
+          <input id="drawCnt2" type="number" inputmode="numeric" min="0" max="200" step="1" value="6" aria-label="3등 개수">
+          <button type="button" class="dcg-step" data-step="1" data-rank="2" aria-label="3등 개수 늘리기">+</button>
+        </div>
+      </div>
+      <div class="dcg-row" data-rank="3">
+        <span class="dcg-rank r3">나머지</span>
+        <label class="dcg-fld"><span>상품</span><input id="drawName3" type="text" maxlength="14" value="10포인트" autocomplete="off" aria-label="나머지 상품 이름"></label>
+        <div class="dcg-cnt">
+          <span class="dcg-lab">개수</span>
+          <button type="button" class="dcg-step" data-step="-1" data-rank="3" aria-label="나머지 개수 줄이기">−</button>
+          <input id="drawCnt3" type="number" inputmode="numeric" min="0" max="200" step="1" value="40" aria-label="나머지 개수">
+          <button type="button" class="dcg-step" data-step="1" data-rank="3" aria-label="나머지 개수 늘리기">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="dcg-foot"><span class="dcg-total" id="drawTotal">총 50칸</span><span class="dcg-hint">최소 1칸 ~ 최대 200칸</span></div>
+    <div class="dcg-actions">
+      <button class="btn primary" id="drawNewBtn" type="button">🔄 초기화 (새 판 섞기)</button>
+      <button class="btn" id="drawCfgBack" type="button">← 돌아가기</button>
+    </div>
+  </div>
+</div>
 
 <!-- 종목 관리 -->
 <div class="modal" id="mgrModal" role="dialog" aria-modal="true" aria-labelledby="mgrTitle">
@@ -1952,8 +2344,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=18"></script>
-<script src="js/sfx.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/core.js?v=19"></script>
+<script src="js/sfx.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>

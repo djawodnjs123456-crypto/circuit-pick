@@ -29,7 +29,9 @@
     disabledV1: 'cp_disabled_v1',
     settings: 'cp_settings_v1',
     tabata: 'cp_tabata_v1',
-    dice: 'cp_dice_v1'
+    dice: 'cp_dice_v1',
+    draw: 'cp_draw_v1',
+    tool: 'cp_tool_v1'
   };
 
   var App = {
@@ -48,8 +50,12 @@
     /* 타바타에서 뒤로 나올 때 돌아갈 카드 모드 ('circuit'/'rope', 홈에서 들어왔으면 '') */
     tabataReturnMode: '',
     tabataReturnTo: '',
+    /* 🧰 도구: 지금 열어 둔 도구 ('dice' 주사위 / 'draw' 추억의 뽑기) */
+    tool: 'dice',
     /* 🎲 주사위: min~max 숫자 범위 · value(나온 숫자) · at(폰↔PC 동기화 시각) · lastMs(결과까지 걸린 시간) */
     dice: { value: 0, min: 1, max: 6, custom: false, at: 0, rolling: false, lastMs: 0, landFace: 0, t1: 0, t2: 0, t3: 0, tick: 0 },
+    /* 🎟️ 추억의 뽑기: 테마 · 등수별 상품 이름/개수 · 칸 배열(board) · 뽑힌 칸(open) · 마지막 당첨(ev) */
+    draw: { theme: 'classic', names: ['100포인트', '50포인트', '30포인트', '10포인트'], counts: [1, 3, 6, 40], board: '', open: '', ev: { i: 0, r: 0, at: 0 } },
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -220,7 +226,7 @@
     $$('#modeSwitch .mode-pill').forEach(function (b) {
       b.classList.toggle('on', b.dataset.mode === App.mode);
     });
-    el.brandSub.textContent = App.view === 'dice' ? '주사위로 숫자 뽑기' : C.modeById(App.mode).sub;
+    el.brandSub.textContent = App.view === 'dice' ? toolSub() : C.modeById(App.mode).sub;
     el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
     el.soundBtn.classList.toggle('off', !App.sound);
     if (App.mode === 'tabata') return;
@@ -423,7 +429,7 @@
     el.viewHome.hidden = v !== 'home';
     el.viewPlay.hidden = v !== 'play';
     el.viewTabata.hidden = v !== 'tabata';
-    el.viewDice.hidden = v !== 'dice';
+    el.viewTools.hidden = v !== 'dice';
     el.backBtn.hidden = v === 'home';
     updateBackLabel();
     el.topMid.hidden = v !== 'play';
@@ -450,13 +456,20 @@
       renderTabataDisplay();
       applyTabataChrome();
     }
-    /* 주사위 화면을 떠나면 굴리던 애니메이션을 정리 */
-    if (v !== 'dice') diceCancel();
+    /* 🧰 도구: 열어 둔 서브 탭(주사위/뽑기)만 보이게 */
+    var toolsOpen = v === 'dice';
+    if (toolsOpen) { renderToolsBar(); renderToolPanes(); }
+    else {
+      if (el.viewDice) el.viewDice.hidden = true;
+      if (el.viewDraw) el.viewDraw.hidden = true;
+    }
+    /* 도구 화면을 떠나면 굴리던 주사위 애니메이션을 정리 */
+    if (!toolsOpen) { diceCancel(); closeDrawPrize(true); }
     publishSoon();
   }
 
   function enterMode(m) {
-    if (m === 'dice') { enterDice(); return; }
+    if (m === 'dice') { enterTools(); return; }
     m = C.normalizeMode(m);
     var prevView = App.view;
     if (m === 'tabata') {
@@ -480,9 +493,14 @@
     if (prevView !== App.view) pushNav(App.view);
   }
 
-  /* 🎲 주사위 화면으로 (홈·카드·타바타 어디서든) */
-  function enterDice() {
-    if (App.view === 'dice') return;
+  /* 🧰 도구 화면으로 (홈·카드·타바타 어디서든) — 열어 둔 서브 탭 그대로 */
+  function enterTools(tool) {
+    if (tool) App.tool = normalizeTool(tool);
+    if (App.view === 'dice') {
+      renderToolsBar();
+      renderToolPanes();
+      return;
+    }
     var prev = App.view;
     stopTimer();
     if (prev === 'tabata') hushTabata();
@@ -755,6 +773,449 @@
       App.dice.lastMs = Math.round(nowMs() - t0);
       Sfx.diceResult();
     }, Dice.ROLL_MS + Dice.SHOW_GAP);
+  }
+
+  /* =========================================================
+   * 🧰 도구 — 🎲 주사위 · 🎟️ 추억의 뽑기
+   *   · 4번째 메뉴 안에서 서브 탭으로 도구를 바꿉니다
+   *   · 주사위는 v15/v16 그대로, 뽑기판은 문방구 딱지 느낌
+   * ======================================================= */
+  var TOOL_IDS = ['dice', 'draw'];
+
+  function normalizeTool(t) { return t === 'draw' ? 'draw' : 'dice'; }
+
+  function saveTool() { safeSet(LS.tool, normalizeTool(App.tool)); }
+
+  function loadTool() {
+    var t = '';
+    try { t = safeGet(LS.tool) || ''; } catch (e) {}
+    App.tool = normalizeTool(t);
+  }
+
+  function toolSub() {
+    return App.tool === 'draw' ? '추억의 뽑기판' : '주사위로 숫자 뽑기';
+  }
+
+  /* 뽑기판 테마: 칸 모양이 테마마다 달라서, 테마를 바꾸면 칸을 다시 그립니다 */
+  var DRAW_MOTIF = {
+    classic: ['★'],
+    christmas: ['❄', '✦', '🎄', '🎁'],
+    halloween: ['🎃', '👻', '🍬', '🕸']
+  };
+  var DRAW_FX = ['first', 'second', 'third', 'rest'];
+  var DRAW_CONF = {
+    classic: ['#ffd93b', '#f59e0b', '#2f69ea', '#ef4444', '#10b981', '#ffffff'],
+    christmas: ['#f6d069', '#e11d2e', '#ffffff', '#2e7d4f', '#b8f2c9'],
+    halloween: ['#ff9f1c', '#7b2ff7', '#f6d069', '#47d16c', '#c7a4ff']
+  };
+
+  var Draw = {
+    n: 0, cols: 6, lastEvAt: 0, armedAt: 0,
+    lastSfx: '', lastFx: '', lastPrize: null,
+    gridSig: '', closeTimer: 0,
+    /* 이 기기에서 뽑아서 띄운 당첨인지 / 폰에서 받아 띄운 당첨인지 */
+    evLocal: false, remoteOpen: false
+  };
+
+  /* ---------- 저장 ---------- */
+  function saveDraw() {
+    safeSet(LS.draw, JSON.stringify(App.draw));
+  }
+
+  function loadDraw() {
+    var raw = null;
+    try { raw = JSON.parse(safeGet(LS.draw) || 'null'); } catch (e) { raw = null; }
+    var d = C.normalizeDraw(raw || {});
+    /* 처음이거나 칸이 비어 있으면 설정한 개수대로 새 뽑기판을 만듭니다 */
+    if (!d.board) {
+      d.board = C.makeDrawBoard(d.counts);
+      d.open = '';
+      while (d.open.length < d.board.length) d.open += '0';
+      d.ev = { i: 0, r: 0, at: 0 };
+      safeSet(LS.draw, JSON.stringify(d));
+    }
+    App.draw = d;
+    Draw.n = d.board.length;
+  }
+
+  /* ---------- 요약 ---------- */
+  function drawRemain() { return C.drawRemaining(App.draw); }
+
+  function renderDrawSum() {
+    if (!el.drawSum) return;
+    var rem = drawRemain();
+    var d = App.draw;
+    var parts = [0, 1, 2, 3].map(function (r) {
+      return '<span class="ds r' + r + (rem.ranks[r] ? '' : ' done') + '" title="' + esc(d.names[r]) + '">' +
+        C.DRAW.RANKS[r] + ' <span class="ds-name">' + esc(d.names[r]) + '</span> <b>' + rem.ranks[r] + '</b></span>';
+    });
+    parts.push('<span class="ds-all">남은 <b>' + rem.left + '</b>/' + rem.total + '</span>');
+    el.drawSum.innerHTML = parts.join('<span class="ds-sep">·</span>');
+  }
+
+  /* ---------- 칸 ---------- */
+  function drawMotif(i) {
+    var list = DRAW_MOTIF[App.draw.theme] || DRAW_MOTIF.classic;
+    return list[i % list.length];
+  }
+
+  function drawCellHTML(i, r, opened) {
+    var label = C.DRAW.RANKS[r] || '';
+    var name = App.draw.names[r] || '';
+    return '<button type="button" class="draw-cell' + (opened ? ' opened' : '') + '" data-i="' + i + '" data-rank="' + r + '"' +
+      ' aria-label="' + (i + 1) + '번' + (opened ? ' · ' + esc(label) + ' ' + esc(name) + ' · 뽑힘' : '') + '"' + '>' +
+      '<span class="dc-motif" aria-hidden="true">' + esc(drawMotif(i)) + '</span>' +
+      '<b class="dc-no">' + (i + 1) + '</b>' +
+      (opened ? '<span class="dc-rank r' + r + '">' + esc(label) + '</span>' +
+        '<span class="dc-prize">' + esc(name) + '</span>' : '') +
+      '</button>';
+  }
+
+  /* 칸 폭에 맞춰 번호·글씨 크기를 키우거나 줄입니다 (폰 5~6열 · TV 한눈에) */
+  function drawLayout() {
+    if (!el.drawGrid || !el.drawBoard || el.viewDraw.hidden) return;
+    var W = Math.max(120, el.drawBoard.clientWidth - 16);
+    var H = Math.max(120, el.drawBoard.clientHeight - 16);
+    var n = Math.max(1, App.draw.board.length);
+    var gap = W < 430 ? 6 : 8;
+    var cols;
+    if (window.innerWidth < 700) {
+      /* 폰: 5~6열, 세로로 스크롤 */
+      cols = Math.min(n, Math.max(4, Math.min(6, Math.floor(W / 54))));
+    } else {
+      /* PC/TV: 화면에 한눈에 들어가면서 칸이 가장 큰 열 수 */
+      var best = 0, bestScore = -1;
+      for (var c = 1; c <= Math.min(n, 24); c++) {
+        var rows = Math.ceil(n / c);
+        var sw = (W - gap * (c - 1)) / c;
+        var sh = (H - gap * (rows - 1)) / rows;
+        var size = Math.min(sw, Math.max(sh, 24));
+        var score = size + (sh >= 46 ? 1000 : 0);
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      cols = best || Math.min(n, 8);
+    }
+    cols = Math.max(1, Math.min(n, cols));
+    var cw = Math.floor((W - gap * (cols - 1)) / cols);
+    Draw.cols = cols;
+    el.drawGrid.style.setProperty('--cols', cols);
+    el.drawGrid.style.setProperty('--gap', gap + 'px');
+    el.drawGrid.style.setProperty('--cellw', Math.max(28, cw) + 'px');
+  }
+
+  function renderDrawGrid(force) {
+    if (!el.drawGrid) return;
+    var d = App.draw;
+    var sig = d.theme + '|' + d.board + '|' + d.open;
+    if (!force && sig === Draw.gridSig) { renderDrawSum(); return; }
+    Draw.gridSig = sig;
+    var html = [];
+    for (var i = 0; i < d.board.length; i++) {
+      html.push(drawCellHTML(i, Number(d.board.charAt(i)) || 0, d.open.charAt(i) === '1'));
+    }
+    el.drawGrid.innerHTML = html.join('');
+    renderDrawSum();
+    drawLayout();
+  }
+
+  /* 한 칸만 다시 그립니다 (뽑을 때 통째로 다시 그리면 방금 칸의 연출이 사라짐) */
+  function markDrawCell(i) {
+    if (!el.drawGrid) return;
+    var old = el.drawGrid.children[i];
+    if (!old) return;
+    var r = Number(App.draw.board.charAt(i)) || 0;
+    old.insertAdjacentHTML('afterend', drawCellHTML(i, r, true));
+    var cell = old.nextElementSibling;
+    old.parentNode.removeChild(old);
+    if (cell) {
+      cell.classList.add('just');
+      setTimeout(function () { cell.classList.remove('just'); }, 520);
+    }
+    renderDrawSum();
+  }
+
+  /* ---------- 설정 (상품 이름 · 개수) ---------- */
+  function renderDrawSettings() {
+    var d = App.draw;
+    for (var r = 0; r < 4; r++) {
+      var nameEl = el['drawName' + r];
+      var cntEl = el['drawCnt' + r];
+      if (nameEl && document.activeElement !== nameEl) nameEl.value = d.names[r];
+      if (cntEl && document.activeElement !== cntEl) cntEl.value = d.counts[r];
+    }
+    var total = C.drawCellTotal(d.counts);
+    if (el.drawTotal) {
+      el.drawTotal.className = 'dcg-total' + (total < C.DRAW.MIN_CELLS || total > C.DRAW.MAX_CELLS ? ' dcg-warn' : '');
+      el.drawTotal.textContent = '총 ' + total + '칸' +
+        (d.board.length && total !== d.board.length ? ' · 새 뽑기판을 누르면 ' + total + '칸으로 바뀝니다' : '');
+    }
+  }
+
+  function setDrawCount(r, v) {
+    App.draw.counts[r] = C.normalizeDrawCount(v);
+    saveDraw();
+    renderDrawSettings();
+    publishSoon();
+  }
+
+  function setDrawName(r, v) {
+    App.draw.names[r] = C.normalizeDrawName(v, r);
+    saveDraw();
+    publishSoon();
+  }
+
+  /* ---------- 테마 · 설정 패널 · 서브 탭 ---------- */
+  function drawTitleText() {
+    var t = App.draw.theme;
+    return t === 'christmas' ? '🎄 크리스마스 뽑기!' :
+      (t === 'halloween' ? '🎃 할로윈 뽑기!' : '⭐ 추억의 뽑기!');
+  }
+
+  function renderDrawTheme() {
+    if (el.viewDraw) el.viewDraw.dataset.theme = App.draw.theme;
+    if (el.drawOv) el.drawOv.dataset.theme = App.draw.theme;
+    if (el.drawTitle) el.drawTitle.textContent = drawTitleText();
+    $$('#drawThemes .draw-theme').forEach(function (b) {
+      var on = b.dataset.theme === App.draw.theme;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function setDrawTheme(t) {
+    var next = C.normalizeDrawTheme(t);
+    if (next === App.draw.theme) return;
+    App.draw.theme = next;
+    saveDraw();
+    Draw.gridSig = '';
+    renderDrawTheme();
+    renderDrawGrid(true);
+    requestAnimationFrame(drawLayout);
+    publishSoon();
+    Sfx.tap();
+  }
+
+  /* ⚙️ 설정은 모달로만 — 닫으면 깔끔한 뽑기판으로 돌아옵니다 (판은 그대로) */
+  function drawCfgOpen() { return !!(el.drawCfgModal && el.drawCfgModal.classList.contains('show')); }
+
+  function openDrawCfg() {
+    if (!el.drawCfgModal) return;
+    renderDrawSettings();
+    el.drawCfgModal.classList.add('show');
+    if (el.drawCfgBtn) el.drawCfgBtn.setAttribute('aria-expanded', 'true');
+    pushAux();
+    Sfx.tap();
+    setTimeout(function () { try { el.drawName0.focus(); el.drawName0.select(); } catch (e) {} }, 60);
+  }
+
+  function closeDrawCfg(fromHistory) {
+    if (!drawCfgOpen()) return;
+    closeAux('drawcfg', fromHistory);
+    if (el.drawCfgBtn) el.drawCfgBtn.setAttribute('aria-expanded', 'false');
+    requestAnimationFrame(drawLayout);
+  }
+
+  function renderToolsBar() {
+    if (!el.toolsTabs) return;
+    $$('#toolsTabs .tool-tab').forEach(function (b) {
+      var on = b.dataset.tool === App.tool;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (el.toolsNote) el.toolsNote.textContent = App.tool === 'draw'
+      ? '번호를 부르면 바로 뽑혀요'
+      : '던져서 숫자 뽑기';
+  }
+
+  /* 도구 화면 안에서 서브 탭 전환 (같은 화면이라 history 는 그대로) */
+  function setTool(t, quiet) {
+    var next = normalizeTool(t);
+    if (App.tool === next && App.view === 'dice') {
+      if (!quiet) { renderToolsBar(); renderToolPanes(); }
+      return;
+    }
+    App.tool = next;
+    saveTool();
+    renderToolsBar();
+    renderToolPanes();
+    if (!quiet) {
+      Sfx.tap();
+      updateHeader();
+      publishSoon();
+    }
+  }
+
+  function renderToolPanes() {
+    var toolsOpen = App.view === 'dice';
+    if (el.viewDice) el.viewDice.hidden = !(toolsOpen && App.tool === 'dice');
+    if (el.viewDraw) el.viewDraw.hidden = !(toolsOpen && App.tool === 'draw');
+    if (toolsOpen && App.tool === 'draw') {
+      renderDrawTheme();
+      renderDrawSettings();
+      renderDrawGrid(false);
+      requestAnimationFrame(drawLayout);
+    }
+  }
+
+  /* ---------- 뽑기 ---------- */
+  function drawSay(msg) {
+    toast(msg);
+    if (el.drawPickNo) {
+      el.drawPickNo.classList.remove('err');
+      void el.drawPickNo.offsetWidth;
+      el.drawPickNo.classList.add('err');
+      setTimeout(function () { if (el.drawPickNo) el.drawPickNo.classList.remove('err'); }, 600);
+    }
+  }
+
+  /* 당첨 연출: 등수마다 폭죽·빛줄기·카드 팝이 다릅니다 */
+  function spawnConfetti(r) {
+    if (!el.drawFx) return;
+    el.drawFx.innerHTML = '';
+    var count = r === 0 ? 96 : (r === 1 ? 56 : (r === 2 ? 26 : 0));
+    if (!count) return;
+    var palette = (DRAW_CONF[App.draw.theme] || DRAW_CONF.classic).slice();
+    if (r === 1) palette = ['#f1f5f9', '#cbd5e1', '#ff9f1c', '#ffd93b', '#94a3b8'];
+    if (r === 2) palette = palette.slice(0, 3);
+    var html = '';
+    for (var i = 0; i < count; i++) {
+      var c = palette[i % palette.length];
+      var x = Math.random() * 100;
+      var w = 6 + Math.random() * 8;
+      var h = 8 + Math.random() * 12;
+      var dur = ((r === 0 ? 2.1 : 1.8) + Math.random() * 1.3).toFixed(2);
+      var delay = (Math.random() * (r === 0 ? 0.85 : 0.45)).toFixed(2);
+      var drift = (Math.random() * 26 - 13).toFixed(1);
+      var rot = Math.round(Math.random() * 360);
+      html += '<i style="--x:' + x.toFixed(1) + '%;--w:' + w.toFixed(0) + 'px;--h:' + h.toFixed(0) +
+        'px;--c:' + c + ';--dur:' + dur + 's;--delay:' + delay + 's;--drift:' + drift + 'vw;--r:' + rot + 'deg"></i>';
+    }
+    el.drawFx.innerHTML = html;
+  }
+
+  function drawPrizeOpen() {
+    return !!(el.drawOv && !el.drawOv.hidden && el.drawOv.classList.contains('show'));
+  }
+
+  function showDrawPrize(num, r, remote) {
+    if (!el.drawOv) return;
+    clearTimeout(Draw.closeTimer);
+    Draw.evLocal = !remote;
+    Draw.remoteOpen = !!remote;
+    var rank = Math.max(0, Math.min(3, Math.round(Number(r) || 0)));
+    el.drawOv.dataset.theme = App.draw.theme;
+    el.drawOvRank.textContent = C.DRAW.RANKS[rank];
+    el.drawOvRank.className = 'ov-rank r' + rank;
+    el.drawOvTitle.textContent = '축하합니다!';
+    el.drawOvPrize.textContent = App.draw.names[rank];
+    el.drawOvNo.textContent = '🎟️ ' + num + '번';
+    el.drawOv.className = 'draw-ov show fx-' + DRAW_FX[rank];
+    el.drawOv.hidden = false;
+    spawnConfetti(rank);
+    Sfx.unlock();
+    Sfx.drawTear();
+    Sfx.drawPrize(rank);
+    Draw.lastSfx = 'drawPrize:' + rank;
+    Draw.lastFx = DRAW_FX[rank];
+    Draw.lastPrize = { no: num, rank: rank, name: App.draw.names[rank] };
+  }
+
+  function closeDrawPrize(instant) {
+    if (!el.drawOv) return;
+    clearTimeout(Draw.closeTimer);
+    /* 이 기기에서 뽑은 당첨을 닫으면 연결된 PC/TV의 오버레이도 같이 닫아 줍니다 */
+    var wasLocal = Draw.evLocal;
+    Draw.evLocal = false;
+    Draw.remoteOpen = false;
+    if (wasLocal && App.draw.ev && App.draw.ev.i >= 1) {
+      App.draw.ev = { i: 0, r: 0, at: 0 };
+      saveDraw();
+      publishNow();
+    }
+    el.drawOv.classList.remove('show');
+    var hide = function () {
+      el.drawOv.hidden = true;
+      if (el.drawFx) el.drawFx.innerHTML = '';
+      Draw.closeTimer = 0;
+    };
+    if (instant) hide(); else Draw.closeTimer = setTimeout(hide, 220);
+  }
+
+  function drawPick(num, opts) {
+    opts = opts || {};
+    var d = App.draw;
+    var n = d.board.length;
+    var i = Math.round(Number(num));
+    if (!isFinite(i) || i < 1 || i > n) {
+      drawSay('1~' + n + '번 사이로 입력해 주세요');
+      return false;
+    }
+    if (d.open.charAt(i - 1) === '1') {
+      drawSay('이미 뽑힌 번호예요!');
+      return false;
+    }
+    var r = Number(d.board.charAt(i - 1)) || 0;
+    var open = d.open.split('');
+    open[i - 1] = '1';
+    d.open = open.join('');
+    d.ev = { i: i, r: r, at: Math.round(syncServerNow()) };
+    Draw.lastEvAt = d.ev.at;
+    saveDraw();
+    markDrawCell(i - 1);
+    showDrawPrize(i, r);
+    if (!opts.remote) publishNow();
+    return true;
+  }
+
+  /* 설정 입력창에 지금 적힌 값을 그대로 읽어 둡니다 (초기화 직전) */
+  function syncDrawCfgInputs() {
+    for (var r = 0; r < 4; r++) {
+      var nameEl = el['drawName' + r];
+      var cntEl = el['drawCnt' + r];
+      if (nameEl) App.draw.names[r] = C.normalizeDrawName(nameEl.value, r);
+      if (cntEl) App.draw.counts[r] = C.normalizeDrawCount(cntEl.value);
+    }
+    saveDraw();
+  }
+
+  function newDrawBoard(opts) {
+    opts = opts || {};
+    if (!opts.remote) syncDrawCfgInputs();
+    var d = App.draw;
+    var total = C.drawCellTotal(d.counts);
+    if (total < C.DRAW.MIN_CELLS || total > C.DRAW.MAX_CELLS) {
+      toast('개수 합계를 ' + C.DRAW.MIN_CELLS + '~' + C.DRAW.MAX_CELLS + '칸으로 맞춰 주세요 (지금 ' + total + '칸)');
+      return false;
+    }
+    d.board = C.makeDrawBoard(d.counts);
+    d.open = '';
+    while (d.open.length < d.board.length) d.open += '0';
+    d.ev = { i: 0, r: 0, at: 0 };
+    Draw.lastEvAt = 0;
+    Draw.gridSig = '';
+    saveDraw();
+    closeDrawPrize(true);
+    renderDrawSettings();
+    renderDrawGrid(true);
+    requestAnimationFrame(drawLayout);
+    if (drawCfgOpen()) closeDrawCfg();
+    if (!opts.quiet) {
+      Sfx.unlock();
+      Sfx.riffle();
+      toast('🔄 새 뽑기판 ' + d.board.length + '칸을 만들었어요', 1800);
+    }
+    if (!opts.remote) publishNow();
+    return true;
+  }
+
+  /* 번호 입력 → 뽑기 */
+  function drawPickFromInput() {
+    if (!el.drawPickNo) return;
+    var raw = String(el.drawPickNo.value || '').trim();
+    var n = App.draw.board.length;
+    if (!raw) { drawSay('1~' + n + '번 사이로 입력해 주세요'); return; }
+    var ok = drawPick(raw);
+    if (ok) { el.drawPickNo.value = ''; el.drawPickNo.blur(); }
   }
 
   /* =========================================================
@@ -2068,7 +2529,10 @@
     } catch (e) {}
   }
   function auxModal(id) {
-    return id === 'sync' ? el.syncModal : (id === 'song' ? el.songModal : null);
+    if (id === 'sync') return el.syncModal;
+    if (id === 'song') return el.songModal;
+    if (id === 'drawcfg') return el.drawCfgModal;
+    return null;
   }
   function closeAux(id, fromHistory) {
     var m = auxModal(id);
@@ -2084,10 +2548,11 @@
     }
   }
   function closeAuxFromHistory() {
-    ['sync', 'song'].forEach(function (id) {
+    ['sync', 'song', 'drawcfg'].forEach(function (id) {
       var m = auxModal(id);
       if (m && m.classList.contains('show')) m.classList.remove('show');
     });
+    if (el.drawCfgBtn) el.drawCfgBtn.setAttribute('aria-expanded', 'false');
   }
 
   /* ---------- Firebase SDK (처음 연결할 때만 받아옵니다) ---------- */
@@ -2174,6 +2639,9 @@
           Sync.metaRef = metaRef;
           Sync.connected = true;
           saveSyncSaved(room, true);
+          /* 연결 뒤에 뽑은 것만 이 화면에서 연출합니다 */
+          Draw.armedAt = syncServerNow();
+          Draw.lastEvAt = 0;
           if (st && C.shouldApplyRemote(st, Sync.senderId, 0)) applyRemoteState(st);
           else publishNow();
           stateRef.on('value', function (s2) { applyRemoteState(s2.val()); }, function () {});
@@ -2225,7 +2693,9 @@
         running: Tab.running, paused: Tab.paused, done: Tab.done,
         elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0
       },
-      dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling }
+      dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling },
+      tool: App.tool,
+      draw: App.draw
     }, Sync.senderId, syncServerNow());
   }
 
@@ -2279,6 +2749,7 @@
       applyRemoteCards(n);
       applyRemoteTabata(n);
       applyRemoteDice(n);
+      applyRemoteDraw(n);
     } catch (e) {
     } finally {
       Sync.applying = false;
@@ -2305,6 +2776,12 @@
     var wantView = n.view === 'tabata' ? 'tabata' : (n.view === 'play' ? 'play' : (n.view === 'dice' ? 'dice' : 'home'));
     var wantMode = n.mode === 'rope' ? 'rope' : 'circuit';
     var changed = (App.view !== wantView) || (App.mode !== (wantView === 'tabata' ? 'tabata' : wantMode));
+    /* 🧰 도구: 폰에서 열어 둔 도구(주사위/뽑기)도 같이 따라갑니다 */
+    if (wantView === 'dice' && normalizeTool(n.tool) !== App.tool) {
+      App.tool = normalizeTool(n.tool);
+      saveTool();
+      changed = true;
+    }
     if (wantView === 'tabata') {
       App.tabataReturnMode = wantMode;
       App.tabataReturnTo = 'play';
@@ -2324,7 +2801,10 @@
       renderStage();
       requestAnimationFrame(layout);
     } else if (wantView === 'dice') {
+      renderToolsBar();
+      renderToolPanes();
       diceReset();
+      requestAnimationFrame(drawLayout);
     }
     try { history.replaceState(navState(wantView), ''); } catch (e) {}
   }
@@ -2349,6 +2829,54 @@
     App.dice.at = at || App.dice.at;
     if (App.view !== 'dice') return;
     rollDice(val, at || App.dice.at);
+  }
+
+  /* 폰에서 뽑은 칸·새 뽑기판·테마를 이 화면(PC/TV)에도 그대로 */
+  function applyRemoteDraw(n) {
+    var d = n.draw;
+    if (!d || typeof d !== 'object') return;
+    /* 예전 버전(v18 이하)이 보낸 스냅샷에는 draw 가 없습니다 — 이 기기의 뽑기판을 지우지 않습니다 */
+    if (!n.raw || !n.raw.draw || typeof n.raw.draw !== 'object') return;
+    var sig = d.theme + '|' + d.board + '|' + d.open + '|' + d.names.join(',') + '|' + d.counts.join(',');
+    var boardChanged = String(d.board) !== String(App.draw.board);
+    if (sig !== (App._syncDrawSig || '')) {
+      App._syncDrawSig = sig;
+      App.draw.theme = d.theme;
+      App.draw.names = d.names.slice();
+      App.draw.counts = d.counts.slice();
+      App.draw.board = d.board;
+      App.draw.open = d.open;
+      App.draw.ev = d.ev;
+      saveDraw();
+      if (boardChanged) {
+        Draw.gridSig = '';
+        Draw.lastEvAt = 0;
+        closeDrawPrize(true);
+      }
+      renderDrawTheme();
+      renderDrawSettings();
+      if (App.view === 'dice' && App.tool === 'draw') {
+        renderDrawGrid(true);
+        requestAnimationFrame(drawLayout);
+      }
+    }
+    var ev = d.ev;
+    if (!ev || !(ev.i >= 1)) {
+      /* 뽑은 기기에서 오버레이를 닫으면 이 화면도 같이 닫힙니다 */
+      if (Draw.remoteOpen) closeDrawPrize(true);
+      return;
+    }
+    var at = Number(ev.at) || 0;
+    if (at > (Draw.lastEvAt || 0) && at > (Draw.armedAt || 0)) {
+      Draw.lastEvAt = at;
+      if (App.view === 'dice' && App.tool === 'draw') {
+        markDrawCell(ev.i - 1);
+        showDrawPrize(ev.i, ev.r, true);
+      }
+    } else if (at > (Draw.lastEvAt || 0)) {
+      /* 연결하기 전의 옛 당첨은 다시 틀지 않습니다 */
+      Draw.lastEvAt = at;
+    }
   }
 
   function stopRemoteTabataSound() {
@@ -2986,6 +3514,72 @@
     el.backBtn.addEventListener('click', goBack);
     el.brandHome.addEventListener('click', goBack);
 
+    /* 🧰 도구 — 서브 탭 */
+    $$('#toolsTabs .tool-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        Sfx.unlock();
+        setTool(b.dataset.tool);
+      });
+    });
+
+    /* 🎟️ 추억의 뽑기 */
+    if (el.drawThemes) {
+      $$('#drawThemes .draw-theme').forEach(function (b) {
+        b.addEventListener('click', function () { Sfx.unlock(); setDrawTheme(b.dataset.theme); });
+      });
+    }
+    if (el.drawPickForm) {
+      el.drawPickForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        Sfx.unlock();
+        drawPickFromInput();
+      });
+    }
+    if (el.drawCfgBtn) {
+      el.drawCfgBtn.addEventListener('click', function () { Sfx.unlock(); openDrawCfg(); });
+    }
+    if (el.drawCfgClose) el.drawCfgClose.addEventListener('click', function () { closeDrawCfg(); });
+    if (el.drawCfgBack) el.drawCfgBack.addEventListener('click', function () { closeDrawCfg(); });
+    if (el.drawNewBtn) {
+      el.drawNewBtn.addEventListener('click', function () { Sfx.unlock(); newDrawBoard(); });
+    }
+    [0, 1, 2, 3].forEach(function (r) {
+      var nameEl = el['drawName' + r];
+      var cntEl = el['drawCnt' + r];
+      if (nameEl) {
+        nameEl.addEventListener('change', function () { setDrawName(r, nameEl.value); });
+        nameEl.addEventListener('blur', function () {
+          setDrawName(r, nameEl.value);
+          nameEl.value = App.draw.names[r];
+        });
+      }
+      if (cntEl) {
+        cntEl.addEventListener('change', function () { setDrawCount(r, cntEl.value); cntEl.value = App.draw.counts[r]; });
+        cntEl.addEventListener('blur', function () { setDrawCount(r, cntEl.value); cntEl.value = App.draw.counts[r]; });
+      }
+      $$('.dcg-step[data-rank="' + r + '"]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          Sfx.unlock();
+          setDrawCount(r, App.draw.counts[r] + num(b.dataset.step, 0));
+        });
+      });
+    });
+    /* 뽑기판 칸 터치 → 뽑기 (이미 뽑힌 칸은 무시하되 안내) */
+    if (el.drawGrid) {
+      el.drawGrid.addEventListener('click', function (ev) {
+        var cell = ev.target && ev.target.closest ? ev.target.closest('.draw-cell') : null;
+        if (!cell) return;
+        Sfx.unlock();
+        drawPick(num(cell.dataset.i, 0) + 1);
+      });
+    }
+    if (el.drawOvOk) el.drawOvOk.addEventListener('click', function () { closeDrawPrize(); });
+    if (el.drawOv) {
+      el.drawOv.addEventListener('click', function (ev) {
+        if (ev.target === el.drawOv || (el.drawOvCard && !el.drawOvCard.contains(ev.target))) closeDrawPrize();
+      });
+    }
+
     /* 🎲 주사위 */
     el.diceRollBtn.addEventListener('click', function () { Sfx.unlock(); rollDice(); });
     /* 주사위 숫자 범위: 빠른 칩 · 직접 설정 */
@@ -3346,15 +3940,18 @@
       var tag = (e.target && e.target.tagName || '').toLowerCase();
       var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
-        if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
+        if (drawPrizeOpen()) { closeDrawPrize(); e.preventDefault(); }
+        else if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
         else if (el.songModal && el.songModal.classList.contains('show')) { closeAux('song'); e.preventDefault(); }
+        else if (drawCfgOpen()) { closeDrawCfg(); e.preventDefault(); }
         else if (el.mgrModal.classList.contains('show')) { closeManager(); e.preventDefault(); }
         else if (App.view !== 'home') { goBack(); e.preventDefault(); }
         return;
       }
       if (typing || el.mgrModal.classList.contains('show') ||
         (el.syncModal && el.syncModal.classList.contains('show')) ||
-        (el.songModal && el.songModal.classList.contains('show'))) return;
+        (el.songModal && el.songModal.classList.contains('show')) ||
+        drawCfgOpen()) return;
 
       /* 홈: 1·2·3·4 로 모드 선택 */
       if (App.view === 'home') {
@@ -3365,8 +3962,9 @@
         return;
       }
 
-      /* 주사위: Space·Enter 로 굴리기 */
+      /* 🧰 도구: 주사위 탭에서만 Space·Enter 로 굴리기 */
       if (App.view === 'dice') {
+        if (App.tool !== 'dice') return;
         if (e.key === ' ' || e.key === 'Enter') {
           if (tag === 'button') return;
           e.preventDefault();
@@ -3442,7 +4040,41 @@
     el.viewPlay = $('#viewPlay');
     el.viewTabata = $('#viewTabata');
     el.tabata = el.viewTabata;
+    el.viewTools = $('#viewTools');
+    el.toolsTabs = $('#toolsTabs');
+    el.toolsNote = $('#toolsNote');
     el.viewDice = $('#viewDice');
+    el.viewDraw = $('#viewDraw');
+    el.drawBoard = $('#drawBoard');
+    el.drawGrid = $('#drawGrid');
+    el.drawSum = $('#drawSum');
+    el.drawThemes = $('#drawThemes');
+    el.drawPickForm = $('#drawPickForm');
+    el.drawPickNo = $('#drawPickNo');
+    el.drawPickBtn = $('#drawPickBtn');
+    el.drawCfgBtn = $('#drawCfgBtn');
+    el.drawCfgModal = $('#drawCfgModal');
+    el.drawCfgClose = $('#drawCfgClose');
+    el.drawCfgBack = $('#drawCfgBack');
+    el.drawTitle = $('#drawTitle');
+    el.drawNewBtn = $('#drawNewBtn');
+    el.drawTotal = $('#drawTotal');
+    el.drawName0 = $('#drawName0');
+    el.drawName1 = $('#drawName1');
+    el.drawName2 = $('#drawName2');
+    el.drawName3 = $('#drawName3');
+    el.drawCnt0 = $('#drawCnt0');
+    el.drawCnt1 = $('#drawCnt1');
+    el.drawCnt2 = $('#drawCnt2');
+    el.drawCnt3 = $('#drawCnt3');
+    el.drawOv = $('#drawOv');
+    el.drawFx = $('#drawFx');
+    el.drawOvCard = $('#drawOvCard');
+    el.drawOvRank = $('#drawOvRank');
+    el.drawOvTitle = $('#drawOvTitle');
+    el.drawOvPrize = $('#drawOvPrize');
+    el.drawOvNo = $('#drawOvNo');
+    el.drawOvOk = $('#drawOvOk');
     el.diceScene = $('#diceScene');
     el.diceToss = $('#diceToss');
     el.diceCube = $('#diceCube');
@@ -3600,6 +4232,8 @@
     App.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     loadState();
     loadDiceRange();
+    loadTool();
+    loadDraw();
     Sfx.setEnabled(App.sound);
     /* 코치 목소리 mp3는 첫 화면에서 미리 받아 둡니다
        (탭하기 전에도 받기 시작 → 시작 버튼에서 바로, 0ms로 재생) */
@@ -3625,6 +4259,12 @@
     renderStage();
     layout();
     renderDiceRange();
+    renderToolsBar();
+    renderDrawTheme();
+    renderDrawSettings();
+    renderDrawGrid(true);
+    window.addEventListener('resize', function () { requestAnimationFrame(drawLayout); });
+    window.addEventListener('orientationchange', function () { setTimeout(drawLayout, 120); });
 
     /* 자동 검증용 상태 노출 (테스트 스크립트에서만 사용) */
     window.CircuitPickTest = {
@@ -3724,7 +4364,56 @@
             numMode: !!(el.diceCube && el.diceCube.classList.contains('num-mode')),
             faceLabels: $$('#diceCube .dice-face .dnum').map(function (b) { return b.textContent; }),
             cube: el.diceCube ? (el.diceCube.style.transform || '') : ''
-          }
+          },
+          tool: App.tool,
+          draw: (function () {
+            var d = App.draw;
+            var rem = C.drawRemaining(d);
+            var opened = [];
+            for (var k = 0; k < d.open.length; k++) if (d.open.charAt(k) === '1') opened.push(k + 1);
+            var cells = $$('#drawGrid .draw-cell').map(function (c) {
+              var no = c.querySelector('.dc-no');
+              var cs = no ? window.getComputedStyle(no) : null;
+              return {
+                no: no ? no.textContent : '',
+                opened: c.classList.contains('opened'),
+                rank: c.dataset.rank,
+                prize: (c.querySelector('.dc-prize') || {}).textContent || '',
+                fs: cs ? Math.round(parseFloat(cs.fontSize) * 10) / 10 : 0,
+                color: cs ? cs.color : '',
+                w: Math.round(c.getBoundingClientRect().width * 10) / 10
+              };
+            });
+            return {
+              theme: d.theme,
+              themeAttr: el.viewDraw ? el.viewDraw.dataset.theme : '',
+              names: d.names.slice(),
+              counts: d.counts.slice(),
+              n: d.board.length,
+              board: d.board,
+              open: d.open,
+              opened: opened,
+              remaining: rem.ranks,
+              left: rem.left,
+              cols: Draw.cols,
+              cfgOpen: drawCfgOpen(),
+              gridCells: cells.length,
+              cells: cells,
+              overlay: {
+                shown: drawPrizeOpen(),
+                rank: el.drawOvRank ? el.drawOvRank.textContent : '',
+                prize: el.drawOvPrize ? el.drawOvPrize.textContent : '',
+                no: el.drawOvNo ? el.drawOvNo.textContent : '',
+                title: el.drawOvTitle ? el.drawOvTitle.textContent : '',
+                fx: el.drawOv ? (el.drawOv.className || '') : '',
+                confetti: el.drawFx ? el.drawFx.children.length : 0
+              },
+              lastSfx: Draw.lastSfx,
+              lastFx: Draw.lastFx,
+              lastPrize: Draw.lastPrize,
+              input: el.drawPickNo ? el.drawPickNo.value : ''
+            };
+          })()
         };
       },
       seek: function (sec) {

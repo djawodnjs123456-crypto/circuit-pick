@@ -874,6 +874,65 @@
   eq('주사위: 주사위 없는 예전 스냅샷도 그대로 열림', C.normalizeSyncState({ view: 'play', dice: null }).dice.value, 0);
   eq('주사위: 굴린 시각 없으면 0', C.buildSyncState({ dice: { value: 2 } }, 'd', 1).dice.at, 0);
 
+  /* ---------------- 🧰 도구 · 🎟️ 추억의 뽑기 (v19) ---------------- */
+  var d0 = C.normalizeDraw({});
+  eq('뽑기: 기본은 문방구 테마', d0.theme, 'classic');
+  eq('뽑기: 기본 상품 이름', d0.names, ['100포인트', '50포인트', '30포인트', '10포인트']);
+  eq('뽑기: 기본 개수 1·3·6·40', d0.counts, [1, 3, 6, 40]);
+  eq('뽑기: 처음엔 빈 판', d0.board, '');
+
+  var b50 = C.makeDrawBoard([1, 3, 6, 40]);
+  eq('뽑기: 칸 수 = 개수 합계(50)', b50.length, 50);
+  eq('뽑기: 등수별 칸 수가 정확', [0, 1, 2, 3].map(function (r) {
+    return b50.split('').filter(function (c) { return c === String(r); }).length;
+  }), [1, 3, 6, 40]);
+  ok('뽑기: 섞으면 등수 순서가 뒤바뀜', b50 !== '0' + '1'.repeat(3) + '2'.repeat(6) + '3'.repeat(40), b50.slice(0, 12));
+  eq('뽑기: 같은 씨앗이면 같은 판(테스트 재현)',
+    C.makeDrawBoard([1, 3, 6, 40], seeded(7)) === C.makeDrawBoard([1, 3, 6, 40], seeded(7)), true);
+  eq('뽑기: 다른 씨앗이면 다른 판',
+    C.makeDrawBoard([1, 3, 6, 40], seeded(7)) !== C.makeDrawBoard([1, 3, 6, 40], seeded(8)), true);
+
+  var dCfg = C.normalizeDraw({ theme: 'halloween', names: ['가', '', '다', '라', '무시'], counts: [2, 0, 9] });
+  eq('뽑기: 테마·이름·개수 정리', [dCfg.theme, dCfg.names[0], dCfg.names[1], dCfg.counts],
+    ['halloween', '가', '50포인트', [2, 0, 9, 40]]);
+  eq('뽑기: 모르는 테마는 기본', C.normalizeDraw({ theme: 'hack' }).theme, 'classic');
+  eq('뽑기: 개수는 0~200으로', [
+    C.normalizeDraw({ counts: [-5, 999, 3, 4] }).counts[0],
+    C.normalizeDraw({ counts: [-5, 999, 3, 4] }).counts[1],
+    C.drawCellTotal([0, 0, 0, 0]),
+    C.drawCellTotal([100, 60, 40, 0])
+  ], [0, 200, 0, 200]);
+  eq('뽑기: 이름은 14자까지', C.normalizeDraw({ names: ['가나다라마바사아자차카타파하더'] }).names[0].length, 14);
+
+  var dOpen = C.normalizeDraw({ board: '0123', open: '1' });
+  eq('뽑기: 뽑힌 칸이 모자라면 0으로 채움', dOpen.open, '1000');
+  eq('뽑기: 판보다 긴 뽑힌 칸은 잘라냄', C.normalizeDraw({ board: '012', open: '11111' }).open, '111');
+  eq('뽑기: 판에 없는 글자는 버림', C.normalizeDraw({ board: '01x2a9' }).board, '012');
+  eq('뽑기: 번호 밖·시각 없는 당첨은 0', [
+    C.normalizeDraw({ board: '0123', ev: { i: 9, r: 1, at: 5 } }).ev.i,
+    C.normalizeDraw({ board: '0123', ev: { i: 3, r: 9, at: -1 } }).ev.r,
+    C.normalizeDraw({ board: '0123', ev: { i: 3, r: 2, at: -1 } }).ev.at
+  ], [0, 0, 0]);
+  eq('뽑기: 당첨 번호·등수·시각 유지',
+    C.normalizeDraw({ board: '0123', ev: { i: 2, r: 1, at: 1700000000123 } }).ev, { i: 2, r: 1, at: 1700000000123 });
+
+  var rem = C.drawRemaining({ board: '0123', open: '1000' });
+  eq('뽑기: 남은 칸 계산', [rem.ranks, rem.left, rem.total], [[0, 1, 1, 1], 3, 4]);
+
+  var drawSnap = C.buildSyncState({
+    view: 'dice', tool: 'draw',
+    draw: { theme: 'christmas', names: ['1등', '2등', '3등', '꽝'], counts: [2, 2, 2, 4], board: '0123012301', open: '1000000000', ev: { i: 1, r: 0, at: 1700000000123 } }
+  }, 'devA', 1700000000123);
+  eq('연동: 도구 화면·서브 탭', [drawSnap.view, drawSnap.tool], ['dice', 'draw']);
+  eq('연동: 뽑기판 테마·이름·개수', [drawSnap.draw.theme, drawSnap.draw.names[3], drawSnap.draw.counts], ['christmas', '꽝', [2, 2, 2, 4]]);
+  eq('연동: 칸 배열·뽑힌 칸', [drawSnap.draw.board, drawSnap.draw.open], ['0123012301', '1000000000']);
+  eq('연동: 당첨 이벤트', drawSnap.draw.ev, { i: 1, r: 0, at: 1700000000123 });
+  var back2 = C.normalizeSyncState(JSON.parse(JSON.stringify(drawSnap)));
+  eq('연동: 받은 쪽도 뽑기판 유지', [back2.tool, back2.draw.theme, back2.draw.board, back2.draw.ev.i],
+    ['draw', 'christmas', '0123012301', 1]);
+  eq('연동: 도구 없는 예전 스냅샷은 주사위', C.normalizeSyncState({ view: 'dice' }).tool, 'dice');
+  eq('연동: 뽑기판 없는 스냅샷도 열림', C.normalizeSyncState({ view: 'dice', draw: null }).draw.board, '');
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

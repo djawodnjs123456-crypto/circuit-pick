@@ -620,7 +620,7 @@ def main():
         pc.screenshot(path=os.path.join(SHOTS, "cp-v27-tv-1280.png"))
 
         # ---------------------------------------------------------------
-        section("14) 28장 덱 — 남은 카드 27/28 · 미사일 카드가 화면·덱에 없음")
+        section("14) 28장 덱 — 남은 카드 28/28 · 미사일 카드가 화면·덱에 없음")
         phone.evaluate("() => CircuitPickTest.dodgeSetHand(['lefthand','magnet','castle','shield'])")
         phone.wait_for_timeout(700)
         stD = state(phone)

@@ -12,7 +12,9 @@ CIRCUIT PICK 빠른 검증 (약 1분)
 6) 줄넘기 큰 이름(이모지 없음) — 모바일 구역/다같이 · TV
 7) 구역 번호 배지 크기 · 가로 넘침 0 · JS 오류 0
 
-실행:  python3 tests/verify-quick.py
+실행:  python3 tests/verify-quick.py [주소]
+  python3 tests/verify-quick.py                                  # 로컬
+  python3 tests/verify-quick.py https://.../circuit-pick/         # 라이브
 """
 import functools
 import http.server
@@ -41,7 +43,8 @@ from playwright.sync_api import sync_playwright
 mimetypes.add_type("image/webp", ".webp")
 
 PORT = 8831
-BASE = f"http://127.0.0.1:{PORT}"
+# 실행할 때 주소를 주면 그 주소(예: 라이브 GitHub Pages)를 검사합니다.
+BASE = (sys.argv[1].rstrip("/") if len(sys.argv) > 1 else f"http://127.0.0.1:{PORT}")
 SHOTS = os.path.join(WS, "downloads")
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -152,7 +155,7 @@ def rtdb(method, path="", body=None):
 
 
 def run():
-    httpd = serve()
+    httpd = serve() if len(sys.argv) <= 1 else None
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
 
@@ -838,7 +841,8 @@ def run():
         c11.close()
 
         browser.close()
-    httpd.shutdown()
+    if httpd:
+        httpd.shutdown()
 
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)} / {len(results)} 통과" + ("" if failed else "  — 전부 통과!") +

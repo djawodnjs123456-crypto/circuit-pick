@@ -1917,11 +1917,6 @@
     display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px;
     background:rgba(255,255,255,.82); border:1px solid rgba(15,23,42,.08); white-space:nowrap;
   }
-  .dodge-sum .dsum-reset{
-    padding:3px 9px; border-radius:999px; font-size:inherit; font-weight:900;
-    color:#0369a1; background:#eff6ff; border:1px solid #bfdbfe; white-space:nowrap;
-  }
-  .dodge-sum .dsum-reset:hover{background:#e0f2fe}
   /* 카드 무대 */
   .dodge-board{position:relative; flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center}
   .dodge-grid{
@@ -2256,6 +2251,26 @@
     transform:translate(-50%,-50%) rotate(-7deg);
   }
   .dodge-card.burned .dc-burned{display:inline-flex}
+  /* v29: 소각된 카드를 눌렀을 때 뜨는 [♻️ 사용 취소] — `🔥 소각됨` 도장 자리에 뜨고, 그 카드만 되살리기 */
+  .dodge-card .dc-rev{
+    position:absolute; left:50%; top:46%; z-index:4;
+    display:inline-flex; align-items:center; justify-content:center; text-align:center;
+    padding:calc(var(--ch,152px)*.028) calc(var(--cw,110px)*.05); border-radius:999px;
+    font-size:clamp(7px, calc(var(--cw,110px)*.082), 14px); font-weight:900; white-space:nowrap;
+    color:#064e3b; background:linear-gradient(180deg,#d1fae5,#5eead4);
+    border:1px solid rgba(6,95,70,.45);
+    box-shadow:0 3px 10px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.7);
+    transform:translate(-50%,-50%); cursor:pointer; -webkit-user-select:none; user-select:none;
+    pointer-events:auto; animation:dcActsIn .18s ease-out both;
+  }
+  .dodge-card.rev-open .dc-burned{display:none}
+  .dodge-card .dc-rev:active{transform:translateX(-50%) translateY(1px)}
+  .dodge-card.just-revived{animation:dodgeRevivePop .6s ease-out}
+  @keyframes dodgeRevivePop{
+    0%{transform:scale(1)}
+    30%{transform:scale(1.07); filter:brightness(1.18)}
+    100%{transform:scale(1)}
+  }
   .dodge-card.just-burned{animation:dodgeBurnPop .6s ease-out}
   @keyframes dodgeBurnPop{
     0%{transform:scale(1)}
@@ -2827,7 +2842,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.28 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.29 🔄</span>
     </div>
   </section>
 
@@ -3390,8 +3405,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=28"></script>
-<script src="js/sfx.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/core.js?v=29"></script>
+<script src="js/sfx.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>

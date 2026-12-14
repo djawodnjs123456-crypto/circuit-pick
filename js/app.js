@@ -64,7 +64,7 @@
     drawStore: { v: 2, activeId: '', sheets: [] },
     /* ⚡ 초능력 피구 (v23: 팀 시트 여러 장)
        · dodgeStore = 저장 모양 { v:1, activeId, sheets:[시트...] }
-       · dodge = 지금 고른 시트 한 장 { id, title, drawCount, hand[{id,used}], burned[] } */
+       · dodge = 지금 고른 시트 한 장 { id, title, drawCount, hand[{id,used}] } (v29: burned 없음) */
     dodge: null,
     dodgeStore: { v: 1, activeId: '', sheets: [] },
     cards: [],
@@ -1430,11 +1430,12 @@
 
   /* =========================================================
    * ⚡ 초능력 피구 (v23) — 🧰 도구 3번째 도구
-   *   · 팀 시트(처음엔 🔵 청팀·🔴 홍팀)마다 손패·소각이 완전히 따로
+   *   · 팀 시트(처음엔 🔵 청팀·🔴 홍팀)마다 손패가 완전히 따로
    *   · [🃏 카드 뽑기] → 정한 장수만큼 카드가 '모두 뒷면'으로 놓임
    *   · 카드를 터치하면 앞면이 크게 열립니다(⭐️1~3 성급 · 이름 · 그림 · 효과)
-   *   · [🔥 사용] = 불꽃과 함께 소각(회색 탄 자국 · 🔥소각됨 · 다시 못 씀)
+   *   · [🔥 사용] = 불꽃과 함께 소각(회색 탄 자국 · 🔥소각됨 · 이번 손패에서 다시 못 씀)
    *     [↩️ 취소] = 그냥 뒤집힌 뒷면으로 돌아감(소각 안 됨)
+   *   · v29: 소각돼도 덱에서 빠지지 않습니다 — 다음 [🃏 카드 뽑기]는 늘 28장 전체에서 새로 뽑음
    * ======================================================= */
   var Dodge = {
     i: -1, open: false, burning: false, remoteOpen: false,
@@ -1672,19 +1673,15 @@
     renderDodgeVsSums();
   }
 
-  /* 패널마다 남은 카드·소각·손패 요약 (+ 필요하면 ♻️ 덱 되살리기) */
+  /* 패널마다 손패 요약 (v29: 소각 수·남은 카드 칩과 ♻️ 덱 되살리기는 없앴습니다) */
   function renderDodgeVsSums() {
     var list = dodgeVsPanels();
     list.forEach(function (p) {
       var sum = p.panel.querySelector('.dvs-sum');
       if (!sum) return;
-      var rem = C.dodgeRemaining(p.sheet);
       var hand = p.sheet.hand || [];
       var used = hand.filter(function (h) { return h.used; }).length;
-      sum.innerHTML = '남은 <b>' + rem.left + '</b>/' + rem.total + ' · 🔥 <b>' + rem.burned + '</b>' +
-        (hand.length ? ' · <b>' + (hand.length - used) + '</b>/' + hand.length + '장' : '') +
-        (rem.burned ? ' <button type="button" class="dvs-reset" data-reset="' + esc(p.sheet.id) + '"' +
-          ' title="소각한 카드를 모두 되살리기">♻️</button>' : '');
+      sum.innerHTML = hand.length ? '<b>' + (hand.length - used) + '</b>/' + hand.length + '장' : '0장';
     });
   }
 
@@ -1713,6 +1710,19 @@
     var team = grid && grid.dataset ? (grid.dataset.team || '') : '';
     var ctx = dodgeCtx(team);
     if (!ctx.grid || ctx.grid !== grid) ctx = { sheet: ctx.sheet, grid: grid };
+    /* [♻️ 사용 취소] — 소각된 카드 위 버튼이 가장 먼저
+       (카드가 <button> 안이라 클릭이 카드로 모이므로, 실제로 눌린 좌표로 버튼을 찾습니다) */
+    var hitEl = null;
+    try { hitEl = (ev.clientX || ev.clientY) ? document.elementFromPoint(ev.clientX, ev.clientY) : null; } catch (e) { hitEl = null; }
+    var vb = (hitEl && hitEl.closest) ? hitEl.closest('.dc-rev') : null;
+    if (!vb) vb = closest('.dc-rev');
+    if (vb) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      Sfx.unlock();
+      reviveDodgeCard(num(vb.dataset.rev, 0), null, ctx);
+      return;
+    }
     /* [🔥 사용] / [↩️ 취소] — 공개된 카드 위 버튼이 먼저 */
     var ub = closest('.dc-use');
     if (ub) {
@@ -1754,7 +1764,15 @@
     var i = num(cell.dataset.i, 0);
     var entry = (ctx.sheet.hand || [])[i];
     if (!entry) return;
-    if (entry.used) { toast('🔥 이미 소각된 카드예요', 1500); return; }
+    if (entry.used) {
+      /* v29: 이미 쓴 카드를 누르면 [♻️ 사용 취소]가 떠서 그 카드만 되살릴 수 있습니다 */
+      if (Dodge.open) closeDodgeCard(true);
+      entry.rev = entry.rev ? 0 : 1;
+      saveDodge();
+      paintDodgeActions(cell, entry, i);
+      if (entry.rev) Sfx.tap();
+      return;
+    }
     /* 1번째 터치: 뒷면 → 3D로 돌려 가림 없는 앞면(그림·효과)만 */
     if (!entry.revealed) { revealDodgeCard(i, null, ctx); return; }
     /* 2번째 터치: 앞면 → [🔥 사용]/[↩️ 취소] · 한 번 더 누르면 다시 깨끗한 앞면 */
@@ -1775,7 +1793,8 @@
     var cb = closest('.dc-cancel');
     var rb = closest('.dc-re, .dc-re2');
     var zb = closest('.dc-zoom');
-    if (!ub && !cb && !rb && !zb) return;
+    var vb = closest('.dc-rev');
+    if (!ub && !cb && !rb && !zb && !vb) return;
     ev.preventDefault();
     ev.stopPropagation();
     Sfx.unlock();
@@ -1785,6 +1804,7 @@
     if (ub) useDodgeCardGrid(num(ub.dataset.use, 0), ctx);
     else if (cb) hideDodgeActions(num(cb.dataset.cancel, 0), null, ctx);
     else if (zb) openDodgeBig(num(zb.dataset.zoom, 0), ctx);
+    else if (vb) reviveDodgeCard(num(vb.dataset.rev, 0), null, ctx);
     else rerollDodgeCard(num(rb.dataset.re, 0), ctx);
   }
 
@@ -1822,17 +1842,15 @@
 
   function renderDodgeSum() {
     if (!el.dodgeSum) return;
-    var rem = C.dodgeRemaining(App.dodge);
     var hand = App.dodge.hand || [];
     var used = hand.filter(function (h) { return h.used; }).length;
     var parts = [];
-    parts.push('<span class="dsum-chip">남은 카드 <b>' + rem.left + '</b>/' + rem.total + '</span>');
-    parts.push('<span class="dsum-chip">🔥 소각 <b>' + rem.burned + '</b></span>');
+    /* v29: 소각돼도 덱에서 빠지지 않으니 '남은 카드·🔥 소각' 대신 늘 '전체 28장'만 고정으로 */
+    parts.push('<span class="dsum-chip">🃏 전체 <b>' + C.DODGE.CARDS.length + '</b>장</span>');
     if (hand.length) parts.push('<span class="dsum-chip">손패 <b>' + (hand.length - used) + '</b>/' + hand.length + '장</span>');
     var now = syncServerNow();
     var act = hand.filter(function (h) { return dodgeEntryState(h, now) === 'active'; }).length;
     if (act) parts.push('<span class="dsum-chip live">⏱ 발동 <b>' + act + '</b></span>');
-    if (rem.burned) parts.push('<button type="button" class="dsum-reset" id="dodgeReset" title="소각한 카드를 모두 되살리기">♻️ 덱 되살리기</button>');
     el.dodgeSum.innerHTML = parts.join('');
   }
 
@@ -1877,6 +1895,12 @@
       ' aria-label="' + (i + 1) + '번 카드만 다시 뽑기" title="이 카드만 다시 뽑기">🔄</span>';
   }
 
+  /* v29: 소각된 카드를 누르면 뜨는 [♻️ 사용 취소] — 그 카드 한 장만 되살리기 */
+  function dodgeReviveHTML(i) {
+    return '<span class="dc-rev" data-rev="' + i + '" role="button" tabindex="0"' +
+      ' aria-label="' + (i + 1) + '번 카드 사용 취소(되살리기)" title="이 카드 사용 취소 — 다시 쓸 수 있게 되살립니다">♻️ 사용 취소</span>';
+  }
+
   /* 카드 한 장: 뒷면(서킷픽과 같은 아이보리·실버) + 앞면(포켓몬 카드 스타일) */
   function dodgeCardHTML(entry, i) {
     var c = C.dodgeCard(entry.id) || { id: '', name: '', star: 1, skill: '' };
@@ -1884,12 +1908,13 @@
     var st = dodgeEntryState(entry, now);
     var left = C.dodgeLeft(entry, now);
     var open = !!(entry.revealed || entry.used || st === 'active');
-    var cls = (open ? ' open' : '') + (st === 'used' ? ' burned' : (st === 'active' ? ' active' : ''));
+    var cls = (open ? ' open' : '') + (st === 'used' ? ' burned' : (st === 'active' ? ' active' : '')) +
+      (st === 'used' && entry.rev ? ' rev-open' : '');
     var tlabel = dodgeTimeLabel(C.dodgeDuration(c.id));
     /* v25: [🔥 사용]/[↩️ 취소]는 앞면을 한 번 더 눌렀을 때(acts)만 — 첫 터치엔 그림만 */
     var showActs = open && st === 'ready' && !!entry.acts;
     var label = (i + 1) + '번 카드' +
-      (st === 'used' ? ' · ' + esc(c.name) + ' · 소각됨'
+      (st === 'used' ? ' · ' + esc(c.name) + ' · 소각됨' + (entry.rev ? ' · 사용 취소 버튼' : ' · 눌러서 되살리기')
         : (st === 'active' ? ' · ' + esc(c.name) + ' · ' + left.left + '초 남음'
           : (showActs ? ' · ' + esc(c.name) + ' · 사용하거나 취소하세요'
             : (open ? ' · ' + esc(c.name) + ' · 한 번 더 누르면 사용·취소' : ' · 눌러서 앞면 보기'))));
@@ -1943,6 +1968,8 @@
           '<span class="dc-re" data-re="' + i + '" role="button" tabindex="0"' +
             ' aria-label="' + (i + 1) + '번 카드만 다시 뽑기" title="이 카드만 다시 뽑기">🔄</span>' : '') +
       '</span>' +
+      /* v29: 소각된 카드의 [♻️ 사용 취소] — 3D 카드 밖(버튼 위)에 두어 탭이 확실히 들어가게 */
+      (st === 'used' && entry.rev ? dodgeReviveHTML(i) : '') +
     '</button>';
   }
 
@@ -2011,6 +2038,19 @@
     } else if (!wantZoom && zoom && zoom.parentNode) {
       zoom.parentNode.removeChild(zoom);
     }
+    /* v29: 소각된 카드의 [♻️ 사용 취소] 도 같이 뜨고 사라집니다 (`🔥 소각됨` 도장 자리)
+       3D 로 돌아간 앞면 안에 두면 탭이 카드 본체로 빠지므로, 카드 버튼 바로 아래에 둡니다 */
+    var revEl = cell.querySelector('.dc-rev');
+    var wantRev = !!entry2.used && !!entry2.rev;
+    if (wantRev && !revEl) {
+      var tmp4 = document.createElement('span');
+      tmp4.innerHTML = dodgeReviveHTML(i);
+      revEl = tmp4.firstChild;
+      cell.appendChild(revEl);
+    } else if (!wantRev && revEl && revEl.parentNode) {
+      revEl.parentNode.removeChild(revEl);
+    }
+    cell.classList.toggle('rev-open', wantRev);
     /* 🔄 다시 뽑기는 뒷면 카드에만 */
     var re = cell.querySelector('.dc-re');
     var wantRe = !entry2.revealed && !entry2.used && dodgeEntryState(entry2) === 'ready';
@@ -2422,12 +2462,8 @@
     opts = opts || {};
     var d = sheetId ? C.dodgeStoreSheet(App.dodgeStore, sheetId) : App.dodge;
     if (!d) d = App.dodge;
-    var rem = C.dodgeRemaining(d);
-    if (!rem.left) {
-      toast('🔥 ' + d.title + ' 카드가 모두 소각됐어요 — ♻️ 덱 되살리기로 새로 시작해요', 2200);
-      return false;
-    }
-    var hand = C.drawDodgeHand(d.drawCount, { exclude: d.burned });
+    /* v29: 이전에 쓴 카드와 상관없이 매번 28장 전체에서 성급 가중치(50·35·15)대로 새로 뽑습니다 */
+    var hand = C.drawDodgeHand(d.drawCount);
     if (!hand.length) return false;
     d.hand = hand;
     Dodge.gridSig = '';
@@ -2441,7 +2477,6 @@
     Sfx.riffle();
     Sfx.dodgeDeal();
     dealDodgeCards(d.id);
-    if (hand.length < d.drawCount && !opts.quiet) toast('남은 카드가 ' + hand.length + '장이라 ' + hand.length + '장만 뽑았어요', 2000);
     if (!opts.quiet) publishNow();
     return true;
   }
@@ -2453,13 +2488,13 @@
     var done = 0;
     ids.forEach(function (id) {
       var sh = C.dodgeStoreSheet(App.dodgeStore, id);
-      if (!sh || !C.dodgeRemaining(sh).left) return;
-      var hand = C.drawDodgeHand(sh.drawCount, { exclude: sh.burned });
+      if (!sh) return;
+      var hand = C.drawDodgeHand(sh.drawCount);
       if (!hand.length) return;
       sh.hand = hand;
       done++;
     });
-    if (!done) { toast('🔥 두 팀 카드가 모두 소각됐어요 — ♻️ 덱 되살리기로 새로 시작해요', 2200); return false; }
+    if (!done) return false;
     Dodge.gridSig = '';
     Dodge.ev = { kind: 'deal', i: 0, at: Math.round(syncServerNow()), sheet: ids[0] };
     Dodge.lastEvAt = Dodge.ev.at;
@@ -2472,22 +2507,6 @@
     Sfx.dodgeDeal();
     ids.forEach(function (id) { dealDodgeCards(id); });
     toast('🃏 두 팀 카드를 새로 뽑았어요', 1700);
-    publishNow();
-    return true;
-  }
-
-  function resetDodgeDeck(sheetId) {
-    var sh = sheetId ? C.dodgeStoreSheet(App.dodgeStore, sheetId) : App.dodge;
-    if (!sh) sh = App.dodge;
-    if (!sh.burned.length) return false;
-    sh.burned = [];
-    saveDodge();
-    renderDodgeSheets();
-    renderDodgeSum();
-    if (dodgeVsOn()) renderDodgeVsSums();
-    Sfx.unlock();
-    Sfx.tap();
-    toast('♻️ ' + sh.title + ' 덱을 되살렸어요 — ' + C.DODGE.CARDS.length + '장 모두 다시 나와요', 1800);
     publishNow();
     return true;
   }
@@ -2615,9 +2634,9 @@
       toast('⏱ 발동 중인 카드는 바꿀 수 없어요', 1500);
       return false;
     }
-    var res = C.dodgeReplaceCard(d.hand, i, d.burned);
+    var res = C.dodgeReplaceCard(d.hand, i);
     if (!res) {
-      toast('바꿀 카드가 없어요 — ♻️ 덱 되살리기로 카드를 되살려 주세요', 2000);
+      toast('바꿀 카드가 없어요', 1800);
       return false;
     }
     if (Dodge.open && Dodge.i === i && dodgeCurSheet().id === d.id) closeDodgeCard(true);
@@ -2635,6 +2654,42 @@
     Sfx.unlock();
     Sfx.reroll();
     publishNow();
+    return true;
+  }
+
+  /* v29: 소각(사용)된 카드 한 장만 되살리기 — 그 자리만 깨끗한 앞면(revealed 1 · used 0)으로 복구
+     실수로 [🔥 사용]을 누른 카드를 다시 쓸 수 있게 합니다 (폰↔PC 연동도 같은 상태로) */
+  function reviveDodgeCard(i, opts, ctx) {
+    opts = opts || {};
+    ctx = ctx || dodgeCtx();
+    var d = ctx.sheet;
+    var entry = (d.hand || [])[i];
+    if (!entry || !entry.used) return false;
+    var c = C.dodgeCard(entry.id) || { name: '카드' };
+    entry.used = 0;
+    entry.startedAt = 0;
+    entry.endsAt = 0;
+    entry.revealed = 1;
+    entry.acts = 0;
+    entry.rev = 0;
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'revive', i: i, at: at, sheet: d.id };
+    Dodge.lastEvAt = at;
+    saveDodge();
+    Dodge.gridSig = '';
+    renderDodgeGrid(true);
+    var cell = ctx.grid && ctx.grid.children[i];
+    if (cell) {
+      cell.classList.add('just-revived');
+      setTimeout(function () { cell.classList.remove('just-revived'); }, 620);
+    }
+    if (Dodge.open && Dodge.i === i && dodgeCurSheet().id === d.id) closeDodgeCard(true);
+    if (!opts.silent) {
+      Sfx.unlock();
+      Sfx.dodgeFlip();
+    }
+    toast('♻️ ' + c.name + ' 되살렸어요 — 다시 사용할 수 있어요', 1900);
+    if (!opts.quiet) publishNow();
     return true;
   }
 
@@ -2760,7 +2815,7 @@
     var c = C.dodgeCard(entry.id);
     entry.used = 1;
     entry.endsAt = 0;
-    if (d.burned.indexOf(entry.id) < 0) d.burned.push(entry.id);
+    /* v29: 소각 목록(burned)은 없앴습니다 — 이번 손패에서만 '🔥 소각됨'으로 남고 다음 뽑기엔 다시 나옵니다 */
     var at = Math.round(syncServerNow());
     Dodge.ev = { kind: 'burn', i: i, at: at, sheet: d.id };
     Dodge.lastEvAt = at;
@@ -2823,7 +2878,6 @@
         if (!left || !left.expired) return;
         entry.used = 1;
         entry.endsAt = 0;
-        if (sh.burned.indexOf(entry.id) < 0) sh.burned.push(entry.id);
         changed = true;
         var pair = dodgeVsIds() || [];
         var shown = (sh.id === App.dodge.id || pair.indexOf(sh.id) >= 0) && dodgePaneOpen();
@@ -2895,7 +2949,7 @@
   function dodgeSyncPayload() {
     var d = App.dodge;
     return {
-      id: d.id, title: d.title, drawCount: d.drawCount, hand: d.hand, burned: d.burned,
+      id: d.id, title: d.title, drawCount: d.drawCount, hand: d.hand,
       sheets: App.dodgeStore.sheets, vs: App.dodgeStore.vs,
       ev: Dodge.ev || { kind: '', i: 0, at: 0 }
     };
@@ -4613,7 +4667,7 @@
     }
   }
 
-  /* 폰에서 뽑은 초능력 카드·소각·팀 시트를 이 화면(PC/TV)에도 그대로 */
+  /* 폰에서 뽑은 초능력 카드·사용·팀 시트를 이 화면(PC/TV)에도 그대로 (v29: 소각 목록는 없음) */
   function applyRemoteDodge(n) {
     var d = n.dodge;
     if (!d || typeof d !== 'object') return;
@@ -4626,20 +4680,20 @@
       }).join(',');
     }
     var sheetSig = (d.sheets || []).map(function (sh) {
-      return [sh.id, sh.title, sh.drawCount, handSig(sh.hand), (sh.burned || []).join(',')].join(':');
+      return [sh.id, sh.title, sh.drawCount, handSig(sh.hand)].join(':');
     }).join('|');
     var vsSig = (d.vs && typeof d.vs === 'object') ? [d.vs.on ? 1 : 0, d.vs.a || '', d.vs.b || ''].join(',') : '';
-    var sig = (d.sheetId || '') + '|' + handSig(d.hand) + '|' + (d.burned || []).join(',') +
+    var sig = (d.sheetId || '') + '|' + handSig(d.hand) +
       '|' + (d.drawCount || '') + '|' + sheetSig + '|vs:' + vsSig;
 
     /* v28: 받은 스냅샷을 '마지막으로 받은 값'이 아니라 '지금 이 기기 값'과 비교합니다.
        (이 기기에서 VS 보기를 껐다 켜는 등 로컬 변경 뒤에 같은 스냅샷이 다시 와도
         반드시 반영되도록 — 옛 캐시(_syncDodgeSig)는 로컬 변경을 몰랐습니다) */
     var localSheetSig = (App.dodgeStore.sheets || []).map(function (sh) {
-      return [sh.id, sh.title, sh.drawCount, handSig(sh.hand), (sh.burned || []).join(',')].join(':');
+      return [sh.id, sh.title, sh.drawCount, handSig(sh.hand)].join(':');
     }).join('|');
     var lvs = App.dodgeStore.vs || {};
-    var localSig = (App.dodge.id || '') + '|' + handSig(App.dodge.hand) + '|' + (App.dodge.burned || []).join(',') +
+    var localSig = (App.dodge.id || '') + '|' + handSig(App.dodge.hand) +
       '|' + (App.dodge.drawCount || '') + '|' + localSheetSig + '|vs:' +
       [lvs.on ? 1 : 0, lvs.a || '', lvs.b || ''].join(',');
 
@@ -4659,14 +4713,12 @@
           sh.title = d.sheetTitle || sh.title;
           sh.drawCount = d.drawCount;
           sh.hand = C.normalizeDodgeHand(d.hand);
-          sh.burned = C.normalizeDodgeBurned(d.burned);
           App.dodgeStore.activeId = sh.id;
         }
         bindActiveDodge();
       } else {
         /* 아주 옛 스냅샷: 지금 팀에 그대로 적용 */
         App.dodge.hand = C.normalizeDodgeHand(d.hand);
-        App.dodge.burned = C.normalizeDodgeBurned(d.burned);
         if (d.drawCount) App.dodge.drawCount = C.normalizeDodgeSheet({ drawCount: d.drawCount }, 0).drawCount;
       }
       saveDodge();
@@ -4778,6 +4830,17 @@
         setTimeout(function () { if (el.dodgeOv) el.dodgeOv.classList.add('charred'); }, 480);
         setTimeout(function () { closeDodgeCard(); }, 1150);
       }
+    } else if (ev.kind === 'revive') {
+      /* v29: 다른 기기에서 소각된 카드를 되살림 — 이 화면 카드도 깨끗한 앞면으로 */
+      Dodge.gridSig = '';
+      renderDodgeGrid(true);
+      var vc = evGrid && evGrid.children[i];
+      if (vc) {
+        vc.classList.add('just-revived');
+        setTimeout(function () { vc.classList.remove('just-revived'); }, 620);
+      }
+      Sfx.unlock();
+      Sfx.dodgeFlip();
     } else if (ev.kind === 'reroll') {
       Dodge.gridSig = '';
       renderDodgeGrid(true);
@@ -5556,26 +5619,16 @@
       });
     }
     if (el.dodgeDrawBtn) el.dodgeDrawBtn.addEventListener('click', function () { Sfx.unlock(); dodgeDraw(); });
-    if (el.dodgeSum) {
-      el.dodgeSum.addEventListener('click', function (ev) {
-        var b = ev.target && ev.target.closest ? ev.target.closest('#dodgeReset') : null;
-        if (!b) return;
-        Sfx.unlock();
-        resetDodgeDeck();
-      });
-    }
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('click', function (ev) { dodgeCardClick(el.dodgeGrid, ev); });
     }
-    /* ⚔️ VS 보기 — 두 팀 패널 안의 뽑기·장수·♻️·카드 터치 */
+    /* ⚔️ VS 보기 — 두 팀 패널 안의 뽑기·장수·카드 터치 (v29: ♻️ 덱 되살리기 없음) */
     if (el.dodgeVs) {
       el.dodgeVs.addEventListener('click', function (ev) {
         var t = ev.target;
         var closest = function (sel) { return t && t.closest ? t.closest(sel) : null; };
         var db = closest('.dvs-draw');
         if (db) { ev.preventDefault(); Sfx.unlock(); dodgeDraw(db.dataset.draw); return; }
-        var rs = closest('.dvs-reset');
-        if (rs) { ev.preventDefault(); ev.stopPropagation(); Sfx.unlock(); resetDodgeDeck(rs.dataset.reset); return; }
         var grid = closest('.dvs-grid');
         if (grid) { dodgeCardClick(grid, ev); return; }
       });
@@ -6608,7 +6661,8 @@
           })(),
           dodge: (function () {
             var d = App.dodge;
-            var rem = C.dodgeRemaining(d);
+            /* v29: 덱이 말라 버리는 일이 없어졌으니 '남은 카드'는 늘 28장 전체입니다 */
+            var deckTotal = C.DODGE.CARDS.length;
             var nowD = syncServerNow();
             var hand = dodgeHandDebug(d, nowD);
             var cards = dodgeCardsDebug(el.dodgeGrid, App.dodge, nowD);
@@ -6621,19 +6675,18 @@
                 return { title: b.textContent.trim(), on: b.classList.contains('on'), id: b.dataset.sheet || '', disabled: !!b.disabled };
               }),
               sheetStore: (App.dodgeStore.sheets || []).map(function (sh) {
-                var rr = C.dodgeRemaining(sh);
                 return {
                   id: sh.id, title: sh.title, drawCount: sh.drawCount,
                   hand: (sh.hand || []).map(function (h) { return h.id + (h.used ? '*' : ''); }),
-                  burned: (sh.burned || []).slice(), left: rr.left
+                  used: (sh.hand || []).filter(function (h) { return h.used; }).length
                 };
               }),
               drawCount: d.drawCount,
               hand: hand,
               handIds: hand.map(function (h) { return h.id; }),
-              burned: (d.burned || []).slice(),
-              remaining: rem.left,
-              total: rem.total,
+              remaining: deckTotal,
+              total: deckTotal,
+              used: hand.filter(function (h) { return h.used; }).length,
               cards: cards,
               gridN: el.dodgeGrid ? Number(el.dodgeGrid.dataset.n || 0) : 0,
               cols: Dodge.cols,
@@ -6670,7 +6723,8 @@
                     rect: { x: pr.x, y: pr.y, w: pr.width, h: pr.height },
                     stageRect: sr ? { x: sr.x, y: sr.y, w: sr.width, h: sr.height } : null,
                     gridRect: gr ? { x: gr.x, y: gr.y, w: gr.width, h: gr.height } : null,
-                    remaining: (function () { var r2 = C.dodgeRemaining(p.sheet); return { left: r2.left, burned: r2.burned, total: r2.total }; })()
+                    deckTotal: deckTotal,
+                    used: (p.sheet.hand || []).filter(function (h) { return h.used; }).length
                   };
                 });
                 var div = el.dodgeVs ? el.dodgeVs.querySelector('.dvs-div') : null;

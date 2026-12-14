@@ -1564,14 +1564,17 @@
   }
 
   /* =========================================================
-   * 7-d. ⚡ 초능력 피구 (v23 · v24에서 카드 앞면·뒤집기 개편 · v25에서 사용/취소 2번째 터치 · v26에서 '더블 볼' 제거 · v27에서 '미사일' 제거)
+   * 7-d. ⚡ 초능력 피구 (v23 · v24에서 카드 앞면·뒤집기 개편 · v25에서 사용/취소 2번째 터치 · v26에서 '더블 볼' 제거 · v27에서 '미사일' 제거 · v29에서 소각 목록 제거)
    *   · 초능력 카드 28장 — 1성 9장 · 2성 13장 · 3성 6장
    *     (2026-12-14 사용자 지시: '타임 스톱' 제외 · '금강불괴' = '30초간 우리 팀 무적' · '더블 볼'·'미사일' 제거)
    *   · 뽑기 가중치: 1성 50% · 2성 35% · 3성 15% (같은 성 안에서는 똑같은 확률)
-   *   · 시트(팀) 여러 장 — 기본 '🔵 청팀'·'🔴 홍팀', 시트마다 손패·소각이 완전히 따로
-   *   · 손패 = [{ id, used, revealed }] — used=1 이면 소각(회색 탄 자국 · 다시 못 씀)
+   *   · 시트(팀) 여러 장 — 기본 '🔵 청팀'·'🔴 홍팀', 시트마다 손패가 완전히 따로
+   *   · 손패 = [{ id, used, revealed }] — used=1 이면 '이번 손패에서 이미 사용(소각 연출)'
    *     revealed=1 이면 그리드 안에서 3D로 돌아 앞면(포켓몬 카드 스타일)이 펼쳐진 상태입니다.
    *     [↩️ 취소]하면 revealed=0 으로 다시 뒷면, [🔥 사용]하면 타이머 발동(시간제) 또는 즉시 소각.
+   *   · v29 (2026-12-14 사용자 지시): 소각 목록(burned)과 '♻️ 덱 되살리기'를 없앴습니다.
+   *     사용한 카드는 이번 손패에서만 회색('🔥 소각됨')으로 남고, [🃏 카드 뽑기]·[🔄 다시 뽑기]는
+   *     **매번 28장 전체에서 무조건 새로 뽑습니다**(중복은 손패 안에서만 막습니다).
    * ======================================================= */
   var DODGE = {
     /* star = 성급(1~3) · skill = 카드에 적히는 효과 설명
@@ -1662,7 +1665,8 @@
     return hit.list[Math.min(hit.list.length - 1, Math.floor(r() * hit.list.length))] || null;
   }
 
-  /* 카드 여러 장 뽑기 — 같은 카드는 두 번 나오지 않고, 이미 소각한 카드는 빼고 뽑습니다 */
+  /* 카드 여러 장 뽑기 — 매번 28장 전체에서 뽑고, 같은 카드는 한 손패 안에서 두 번 나오지 않습니다
+     (v29: 이미 사용한 카드도 다음 뽑기에서는 다시 나옵니다 — 제외 목록을 받지 않습니다) */
   function drawDodgeHand(count, opts) {
     opts = (opts && typeof opts === 'object') ? opts : {};
     var n = Math.round(Number(count));
@@ -1680,15 +1684,15 @@
   }
 
   /* 카드 한 장만 다시 뽑기 — 그 자리만 새 카드로 바꿉니다(뒷면 유지).
-     이미 소각한 카드·손패의 다른 카드는 나오지 않고, 성급 가중치는 그대로. */
-  function dodgeReplaceCard(hand, i, burned, opts) {
+     v29: 28장 전체에서 뽑고, 손패의 다른 카드와만 겹치지 않게 합니다(사용한 카드도 다시 나옴). */
+  function dodgeReplaceCard(hand, i, opts) {
     opts = (opts && typeof opts === 'object') ? opts : {};
     var list = normalizeDodgeHand(hand);
     var idx = Math.round(Number(i));
     if (!(idx >= 0 && idx < list.length)) return null;
     if (list[idx].used) return null;
-    var skip = normalizeDodgeBurned(burned);
-    list.forEach(function (h) { skip.push(h.id); });
+    var skip = [];
+    list.forEach(function (h, k) { if (k !== idx) skip.push(h.id); });
     var c = pickDodgeCard(opts.rng, skip);
     if (!c) return null;
     list[idx] = { id: c.id, used: 0, revealed: 0, startedAt: 0, endsAt: 0 };
@@ -1743,20 +1747,9 @@
     return out;
   }
 
-  /* 소각한 카드 id 목록 */
-  function normalizeDodgeBurned(list) {
-    var arr = Array.isArray(list) ? list : [];
-    var out = [], seen = {};
-    for (var i = 0; i < arr.length; i++) {
-      var id = String(arr[i] || '').replace(/[^a-z0-9_]/g, '');
-      if (!DODGE.ID[id] || seen[id]) continue;
-      seen[id] = 1;
-      out.push(id);
-    }
-    return out;
-  }
-
-  /* 시트 한 장 = { id, title, hand[{id,used}], burned[], drawCount } */
+  /* 시트 한 장 = { id, title, hand[{id,used}], drawCount } — v29에서 소각 목록(burned)은 없앴습니다.
+     예전 저장값에 남은 burned 는 읽지 않고 조용히 버립니다.
+     (v29: 소각된 카드 한 장만 되살리는 [♻️ 사용 취소]는 손패의 used 를 0 으로 돌리는 것으로 처리) */
   function normalizeDodgeSheet(raw, i) {
     raw = (raw && typeof raw === 'object') ? raw : {};
     var n = Math.round(Number(raw.drawCount));
@@ -1766,8 +1759,7 @@
       id: dodgeSheetIdOf(raw.id || raw.sheetId),
       title: normalizeDodgeTitle(raw.title || raw.sheetTitle, i),
       drawCount: n,
-      hand: normalizeDodgeHand(raw.hand),
-      burned: normalizeDodgeBurned(raw.burned)
+      hand: normalizeDodgeHand(raw.hand)
     };
   }
 
@@ -1854,8 +1846,7 @@
       id: opts.id || dodgeSheetId(opts.rng, seen),
       title: opts.title || normalizeDodgeTitle('', store.sheets.length),
       drawCount: opts.drawCount,
-      hand: opts.hand,
-      burned: opts.burned
+      hand: opts.hand
     }, store.sheets.length);
     store.sheets.push(sh);
     store.activeId = sh.id;
@@ -1905,22 +1896,13 @@
     };
   }
 
-  /* 남은(아직 소각하지 않은) 카드 수 */
-  function dodgeRemaining(sheet) {
-    var sh = normalizeDodgeSheet(sheet, 0);
-    var skip = {};
-    sh.burned.forEach(function (id) { skip[id] = 1; });
-    var left = DODGE.CARDS.filter(function (c) { return !skip[c.id]; });
-    return { left: left.length, burned: sh.burned.length, total: DODGE.CARDS.length, ids: left.map(function (c) { return c.id; }) };
-  }
-
   /* 방에 올릴 스냅샷 — 시트 전체 + 화면 연출(ev) */
   function dodgeSnapshot(raw) {
     raw = (raw && typeof raw === 'object') ? raw : {};
     var d = normalizeDodgeSheet(raw, 0);
     var ev = (raw.ev && typeof raw.ev === 'object') ? raw.ev : {};
     var kind = String(ev.kind || '');
-    if (['deal', 'flip', 'use', 'cancel', 'reveal', 'hide', 'actions', 'start', 'burn', 'reroll'].indexOf(kind) < 0) kind = '';
+    if (['deal', 'flip', 'use', 'cancel', 'reveal', 'hide', 'actions', 'start', 'burn', 'reroll', 'revive'].indexOf(kind) < 0) kind = '';
     var at = Number(ev.at);
     var idx = Math.round(Number(ev.i));
     d.sheetId = d.id;
@@ -1942,7 +1924,7 @@
   function dodgeStoreFromSnapshot(d) {
     d = (d && typeof d === 'object') ? d : {};
     var act = normalizeDodgeSheet({
-      id: d.sheetId, title: d.sheetTitle, drawCount: d.drawCount, hand: d.hand, burned: d.burned
+      id: d.sheetId, title: d.sheetTitle, drawCount: d.drawCount, hand: d.hand
     }, 0);
     var list = Array.isArray(d.sheets) ? d.sheets.slice(0, DODGE.SHEET_MAX) : [];
     var hit = -1;
@@ -2003,7 +1985,7 @@
       /* 🎟️ 추억의 뽑기판: 테마 · 상품 이름·개수 · 칸 배열 · 뽑힌 칸 · 마지막 당첨
          · v21: 지금 고른 시트(sheetId·sheetTitle)와 시트 목록 전체(sheets) */
       draw: drawSnapshot(src.draw),
-      /* ⚡ 초능력 피구: 지금 팀 시트의 손패·소각 + 시트 목록 전체 + 마지막 연출(ev) */
+      /* ⚡ 초능력 피구: 지금 팀 시트의 손패 + 시트 목록 전체 + 마지막 연출(ev) */
       dodge: dodgeSnapshot(src.dodge),
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
@@ -2155,7 +2137,6 @@
     dodgeReplaceCard: dodgeReplaceCard,
     normalizeDodgeTitle: normalizeDodgeTitle,
     normalizeDodgeHand: normalizeDodgeHand,
-    normalizeDodgeBurned: normalizeDodgeBurned,
     normalizeDodgeSheet: normalizeDodgeSheet,
     normalizeDodgeSheetList: normalizeDodgeSheetList,
     normalizeDodgeStore: normalizeDodgeStore,
@@ -2165,7 +2146,6 @@
     dodgeStoreAdd: dodgeStoreAdd,
     dodgeStoreRename: dodgeStoreRename,
     dodgeStoreRemove: dodgeStoreRemove,
-    dodgeRemaining: dodgeRemaining,
     dodgeDuration: dodgeDuration,
     dodgeLeft: dodgeLeft,
     dodgeSnapshot: dodgeSnapshot,

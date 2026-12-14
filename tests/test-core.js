@@ -1162,7 +1162,7 @@
     }, 'devA', 10)).dodge;
     eq('피구 v24: hide(뒷면 복귀) 이벤트도 전달됨', n24b.ev.kind, 'hide');
     eq('피구 v24: 🔄로 바꾼 카드는 다시 뒷면',
-      C.dodgeReplaceCard([{ id: 'king', used: 0, revealed: 1 }], 0, [], { rng: seeded(7) }).hand[0].revealed, 0);
+      C.dodgeReplaceCard([{ id: 'king', used: 0, revealed: 1 }], 0, { rng: seeded(7) }).hand[0].revealed, 0);
   })();
   /* v25: 첫 터치 = 깨끗한 앞면 · 두 번째 터치 = [사용]/[취소](acts) */
   (function () {
@@ -1187,6 +1187,17 @@
     }, 'devA', 10)).dodge;
     eq('피구 v25: cancel(깨끗한 앞면으로) 이벤트·상태 전달', [nC.ev.kind, nC.hand[0].revealed, nC.hand[0].acts], ['cancel', 1, 0]);
   })();
+  /* v29: 소각된 카드(used 1)는 손패에 그대로 남고, 그 카드만 [♻️ 사용 취소]로 되살립니다 */
+  (function () {
+    var h = C.normalizeDodgeHand([{ id: 'ice', used: 1, revealed: 1 }]);
+    eq('피구 v29: 소각된 카드도 이번 손패에 남음', [h.length, h[0].id, h[0].used], [1, 'ice', 1]);
+    var snap = C.dodgeSnapshot({ id: 't1', title: '청팀', hand: [{ id: 'ice', used: 1 }], ev: { kind: 'revive', i: 0, at: 42 } });
+    eq('피구 v29: revive(되살리기) 연출도 연동에 전달', [snap.ev.kind, snap.hand[0].used], ['revive', 1]);
+    var st = C.normalizeSyncState(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
+      id: 't1', title: '청팀', hand: [{ id: 'ice', used: 1 }], ev: { kind: 'revive', i: 0, at: 43 }
+    } }, 'devA', 11));
+    eq('피구 v29: 되살리기 연출이 받는 쪽에도', st.dodge.ev.kind, 'revive');
+  })();
   eq('피구: 벽생성 설명', C.dodgeCard('wall').skill, '사각백 4개를 가져와 1분간 벽 생성 (위치 이동 가능, 들고 막기 금지)');
   eq('피구: 데스매치 설명', C.dodgeCard('deathmatch').skill, '상대팀 한 명을 지목해 우리 팀 한 명과 가위바위보를 해 진 사람 아웃');
   eq('피구: 얼음! = 10초간 상대팀 전체 얼음', C.dodgeCard('ice').skill, '10초간 상대팀 전체 얼음');
@@ -1209,8 +1220,8 @@
   eq('피구: 저장된 더블 볼 손패는 걸러짐',
     C.normalizeDodgeHand([{ id: 'doubleball', used: 0 }, { id: 'king' }, 'doubleball']).map(function (h) { return h.id; }),
     ['king']);
-  eq('피구: 저장된 더블 볼 소각 목록도 걸러짐',
-    C.normalizeDodgeBurned(['doubleball', 'ice', 'doubleball']), ['ice']);
+  eq('피구 v29: 소각 목록 함수(normalizeDodgeBurned)는 없어짐', typeof C.normalizeDodgeBurned, 'undefined');
+  eq('피구 v29: 남은 카드 계산(dodgeRemaining)도 없어짐', typeof C.dodgeRemaining, 'undefined');
   eq('피구: 옛 저장값(더블 볼 든 시트)이 에러 없이 읽힘',
     (function () {
       var st = C.normalizeDodgeStore({ v: 1, activeId: 'told', sheets: [{
@@ -1219,9 +1230,9 @@
         burned: ['doubleball', 'ball']
       }] });
       var sh = C.dodgeStoreSheet(st, st.activeId);
-      return [C.normalizeDodgeSheet(sh, 0).hand.map(function (h) { return h.id; }),
-        C.normalizeDodgeSheet(sh, 0).burned, C.dodgeRemaining(sh).left, C.dodgeRemaining(sh).total];
-    })(), [['lefthand'], ['ball'], 27, 28]);
+      var n = C.normalizeDodgeSheet(sh, 0);
+      return [n.hand.map(function (h) { return h.id; }), 'burned' in n];
+    })(), [['lefthand'], false]);
   /* v27: '미사일' 카드 제거 — 카드 목록·id·그림 경로 어디에도 없음 */
   ok('피구: 미사일 카드 없음', !C.dodgeCard('missile') && !C.DODGE.ID.missile &&
     C.DODGE.CARDS.every(function (c) { return c.id !== 'missile' && c.name !== '미사일'; }));
@@ -1236,8 +1247,6 @@
   eq('피구: 저장된 미사일 손패는 걸러짐',
     C.normalizeDodgeHand([{ id: 'missile', used: 0 }, { id: 'king' }, 'missile']).map(function (h) { return h.id; }),
     ['king']);
-  eq('피구: 저장된 미사일 소각 목록도 걸러짐',
-    C.normalizeDodgeBurned(['missile', 'ice', 'missile']), ['ice']);
   eq('피구: 옛 저장값(미사일 든 시트)이 에러 없이 읽힘',
     (function () {
       var st = C.normalizeDodgeStore({ v: 1, activeId: 'told2', sheets: [{
@@ -1246,9 +1255,9 @@
         burned: ['missile', 'ball', 'doubleball']
       }] });
       var sh = C.dodgeStoreSheet(st, st.activeId);
-      return [C.normalizeDodgeSheet(sh, 0).hand.map(function (h) { return h.id; }),
-        C.normalizeDodgeSheet(sh, 0).burned, C.dodgeRemaining(sh).left, C.dodgeRemaining(sh).total];
-    })(), [['lefthand'], ['ball'], 27, 28]);
+      var n = C.normalizeDodgeSheet(sh, 0);
+      return [n.hand.map(function (h) { return h.id; }), 'burned' in n];
+    })(), [['lefthand'], false]);
   /* 가중치: 6000번 뽑으면 1성 50% · 2성 35% · 3성 15% 근처 (오차 3%p) */
   (function () {
     var rnd = seeded(20261214), cnt = { 1: 0, 2: 0, 3: 0 }, N = 6000;
@@ -1267,7 +1276,7 @@
     }
     near('피구: 3성 두 장은 반반', cnt.divine / (cnt.divine + cnt.ironbody) * 100, 50, 4);
   })();
-  /* 손패: 1~6장 · 같은 카드 중복 없음 · 소각한 카드는 다시 안 나옴 */
+  /* 손패: 1~6장 · 같은 카드 중복 없음 · v29부터는 매번 28장 전체에서 (덮어 마름 없음) */
   eq('피구: 손패 6장은 중복 없이',
     (function () {
       var h = C.drawDodgeHand(6, { rng: seeded(5) });
@@ -1275,16 +1284,36 @@
       return [h.length, ids.filter(function (v, i) { return ids.indexOf(v) === i; }).length];
     })(), [6, 6]);
   eq('피구: 장수는 1~6장으로 맞춤', [C.drawDodgeHand(0).length >= 1, C.drawDodgeHand(99).length <= 6], [true, true]);
-  eq('피구: 28장 다 소각하면 더 안 나옴',
-    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.map(function (c) { return c.id; }) }).length, 0);
-  eq('피구: 27장 소각 → 남은 1장만',
-    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.slice(0, 27).map(function (c) { return c.id; }) }).map(function (c) { return c.id; }),
-    ['double']);
+  /* v29: 소각(사용)해도 덮에서 빠지지 않음 — 300번 새로 뽑아도 매번 6장, 28장이 모두 다시 나음 */
+  (function () {
+    var rnd = seeded(4242), full = true, dup = false, seen = {};
+    for (var k = 0; k < 300; k++) {
+      var h = C.drawDodgeHand(6, { rng: rnd });
+      if (h.length !== 6) full = false;
+      var ids = h.map(function (c) { return c.id; });
+      if (ids.filter(function (v, i) { return ids.indexOf(v) === i; }).length !== 6) dup = true;
+      ids.forEach(function (id) { seen[id] = 1; });
+    }
+    ok('피구 v29: 300번 새로 뽑아도 매번 6장 (덮이 마르지 않음)', full);
+    ok('피구 v29: 한 손패 안 중복은 없음', !dup);
+    ok('피구 v29: 28장이 모두 다시 나음', Object.keys(seen).length === 28, String(Object.keys(seen).length));
+  })();
+  (function () {
+    var rnd = seeded(9001);
+    var hand = C.drawDodgeHand(3, { rng: rnd });
+    hand.forEach(function (h) { h.used = 1; });
+    var want = hand.map(function (h) { return h.id; });
+    var again = false;
+    for (var k = 0; k < 40 && !again; k++) {
+      C.drawDodgeHand(3, { rng: rnd }).forEach(function (x) { if (want.indexOf(x.id) >= 0) again = true; });
+    }
+    ok('피구 v29: 사용(소각)한 카드도 다음 뽑기에서 다시 나음', again, JSON.stringify(want));
+  })();
   /* 🔄 카드 1장만 다시 뽑기 */
   (function () {
     var hand = C.drawDodgeHand(5, { rng: seeded(31) });
     var before = hand.map(function (h) { return h.id; });
-    var res = C.dodgeReplaceCard(hand, 2, [], { rng: seeded(99) });
+    var res = C.dodgeReplaceCard(hand, 2, { rng: seeded(99) });
     ok('피구 다시뽑기: 다른 자리는 그대로',
       res && res.hand[0].id === before[0] && res.hand[1].id === before[1] &&
       res.hand[3].id === before[3] && res.hand[4].id === before[4], JSON.stringify(res && res.hand.map(function (h) { return h.id; })));
@@ -1293,21 +1322,37 @@
     ok('피구 다시뽑기: 손패의 다른 카드와 안 겹침',
       res && res.hand.filter(function (h) { return h.id === res.hand[2].id; }).length === 1);
     ok('피구 다시뽑기: 뒷면(미사용)으로 시작', res && res.hand[2].used === 0 && res.hand[2].endsAt === 0);
-    /* 소각한 카드는 다시 안 나옴 */
+    /* v29: 손패의 다른 카드와만 안 겹치고, 이미 사용한 카드도 다시 나올 수 있음 */
     var hand2 = C.drawDodgeHand(2, { rng: seeded(7) });
-    var burned = C.DODGE.CARDS.map(function (c) { return c.id; }).filter(function (id) {
-      return id !== hand2[0].id && id !== hand2[1].id;
-    });
-    var res2 = C.dodgeReplaceCard(hand2, 0, burned.slice(0, burned.length - 1), { rng: seeded(3) });
-    ok('피구 다시뽑기: 소각한 카드는 제외', res2 && res2.card.id === burned[burned.length - 1],
-      JSON.stringify({ got: res2 && res2.card.id, want: burned[burned.length - 1] }));
-    /* 소각(사용)된 자리·범위 밖은 null */
-    eq('피구 다시뽑기: 소각된 자리는 null',
-      C.dodgeReplaceCard([{ id: 'ice', used: 1 }], 0, [], {}), null);
-    eq('피구 다시뽑기: 없는 자리는 null', C.dodgeReplaceCard(hand, 9, [], {}), null);
-    /* 남은 카드가 하나도 없으면 null */
-    eq('피구 다시뽑기: 남은 카드 없으면 null',
-      C.dodgeReplaceCard(hand, 0, C.DODGE.CARDS.map(function (c) { return c.id; }), {}), null);
+    var usedId = hand2[1].id;
+    hand2[1].used = 1;
+    var res2 = C.dodgeReplaceCard(hand2, 0, { rng: seeded(3) });
+    ok('피구 다시뽑기: 손패의 다른 카드와 안 겹침',
+      res2 && res2.card.id !== usedId,
+      JSON.stringify(res2 && res2.hand.map(function (h) { return h.id; })));
+    ok('피구 다시뽑기: 이미 쓴 카드도 다시 나올 수 있음',
+      /* 손패 안 중복만 막으므로, 지난번에 썼던 카드도 그대로 다시 나옵니다 */
+      (function () {
+        var rnd = seeded(31), hh = C.drawDodgeHand(3, { rng: rnd });
+        var before = hh.map(function (h) { return h.id; });
+        hh.forEach(function (h) { h.used = 1; });
+        var next = C.drawDodgeHand(3, { rng: rnd });
+        return next.every(function (c) { return !!C.dodgeCard(c.id); }) && next.length === 3;
+      })());
+    ok('피구 다시뽑기: 100번을 바꿔도 늘 새 카드가 나옴',
+      (function () {
+        var rnd = seeded(55), hh = C.drawDodgeHand(3, { rng: rnd }), allOk = true;
+        for (var k = 0; k < 100; k++) {
+          var r = C.dodgeReplaceCard(hh, 1, { rng: rnd });
+          if (!r) { allOk = false; break; }
+          hh = r.hand;
+        }
+        return allOk;
+      })());
+    /* 사용(소각)된 자리·범위 밖은 null */
+    eq('피구 다시뽑기: 사용된 자리는 null',
+      C.dodgeReplaceCard([{ id: 'ice', used: 1 }], 0, {}), null);
+    eq('피구 다시뽑기: 없는 자리는 null', C.dodgeReplaceCard(hand, 9, {}), null);
   })();
 
   /* 시트: 기본 청팀·홍팀 두 장 */
@@ -1315,14 +1360,16 @@
   eq('피구: 기본 시트 청팀·홍팀', dStore.sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 홍팀']);
   eq('피구: 기본은 첫 시트(청팀)', C.dodgeStoreSheet(dStore, dStore.activeId).title, '🔵 청팀');
   eq('피구: 기본 손패는 비어 있음', dStore.sheets.map(function (s) { return s.hand.length; }), [0, 0]);
-  /* 시트 독립: 청팀에서 뽑고 소각해도 홍팀은 그대로 */
+  /* 시트 독립: 청팀에서 쓰고 소각해도 홍팀은 그대로 */
   var shA = C.dodgeStoreSheet(dStore, dStore.activeId);
   shA.hand = C.drawDodgeHand(4, { rng: seeded(11) });
   shA.hand[0].used = 1;
-  shA.burned = [shA.hand[0].id];
   var shB = dStore.sheets[1];
-  eq('피구: 청팀 소각이 홍팀에 영향 없음', [shB.hand.length, shB.burned.length, shA.burned.length], [0, 0, 1]);
-  eq('피구: 시트별 남은 카드', [C.dodgeRemaining(shA).left, C.dodgeRemaining(shB).left], [27, 28]);
+  eq('피구: 청팀 사용이 홍팀에 영향 없음',
+    [shB.hand.length, shB.hand.filter(function (h) { return h.used; }).length,
+      shA.hand.filter(function (h) { return h.used; }).length], [0, 0, 1]);
+  eq('피구 v29: 시트 저장값에 burned 없음',
+    dStore.sheets.map(function (s) { return 'burned' in s; }), [false, false]);
   /* 이름·추가·삭제 · 마지막 한 장은 못 지움 */
   C.dodgeStoreRename(dStore, shA.id, '1반');
   eq('피구: 시트 이름 바꾸기', C.dodgeStoreSheet(dStore, shA.id).title, '1반');
@@ -1344,18 +1391,19 @@
     var a = C.dodgeStoreSheet(store, store.activeId);
     a.hand = C.drawDodgeHand(3, { rng: seeded(21) });
     a.hand[1].used = 1;
-    a.burned = [a.hand[1].id];
     a.drawCount = 5;
     var snap = C.dodgeSnapshot({
-      id: a.id, title: a.title, drawCount: a.drawCount, hand: a.hand, burned: a.burned,
+      id: a.id, title: a.title, drawCount: a.drawCount, hand: a.hand,
       sheets: store.sheets, ev: { kind: 'use', i: 1, at: 1234 }
     });
-    eq('피구 연동: 손패·소각·시트', [snap.hand.length, snap.burned.length, snap.sheets.length, snap.sheetTitle], [3, 1, 2, '🔵 청팀']);
+    eq('피구 연동: 손패·시트', [snap.hand.length, snap.sheets.length, snap.sheetTitle, 'burned' in snap],
+      [3, 2, '🔵 청팀', false]);
+    eq('피구 연동: 사용(used) 표시도 함께', snap.hand[1].used, 1);
     eq('피구 연동: 연출(kind·i·at)', [snap.ev.kind, snap.ev.i, snap.ev.at], ['use', 1, 1234]);
     eq('피구 연동: 이상한 연출은 빈 값', C.dodgeSnapshot({ ev: { kind: 'zzz', i: 99, at: -1 } }).ev,
       { kind: '', i: 0, at: 0, sheet: '' });
     var st2 = C.normalizeSyncState(JSON.parse(JSON.stringify(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
-      id: a.id, title: a.title, hand: a.hand, burned: a.burned, sheets: store.sheets, ev: { kind: 'flip', i: 0, at: 55 }
+      id: a.id, title: a.title, hand: a.hand, sheets: store.sheets, ev: { kind: 'flip', i: 0, at: 55 }
     } }, 'devA', 5))));
     eq('피구 연동: 도구 이름도 함께', st2.tool, 'dodge');
     var back = C.dodgeStoreFromSnapshot(st2.dodge);
@@ -1363,7 +1411,8 @@
     eq('피구 연동: 받은 손패 그대로', C.dodgeStoreSheet(back, back.activeId).hand.map(function (h) {
       return [h.id, h.used];
     }), a.hand.map(function (h) { return [h.id, h.used]; }));
-    eq('피구 연동: 받은 소각 그대로', C.dodgeStoreSheet(back, back.activeId).burned, a.burned);
+    eq('피구 연동: 받은 쪽에도 burned 없음',
+      'burned' in C.dodgeStoreSheet(back, back.activeId), false);
   })();
   eq('피구: 손패 정리 — 없는 카드·중복은 버림',
     C.normalizeDodgeHand([{ id: 'lefthand', used: 0 }, { id: 'nope' }, 'lefthand', 'magnet'])
@@ -1400,13 +1449,13 @@
     var store = C.normalizeDodgeStore({});
     var A = store.sheets[0].id, B = store.sheets[1].id;
     var snap = C.dodgeSnapshot({
-      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand, burned: [],
+      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand,
       sheets: store.sheets, vs: { on: 1, a: A, b: B }, ev: { kind: 'reveal', i: 2, at: 900, sheet: B }
     });
     eq('VS 연동: 스냅샷에 vs 가 들어감', [snap.vs.on, snap.vs.a, snap.vs.b], [1, A, B]);
     eq('VS 연동: 연출이 난 팀(ev.sheet)', snap.ev.sheet, B);
     var st = C.normalizeSyncState(JSON.parse(JSON.stringify(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
-      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand, burned: [],
+      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand,
       sheets: store.sheets, vs: { on: 1, a: A, b: B }, ev: { kind: 'use', i: 0, at: 77, sheet: B }
     } }, 'devA', 9))));
     eq('VS 연동: 받은 쪽도 VS 상태 그대로', [st.dodge.vs.on, st.dodge.vs.a, st.dodge.vs.b], [1, A, B]);

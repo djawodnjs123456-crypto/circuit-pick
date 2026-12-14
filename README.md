@@ -292,7 +292,7 @@ circuit-pick/
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 500개
+   ├─ test-core.js       단위 테스트 609개
    ├─ verify-quick.py    빠른 Playwright 검증 103가지 (약 2분 · 연동·노래 목록·뽑기 시트 포함)
    ├─ verify-browser.py  Playwright 전체 검증 500여 가지
    ├─ make-ex-art.py     종목 일러스트 다시 만들기 (images + Pillow)
@@ -306,6 +306,7 @@ pip install playwright
 python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
+python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
 python3 tests/verify-v24-dodge.py # ⚡ 초능력 피구 v24 (옛 동작 · v26에서 대체됨)
 python3 tests/verify-v27-dodge.py # ⚡ 초능력 피구 v27 — 28장(미사일 제외)·앞면 🔄 (약 1분)
 python3 tests/verify-browser.py # 전체 검증 (500여 가지 · 오래 걸림)

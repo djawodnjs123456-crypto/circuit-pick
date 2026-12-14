@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v26 · ⚡ 초능력 피구 — 카드 29장('더블 볼' 제거) + 2번째 터치에 앞면 오른쪽 위 🔄
+CIRCUIT PICK v27 · ⚡ 초능력 피구 — 카드 28장('미사일' 제거) + 2번째 터치에 앞면 오른쪽 위 🔄
 ====================================================================================
 1) 단위 테스트(tests/index.html) 전부 통과
-2) 홈: 4번째 메뉴 🧰 도구 · 부제에 '초능력 피구' · ● Patch 1.0.26 배지
+2) 홈: 4번째 메뉴 🧰 도구 · 부제에 '초능력 피구' · ● Patch 1.0.27 배지
 3) 도구 3탭 · 청팀/홍팀 시트 · 카드 뽑기(모두 뒷면 + 딜링 연출)
 4) **1번째 터치** → 3D 회전으로 앞면만: [사용]/[취소]/🔄 없음 · 그림 밝기 그대로(가림 0)
-   (액자 영역을 덮는 오버레이 0 · .dp-frame.has-acts 없음 · 스크린샷 cp-v26-clean-front-390.png)
+   (액자 영역을 덮는 오버레이 0 · .dp-frame.has-acts 없음 · 스크린샷 cp-v27-clean-front-390.png)
 5) **2번째 터치** → [🔥 사용](위) / [↩️ 취소](아래) + **카드 오른쪽 위 🔄**(그 카드만 다시 뽑기)
-   (스크린샷 cp-v26-actions-390.png · 버튼들이 카드·액자 안에 들어옴)
+   (스크린샷 cp-v27-actions-390.png · 버튼들이 카드·액자 안에 들어옴)
 6) 한 번 더 터치 → 버튼·🔄 만 닫혀 다시 깨끗한 앞면(토글)
 7) **[↩️ 취소]** → 소각 안 됨 · 다시 가림 없는 깨끗한 앞면(revealed 유지)
 8) ⛶ 크게 보기 → 포켓몬 카드 모달 · [취소] → 모달 닫히고 카드는 깨끗한 앞면
@@ -16,14 +16,15 @@ CIRCUIT PICK v26 · ⚡ 초능력 피구 — 카드 29장('더블 볼' 제거) +
 10) 🔄 다시 뽑기 · ♻️ 덱 되살리기
 11) **앞면 오른쪽 위 🔄 (v26)** — 그 카드 1장만 새 카드로 · 뒷면으로 3D 복귀 · 소각/남은 장수 그대로
 12) 폰↔PC 실시간 연동: 뽑기(딜링) · 1번째/2번째 터치 · 🔄 · 취소 · 크게 보기 · 타이머 · 소각
-13) 예전 저장값(cp_dodge_v1)에 남은 'doubleball' — 에러 없이 걸러짐
-14) 콘솔 오류 0 · 가로 넘침 0 · 그림 29장 HTTP 200 · sw.js circuitpick-v26 · ?v=26
-15) 스크린샷: downloads/cp-v26-clean-front-390.png · cp-v26-actions-390.png
-    · cp-v26-home-390.png · cp-v26-back-390.png · cp-v26-modal-390.png · cp-v26-tv-1280.png
+13) 예전 저장값(cp_dodge_v1)에 남은 'doubleball'·'missile' — 에러 없이 걸러짐 (남은 카드 27/28)
+14) 콘솔 오류 0 · 가로 넘침 0 · 그림 28장 HTTP 200 · sw.js circuitpick-v27 · ?v=27
+15) 스크린샷: downloads/cp-v27-28cards-390.png (28장 · 남은 카드 27/28)
+    · cp-v27-clean-front-390.png · cp-v27-actions-390.png · cp-v27-home-390.png
+    · cp-v27-back-390.png · cp-v27-modal-390.png · cp-v27-tv-1280.png
 
 실행:
-  python3 tests/verify-v26-dodge.py                 # 로컬 (127.0.0.1)
-  python3 tests/verify-v26-dodge.py https://.../    # 라이브
+  python3 tests/verify-v27-dodge.py                 # 로컬 (127.0.0.1)
+  python3 tests/verify-v27-dodge.py https://.../    # 라이브
 """
 import functools
 import http.server
@@ -56,10 +57,10 @@ os.makedirs(SHOTS, exist_ok=True)
 TEST_ROOM = str(random.randint(9500, 9899))
 
 CARD_ART = ["lefthand", "magnet", "castle", "snowflake", "ball", "bounce", "twohand", "duckwalk", "silence",
-            "shield", "rescue", "missile", "deathmatch", "wall", "carousel", "jail", "seizure",
+            "shield", "rescue", "deathmatch", "wall", "carousel", "jail", "seizure",
             "magician", "invade", "nullify", "bind", "comeback", "bomb", "chance", "divine", "ironbody", "ice",
             "king", "double"]
-assert len(CARD_ART) == 29
+assert len(CARD_ART) == 28
 
 results = []
 T0 = time.time()
@@ -200,12 +201,12 @@ def main():
         phone.on("pageerror", lambda e: errors.append("phone:" + str(e)))
         phone.goto(base, wait_until="load")
         phone.wait_for_function("() => window.CircuitPickTest", timeout=15000)
-        check("Patch 배지 1.0.26", PATCH_TAG == "Patch 1.0.26", PATCH_TAG)
+        check("Patch 배지 1.0.27", PATCH_TAG == "Patch 1.0.27", PATCH_TAG)
         check("Patch 배지 글자 보임", phone.is_visible("#patchRefresh"))
         sub = phone.inner_text("#hubCards .hub-card[data-mode='dice'] .hub-txt small").strip()
         check("도구 부제에 '초능력 피구'", "초능력 피구" in sub and "주사위" in sub and "뽑기" in sub, sub)
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-home-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-home-390.png"))
         open_dodge(phone)
         tabs = phone.evaluate("() => Array.from(document.querySelectorAll('#toolsTabs .tool-tab')).map(b => b.textContent.trim())")
         check("도구 서브 탭 3개 (주사위·뽑기·초능력 피구)", len(tabs) == 3 and "초능력 피구" in tabs[2], str(tabs))
@@ -234,7 +235,7 @@ def main():
         check("카드 그림이 4장 다 로드됨",
               phone.evaluate("() => Array.from(document.querySelectorAll('#dodgeGrid .dc-art')).every(i => i.complete && i.naturalWidth > 0)"))
         phone.wait_for_timeout(600)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-back-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-back-390.png"))
 
         # ---------------------------------------------------------------
         section("4) 1번째 터치 → 3D 회전 · 가림 없는 깨끗한 앞면 (사용/취소 없음)")
@@ -278,7 +279,7 @@ def main():
         check("★ 그림을 가리는 버튼·오버레이 0 (첫 터치 직후)", cov["cover"] == [] and not cov["acts"] and not cov["hasActs"], str(cov))
         check("그림 밝기 그대로(어둡게 덮지 않음)", cov["artFilter"] in ("none", ""), cov["artFilter"])
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-clean-front-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-clean-front-390.png"))
 
         # ---------------------------------------------------------------
         section("5) 2번째 터치 → 그때 [🔥 사용](위) / [↩️ 취소](아래)")
@@ -322,7 +323,7 @@ def main():
         check("🔄 도 [사용]/[취소]와 같은 순간(2번째 터치)에만",
               fre and not state(phone)["cards"][0]["canReroll"])
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-actions-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-actions-390.png"))
 
         # ---------------------------------------------------------------
         section("6) 한 번 더 터치 → 버튼만 닫혀 다시 깨끗한 앞면(토글)")
@@ -368,7 +369,7 @@ def main():
         check("큰 카드 [🔥 사용]이 [↩️ 취소] 위", ov["useRect"]["y"] + ov["useRect"]["h"] <= ov["cancelRect"]["y"] + 1 and
               abs(ov["useRect"]["x"] - ov["cancelRect"]["x"]) < 2, f'use={ov["useRect"]} cancel={ov["cancelRect"]}')
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-modal-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-modal-390.png"))
         phone.click("#dodgeCancelBtn")
         phone.wait_for_timeout(700)
         st = state(phone)
@@ -444,7 +445,7 @@ def main():
         check("♻️ 덱 되살리기 → 소각 0", state(phone)["burned"] == [])
 
         # ---------------------------------------------------------------
-        section("12) 앞면 오른쪽 위 🔄 — 그 카드만 다시 뽑기 (v26)")
+        section("12) 앞면 오른쪽 위 🔄 — 그 카드만 다시 뽑기 (v26 방식 유지)")
         phone.evaluate("() => CircuitPickTest.dodgeSetHand(['lefthand','magnet','castle','shield'])")
         phone.wait_for_timeout(500)
         phone.click("#dodgeGrid .dodge-card[data-i='0']")
@@ -469,7 +470,7 @@ def main():
         check("앞면 🔄 는 소각·남은 장수를 건드리지 않음",
               st["burned"] == burned0 and st["remaining"] == total0, f'{st["burned"]} {st["remaining"]}/{total0}')
         check("되돌아온 뒷면 카드에 다시 🔄", st["cards"][0]["canReroll"] and not st["cards"][0]["canRerollFront"])
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-reroll-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-reroll-390.png"))
 
         # ---------------------------------------------------------------
         section("13) 폰↔PC 실시간 연동 (테스트 방 " + TEST_ROOM + ")")
@@ -508,9 +509,19 @@ def main():
         ph.click("#dodgeDrawBtn")
         ph.wait_for_timeout(150)
         pc.wait_for_function("(n) => CircuitPickTest.state().dodge.hand.length === n", arg=4, timeout=20000)
-        deal_pc = pc.evaluate("""() => Array.from(document.querySelectorAll('#dodgeGrid .dodge-card')).map(b => b.style.transform)""")
-        check("폰에서 뽑으면 PC도 같은 4장", state(pc)["handIds"] == state(ph)["handIds"],
-              f'{state(ph)["handIds"]} / {state(pc)["handIds"]}')
+        # 연동은 붙는 데 몇 박자 걸릴 수 있어, PC 손패가 폰과 같아질 때까지 짧게 폴링하며
+        # 그 사이 PC 카드에 딜링(날아오는) 연출이 걸렸는지도 함께 봅니다.
+        want_ids = state(ph)["handIds"]
+        deal_pc, same = [], False
+        for _ in range(60):
+            ts = pc.evaluate("""() => Array.from(document.querySelectorAll('#dodgeGrid .dodge-card')).map(b => b.style.transform)""")
+            if any(t for t in ts) and not deal_pc:
+                deal_pc = ts
+            if state(pc)["handIds"] == want_ids:
+                same = True
+                break
+            pc.wait_for_timeout(50)
+        check("폰에서 뽑으면 PC도 같은 4장", same, f'{want_ids} / {state(pc)["handIds"]}')
         check("PC에서도 딜링 연출", any(t for t in deal_pc), str(deal_pc[:2]))
         pc.wait_for_timeout(1500)
 
@@ -606,15 +617,32 @@ def main():
         ph.wait_for_timeout(600)
         pc.wait_for_function("() => CircuitPickTest.state().dodge.cards[2].acts === true", timeout=15000)
         check("폰 2번째 터치가 PC에도 [사용]/[취소]로", state(pc)["cards"][2]["acts"])
-        pc.screenshot(path=os.path.join(SHOTS, "cp-v26-tv-1280.png"))
+        pc.screenshot(path=os.path.join(SHOTS, "cp-v27-tv-1280.png"))
 
         # ---------------------------------------------------------------
-        section("14) 예전 저장값에 남은 '더블 볼' — 에러 없이 걸러짐")
+        section("14) 28장 덱 — 남은 카드 27/28 · 미사일 카드가 화면·덱에 없음")
+        phone.evaluate("() => CircuitPickTest.dodgeSetHand(['lefthand','magnet','castle','shield'])")
+        phone.wait_for_timeout(700)
+        stD = state(phone)
+        check("덱 전체 28장 (1성 9 · 2성 13 · 3성 6)",
+              [stD["total"], sum(1 for _ in stD["artList"])] == [28, 28], f'{stD["total"]} / {len(stD["artList"])}')
+        check("그리드에 그려진 카드에 '미사일' 없음",
+              all("미사일" not in c["name"] for c in stD["cards"]), str([c["name"] for c in stD["cards"]]))
+        check("남은 카드 표시 28/28 (덱 전체 28장)", stD["remaining"] == 28 and stD["total"] == 28 and
+              "/28" in stD["sumText"].replace("\n", " "), stD["sumText"].replace("\n", " ")[:80])
+        check("화면 어디에도 '미사일' 글자 없음",
+              "미사일" not in phone.inner_text("#viewDodge"), "미사일 텍스트 발견")
+        phone.wait_for_timeout(500)
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v27-28cards-390.png"))
+
+        # ---------------------------------------------------------------
+        section("15) 예전 저장값에 남은 '더블 볼'·'미사일' — 에러 없이 걸러짐")
         legacy = {"v": 1, "activeId": "tlegacy", "sheets": [{
             "id": "tlegacy", "title": "옛 팀", "drawCount": 3,
             "hand": [{"id": "doubleball", "revealed": 1, "acts": 1, "startedAt": 5, "endsAt": 65},
+                     {"id": "missile", "revealed": 1},
                      {"id": "lefthand", "revealed": 1}],
-            "burned": ["doubleball", "ball"]
+            "burned": ["doubleball", "missile", "ball"]
         }]}
         ctxL = browser.new_context(viewport={"width": 390, "height": 844})
         pageL = ctxL.new_page()
@@ -628,14 +656,14 @@ def main():
         pageL.click("#toolsTabs .tool-tab[data-tool='dodge']")
         pageL.wait_for_timeout(600)
         stL = state(pageL)
-        check("옛 더블 볼 손패는 걸러져 1장", stL["handIds"] == ["lefthand"], str(stL["handIds"]))
-        check("옛 더블 볼 소각 목록도 걸러져 ball 만", stL["burned"] == ["ball"], str(stL["burned"]))
-        check("남은 카드 28/29", [stL["remaining"], stL["total"]] == [28, 29], f'{stL["remaining"]}/{stL["total"]}')
+        check("옛 더블 볼·미사일 손패는 걸러져 1장", stL["handIds"] == ["lefthand"], str(stL["handIds"]))
+        check("옛 소각 목록도 걸러져 ball 만", stL["burned"] == ["ball"], str(stL["burned"]))
+        check("남은 카드 27/28", [stL["remaining"], stL["total"]] == [27, 28], f'{stL["remaining"]}/{stL["total"]}')
         check("옛 저장값 화면에 카드가 그려짐(에러 없음)", pageL.is_visible("#dodgeGrid .dodge-card"))
         ctxL.close()
 
         # ---------------------------------------------------------------
-        section("15) 그림 · 콘솔 오류 · 가로 넘침")
+        section("16) 그림 · 콘솔 오류 · 가로 넘침")
         bad = []
         for i in CARD_ART:
             url = base + f"img/dodge_{i}.webp"
@@ -647,19 +675,26 @@ def main():
                     bad.append((i, code, ln))
             except Exception as e:
                 bad.append((i, str(e)))
-        check("카드 그림 29장 HTTP 200", not bad, str(bad))
-        check("카드 그림 목록 29장", len(state(ph)["artList"]) == 29, str(len(state(ph)["artList"])))
-        check("더블 볼 그림은 카드 그림 목록에 없음",
-              all("dodge_doubleball" not in a for a in state(ph)["artList"]), str(state(ph)["artList"])[:120])
+        check("카드 그림 28장 HTTP 200", not bad, str(bad))
+        check("카드 그림 목록 28장", len(state(ph)["artList"]) == 28, str(len(state(ph)["artList"])))
+        check("더블 볼·미사일 그림은 카드 그림 목록에 없음",
+              all("dodge_doubleball" not in a and "dodge_missile" not in a for a in state(ph)["artList"]),
+              str(state(ph)["artList"])[:140])
+        try:
+            with urllib.request.urlopen(base + "img/dodge_missile.webp", timeout=15) as r:
+                miss_ok = (r.status == 200)
+        except Exception:
+            miss_ok = False
+        check("미사일 그림 파일 자체는 보존(요청 시 200)", miss_ok)
         with urllib.request.urlopen(base + "sw.js", timeout=15) as r:
             swtxt = r.read().decode("utf-8", "replace")
-        check("서비스 워커 캐시 circuitpick-v26", "circuitpick-v26" in swtxt)
-        check("sw.js 스크립트 ?v=26", "'./js/app.js?v=26'" in swtxt and "'./js/core.js?v=26'" in swtxt)
-        check("sw.js 미리 받기에서 더블 볼 그림 제거", "dodge_doubleball" not in swtxt)
+        check("서비스 워커 캐시 circuitpick-v27", "circuitpick-v27" in swtxt)
+        check("sw.js 스크립트 ?v=27", "'./js/app.js?v=27'" in swtxt and "'./js/core.js?v=27'" in swtxt)
+        check("sw.js 미리 받기에서 더블 볼·미사일 그림 제거", "dodge_doubleball" not in swtxt and "dodge_missile" not in swtxt)
         with urllib.request.urlopen(base, timeout=15) as r:
             htxt = r.read().decode("utf-8", "replace")
-        check("index.html 스크립트 ?v=26", "js/core.js?v=26" in htxt and "js/app.js?v=26" in htxt)
-        check("index.html Patch 1.0.26", "Patch 1.0.26" in htxt)
+        check("index.html 스크립트 ?v=27", "js/core.js?v=27" in htxt and "js/app.js?v=27" in htxt)
+        check("index.html Patch 1.0.27", "Patch 1.0.27" in htxt)
         for label, pg in (("폰", ph), ("PC", pc)):
             over = pg.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
             check(f"{label} 가로 넘침 0", over <= 0, str(over))

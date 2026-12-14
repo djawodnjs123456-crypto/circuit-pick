@@ -1079,14 +1079,14 @@
     })(), ['0011', 'halloween', '']);
 
   /* ---------------- ⚡ 초능력 피구 (v23) ---------------- */
-  eq('피구: 카드 29장 (v26 · 더블 볼 제외)', C.DODGE.CARDS.map(function (c) { return c.name; }),
+  eq('피구: 카드 28장 (v27 · 더블 볼·미사일 제외)', C.DODGE.CARDS.map(function (c) { return c.name; }),
     ['왼손잡이', '자석', '마법의성', '눈송이', '공 추가', '땅볼', '투핸드', '오리걸음', '침묵',
-      '절대방패', '구원', '미사일', '데스매치', '벽생성', '회전목마', '감옥', '압수', '마술사', '침범',
+      '절대방패', '구원', '데스매치', '벽생성', '회전목마', '감옥', '압수', '마술사', '침범',
       '무력화', '포박', '역전의 찬스', '폭탄', '기회',
       '신의 구원', '금강불괴', '얼음!', '왕의 운명', '곱빼기']);
-  eq('피구: 성급별 장수 1성 9 · 2성 14 · 3성 6 (데스매치는 3성)',
-    [C.dodgeCardsOfStar(1).length, C.dodgeCardsOfStar(2).length, C.dodgeCardsOfStar(3).length], [9, 14, 6]);
-  eq('피구: 카드 id 중복 없음 (29장)', [C.DODGE.CARDS.length, Object.keys(C.DODGE.ID).length], [29, 29]);
+  eq('피구: 성급별 장수 1성 9 · 2성 13 · 3성 6 (데스매치는 3성)',
+    [C.dodgeCardsOfStar(1).length, C.dodgeCardsOfStar(2).length, C.dodgeCardsOfStar(3).length], [9, 13, 6]);
+  eq('피구: 카드 id 중복 없음 (28장)', [C.DODGE.CARDS.length, Object.keys(C.DODGE.ID).length], [28, 28]);
   eq('피구: 오리걸음 30초 · 침묵 60초', [C.dodgeDuration('duckwalk'), C.dodgeDuration('silence')], [30, 60]);
   eq('피구: 데스매치 3성', C.dodgeCard('deathmatch').star, 3);
   eq('피구: 역전의 찬스·곱빼기 설명', [C.dodgeCard('comeback').skill, C.dodgeCard('double').skill],
@@ -1116,7 +1116,7 @@
     ['lefthand', 'magnet', 'shield', 'bomb', 'wall'].map(C.dodgeDuration), [60, 60, 60, 60, 60]);
   eq('피구: 마법의성 120초', C.dodgeDuration('castle'), 120);
   eq('피구: 즉시 소각 카드는 0초',
-    ['rescue', 'missile', 'divine', 'deathmatch', 'carousel'].map(C.dodgeDuration), [0, 0, 0, 0, 0]);
+    ['rescue', 'seizure', 'divine', 'deathmatch', 'carousel'].map(C.dodgeDuration), [0, 0, 0, 0, 0]);
   /* 남은 시간 계산 (startedAt·endsAt 절대 시각) */
   (function () {
     var e = { id: 'jail', used: 0, startedAt: 1000, endsAt: 31000 };
@@ -1221,7 +1221,34 @@
       var sh = C.dodgeStoreSheet(st, st.activeId);
       return [C.normalizeDodgeSheet(sh, 0).hand.map(function (h) { return h.id; }),
         C.normalizeDodgeSheet(sh, 0).burned, C.dodgeRemaining(sh).left, C.dodgeRemaining(sh).total];
-    })(), [['lefthand'], ['ball'], 28, 29]);
+    })(), [['lefthand'], ['ball'], 27, 28]);
+  /* v27: '미사일' 카드 제거 — 카드 목록·id·그림 경로 어디에도 없음 */
+  ok('피구: 미사일 카드 없음', !C.dodgeCard('missile') && !C.DODGE.ID.missile &&
+    C.DODGE.CARDS.every(function (c) { return c.id !== 'missile' && c.name !== '미사일'; }));
+  eq('피구: 미사일 id 는 성급 뽑기에도 안 나옴',
+    (function () {
+      var rnd = seeded(2701), hit = 0;
+      for (var k = 0; k < 3000; k++) if (C.pickDodgeCard(rnd).id === 'missile') hit++;
+      return hit;
+    })(), 0);
+  eq('피구: 미사일은 2성 카드 수에서도 빠짐', C.dodgeCardsOfStar(2).filter(function (c) { return c.id === 'missile'; }).length, 0);
+  /* v27: 예전에 저장된 missile 손패·소각 목록은 조용히 걸러집니다 (localStorage 호환) */
+  eq('피구: 저장된 미사일 손패는 걸러짐',
+    C.normalizeDodgeHand([{ id: 'missile', used: 0 }, { id: 'king' }, 'missile']).map(function (h) { return h.id; }),
+    ['king']);
+  eq('피구: 저장된 미사일 소각 목록도 걸러짐',
+    C.normalizeDodgeBurned(['missile', 'ice', 'missile']), ['ice']);
+  eq('피구: 옛 저장값(미사일 든 시트)이 에러 없이 읽힘',
+    (function () {
+      var st = C.normalizeDodgeStore({ v: 1, activeId: 'told2', sheets: [{
+        id: 'told2', title: '옛 팀', drawCount: 3,
+        hand: [{ id: 'missile', revealed: 1, acts: 1, startedAt: 9, endsAt: 99 }, { id: 'lefthand' }],
+        burned: ['missile', 'ball', 'doubleball']
+      }] });
+      var sh = C.dodgeStoreSheet(st, st.activeId);
+      return [C.normalizeDodgeSheet(sh, 0).hand.map(function (h) { return h.id; }),
+        C.normalizeDodgeSheet(sh, 0).burned, C.dodgeRemaining(sh).left, C.dodgeRemaining(sh).total];
+    })(), [['lefthand'], ['ball'], 27, 28]);
   /* 가중치: 6000번 뽑으면 1성 50% · 2성 35% · 3성 15% 근처 (오차 3%p) */
   (function () {
     var rnd = seeded(20261214), cnt = { 1: 0, 2: 0, 3: 0 }, N = 6000;
@@ -1235,7 +1262,7 @@
   (function () {
     var rnd = seeded(777), cnt = { divine: 0, ironbody: 0 };
     for (var k = 0; k < 4000; k++) {
-      var c = C.pickDodgeCard(rnd, ['lefthand', 'magnet', 'castle', 'snowflake', 'shield', 'rescue', 'missile', 'deathmatch', 'wall', 'carousel', 'jail', 'ball', 'seizure', 'magician', 'king', 'invade', 'nullify', 'bounce', 'bind', 'twohand', 'comeback', 'double', 'chance', 'deathmatch', 'duckwalk', 'silence']);
+      var c = C.pickDodgeCard(rnd, ['lefthand', 'magnet', 'castle', 'snowflake', 'shield', 'rescue', 'deathmatch', 'wall', 'carousel', 'jail', 'ball', 'seizure', 'magician', 'king', 'invade', 'nullify', 'bounce', 'bind', 'twohand', 'comeback', 'double', 'chance', 'deathmatch', 'duckwalk', 'silence']);
       if (cnt[c.id] !== undefined) cnt[c.id]++;
     }
     near('피구: 3성 두 장은 반반', cnt.divine / (cnt.divine + cnt.ironbody) * 100, 50, 4);
@@ -1248,10 +1275,10 @@
       return [h.length, ids.filter(function (v, i) { return ids.indexOf(v) === i; }).length];
     })(), [6, 6]);
   eq('피구: 장수는 1~6장으로 맞춤', [C.drawDodgeHand(0).length >= 1, C.drawDodgeHand(99).length <= 6], [true, true]);
-  eq('피구: 29장 다 소각하면 더 안 나옴',
+  eq('피구: 28장 다 소각하면 더 안 나옴',
     C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.map(function (c) { return c.id; }) }).length, 0);
-  eq('피구: 28장 소각 → 남은 1장만',
-    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.slice(0, 28).map(function (c) { return c.id; }) }).map(function (c) { return c.id; }),
+  eq('피구: 27장 소각 → 남은 1장만',
+    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.slice(0, 27).map(function (c) { return c.id; }) }).map(function (c) { return c.id; }),
     ['double']);
   /* 🔄 카드 1장만 다시 뽑기 */
   (function () {
@@ -1295,7 +1322,7 @@
   shA.burned = [shA.hand[0].id];
   var shB = dStore.sheets[1];
   eq('피구: 청팀 소각이 홍팀에 영향 없음', [shB.hand.length, shB.burned.length, shA.burned.length], [0, 0, 1]);
-  eq('피구: 시트별 남은 카드', [C.dodgeRemaining(shA).left, C.dodgeRemaining(shB).left], [28, 29]);
+  eq('피구: 시트별 남은 카드', [C.dodgeRemaining(shA).left, C.dodgeRemaining(shB).left], [27, 28]);
   /* 이름·추가·삭제 · 마지막 한 장은 못 지움 */
   C.dodgeStoreRename(dStore, shA.id, '1반');
   eq('피구: 시트 이름 바꾸기', C.dodgeStoreSheet(dStore, shA.id).title, '1반');

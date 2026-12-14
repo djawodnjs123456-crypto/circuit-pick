@@ -1833,6 +1833,340 @@
   .ov-ok:active{transform:translateY(1px)}
   .ov-hint{margin:7px 0 0; font-size:clamp(9px,1.25vh,12px); font-weight:700; color:#94a3b8}
 
+  /* ================= ⚡ 초능력 피구 (v23) ================= */
+  #viewDodge{display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:clamp(4px,1vh,9px); overflow:hidden}
+  .dodge-hero{
+    position:relative; flex:0 0 auto; display:flex; flex-direction:column;
+    gap:clamp(3px,.9vh,8px); padding:clamp(7px,1.6vh,16px) clamp(8px,1.6vw,18px);
+    border-radius:clamp(14px,2vh,20px); border:1px solid #dbe7fb; overflow:hidden;
+    background:
+      radial-gradient(120% 160% at 6% -10%, rgba(37,99,235,.20), transparent 62%),
+      radial-gradient(120% 160% at 94% 110%, rgba(239,68,68,.18), transparent 62%),
+      linear-gradient(135deg,#f9fbff,#edf3ff 48%,#fff6f5);
+    box-shadow:0 10px 26px rgba(15,23,42,.08), inset 0 1px 0 #fff;
+  }
+  .dodge-head{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; min-width:0}
+  .dodge-title{
+    margin:0; line-height:1.1; font-size:clamp(17px,3vh,30px); font-weight:900; letter-spacing:-.02em;
+    background:linear-gradient(180deg,#2563eb 0%,#1d4ed8 46%,#dc2626 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.92)) drop-shadow(0 3px 8px rgba(30,64,175,.16));
+  }
+  .dodge-sheetname{
+    flex:0 1 auto; max-width:56vw; padding:3px 10px; border-radius:999px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; font-size:clamp(9px,1.2vh,11.5px); font-weight:900;
+    color:#1e3a8a; background:rgba(37,99,235,.1); border:1px solid rgba(37,99,235,.16);
+  }
+  /* 시트(팀) 칩 줄: 🔵 청팀 · 🔴 홍팀 · ＋ 추가 · ✏️ · 🗑️ */
+  .dodge-sheets{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px; max-width:100%}
+  .dodge-sheet{
+    flex:0 0 auto; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:#fff;
+    font-size:clamp(10px,1.25vh,12.5px); font-weight:900; color:var(--ink2); white-space:nowrap; transition:.15s;
+    box-shadow:0 2px 6px rgba(15,23,42,.05);
+  }
+  .dodge-sheet:hover{background:#f1f5f9}
+  .dodge-sheet.on{
+    color:#fff; background:linear-gradient(180deg,#3b82f6,#1d4ed8); border-color:#1d4ed8;
+    box-shadow:0 5px 12px rgba(29,78,216,.3), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .dodge-sheet.add{color:#0369a1; background:#eff6ff; border:1px dashed #93c5fd; box-shadow:none}
+  .dodge-sheet.add:hover{background:#e0f2fe}
+  .dodge-sheet.act{padding:5px 8px; color:var(--ink2); background:#fff}
+  .dodge-sheet.act.arm{color:#fff; background:linear-gradient(180deg,#ef4444,#b91c1c); border-color:#b91c1c; box-shadow:0 5px 12px rgba(185,28,28,.28)}
+  .dodge-sheet:disabled{opacity:.4; cursor:default}
+  /* ✏️ 이름 바꾸기 (칩 아래 한 줄) */
+  .dodge-rename{display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap}
+  .dodge-rename[hidden]{display:none}
+  .dodge-rename input{
+    width:min(52vw,240px); padding:7px 11px; border-radius:10px; border:1px solid #93c5fd;
+    background:#fff; font-size:clamp(12px,1.6vh,14px); font-weight:800; color:var(--ink); outline:none;
+  }
+  .dodge-rename input:focus{border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+  .dodge-rn-ok,.dodge-rn-no{
+    padding:7px 13px; border-radius:10px; font-size:clamp(11px,1.4vh,13px); font-weight:900; white-space:nowrap;
+  }
+  .dodge-rn-ok{color:#fff; background:linear-gradient(180deg,#3b82f6,#1d4ed8); box-shadow:0 5px 12px rgba(29,78,216,.26)}
+  .dodge-rn-no{color:var(--ink2); background:#fff; border:1px solid var(--line2)}
+  /* 장수 칩 + 카드 뽑기 */
+  .dodge-acts{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap}
+  .dodge-counts{
+    display:flex; align-items:center; gap:3px; padding:3px; border-radius:12px;
+    border:1px solid var(--line); background:#fff; box-shadow:0 2px 6px rgba(15,23,42,.05);
+  }
+  .dodge-counts-lab{padding:0 4px 0 3px; font-size:clamp(9px,1.2vh,11px); font-weight:900; color:var(--dim); white-space:nowrap}
+  .dodge-cnt{
+    width:clamp(26px,3.4vh,32px); height:clamp(26px,3.4vh,32px); border-radius:9px;
+    font-size:clamp(11px,1.45vh,13.5px); font-weight:900; color:var(--dim); transition:.14s;
+  }
+  .dodge-cnt:hover{background:#f1f5f9; color:var(--ink2)}
+  .dodge-cnt.on{color:#fff; background:linear-gradient(180deg,#3b82f6,#1d4ed8); box-shadow:0 4px 10px rgba(29,78,216,.28)}
+  .dodge-draw-btn{
+    padding:clamp(8px,1.5vh,12px) clamp(15px,2.6vw,26px); border-radius:12px;
+    font-size:clamp(12px,1.7vh,16px); font-weight:900; color:#fff; white-space:nowrap;
+    background:linear-gradient(180deg,#3b82f6,#1e40af);
+    box-shadow:0 9px 20px rgba(30,64,175,.32), inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .dodge-draw-btn:hover{filter:brightness(1.05)}
+  .dodge-draw-btn:active{transform:translateY(1px)}
+  .dodge-sum{
+    display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+    font-size:clamp(9.5px,1.3vh,12px); font-weight:800; color:#475569; min-height:14px;
+  }
+  .dodge-sum b{color:#1e40af; font-variant-numeric:tabular-nums; font-weight:900}
+  .dodge-sum .dsum-chip{
+    display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px;
+    background:rgba(255,255,255,.82); border:1px solid rgba(15,23,42,.08); white-space:nowrap;
+  }
+  .dodge-sum .dsum-reset{
+    padding:3px 9px; border-radius:999px; font-size:inherit; font-weight:900;
+    color:#0369a1; background:#eff6ff; border:1px solid #bfdbfe; white-space:nowrap;
+  }
+  .dodge-sum .dsum-reset:hover{background:#e0f2fe}
+  /* 카드 무대 */
+  .dodge-board{position:relative; flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center}
+  .dodge-grid{
+    display:grid; grid-template-columns:repeat(var(--cols,3),var(--cw,110px));
+    gap:var(--gap,8px); justify-content:center; align-content:center;
+  }
+  .dodge-grid:empty{display:none}
+  .dodge-card{
+    position:relative; display:block; width:var(--cw,110px); height:var(--ch,152px); padding:0; border-radius:14px;
+    perspective:900px; animation:dodgeDeal .34s cubic-bezier(.2,.8,.25,1) var(--d,0ms) both;
+  }
+  @keyframes dodgeDeal{
+    0%{transform:scale(.8) translateY(14px) rotate(-5deg)}
+    60%{transform:scale(1.03) translateY(0) rotate(1deg)}
+    100%{transform:scale(1) translateY(0) rotate(0)}
+  }
+  .dodge-card .dci{
+    position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d;
+    transition:transform .46s cubic-bezier(.2,.75,.25,1);
+  }
+  .dodge-card.open .dci{transform:rotateY(180deg)}
+  .dodge-card .dcf{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:14px; overflow:hidden;
+    backface-visibility:hidden; -webkit-backface-visibility:hidden; transform:translateZ(1px);
+  }
+  /* 뒷면: 남색 + 은색 테두리 + 번개 */
+  .dodge-card .dcf.back{
+    gap:2px; color:#e8f0ff;
+    background:
+      radial-gradient(120% 80% at 50% 8%, rgba(96,165,250,.5), transparent 60%),
+      linear-gradient(160deg,#1e3a8a,#0f172a 62%,#111f3f);
+    border:1px solid #3b5fbf;
+    box-shadow:0 8px 20px rgba(15,23,42,.22), inset 0 0 0 3px rgba(255,255,255,.12);
+  }
+  .dodge-card .dcf.back::after{
+    content:""; position:absolute; inset:6px; border-radius:10px;
+    border:1px dashed rgba(191,219,254,.34); pointer-events:none;
+  }
+  .dodge-card .dbolt{
+    font-size:calc(var(--ch,152px) * .3); line-height:1;
+    filter:drop-shadow(0 0 calc(var(--ch,152px) * .07) rgba(147,197,253,.85));
+  }
+  .dodge-card .dno{font-size:calc(var(--ch,152px) * .08); font-weight:900; letter-spacing:.16em; color:#bfdbfe; opacity:.9}
+  /* 앞면: 흰 카드 · 성급 · 그림 · 이름 */
+  .dodge-card .dcf.front{
+    transform:rotateY(180deg) translateZ(1px);
+    gap:1px; padding:4% 4% 5%; background:linear-gradient(180deg,#ffffff,#f6f9ff);
+    border:1px solid #dbe7fb; box-shadow:0 8px 20px rgba(15,23,42,.16);
+  }
+  .dodge-card .dc-stars{font-size:calc(var(--ch,152px) * .09); line-height:1; letter-spacing:-.06em}
+  /* 그림은 상자 안에 absolute 로 가둡니다 (flex 만으로는 그림이 이름 자리를 밀어냄) */
+  .dodge-card .dc-artbox{position:relative; flex:1 1 auto; min-height:0; width:100%}
+  .dodge-card .dc-art{position:absolute; inset:0; margin:auto; max-width:100%; max-height:100%; object-fit:contain}
+  .dodge-card .dc-name{
+    font-size:calc(var(--ch,152px) * .105); font-weight:900; color:var(--ink); letter-spacing:-.02em;
+    line-height:1.3; padding-bottom:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  }
+  /* 소각된 카드: 탄 자국 + 회색 그림 + 배지 */
+  .dodge-card.burned .dcf.front{
+    background:
+      radial-gradient(90% 70% at 50% 34%, rgba(0,0,0,.06), transparent 70%),
+      radial-gradient(120% 110% at 50% 0%, #6b625c, #3a3633 62%, #262321);
+    border-color:#4a423d;
+  }
+  .dodge-card.burned .dcf.front::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(60% 46% at 50% 78%, rgba(255,120,0,.20), transparent 70%);
+    mix-blend-mode:screen;
+  }
+  .dodge-card.burned .dc-art{filter:grayscale(1) brightness(.6) contrast(1.12); opacity:.82}
+  .dodge-card.burned .dc-stars{filter:grayscale(1); opacity:.5}
+  .dodge-card.burned .dc-name{color:#e8d8cd; opacity:.86}
+  /* 발동 중인 시간제 카드: 큰 남은 시간 + 진행 바 */
+  .dodge-card .dc-timerbox{
+    position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center;
+    gap:calc(var(--ch,152px) * .012); padding:calc(var(--ch,152px) * .03) 6% calc(var(--ch,152px) * .035);
+    background:linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,.72) 42%, rgba(15,23,42,.9) 100%);
+    color:#fff;
+  }
+  .dodge-card .dc-timer{
+    font-size:calc(var(--ch,152px) * .21); font-weight:900; line-height:1; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 8px rgba(0,0,0,.6), 0 0 18px rgba(56,189,248,.5);
+    animation:dcPulse 1s ease-in-out infinite;
+  }
+  @keyframes dcPulse{0%,100%{transform:scale(1); opacity:1}50%{transform:scale(1.05); opacity:.86}}
+  .dodge-card .dc-bar{
+    display:block; width:100%; height:calc(var(--ch,152px) * .035); border-radius:999px; overflow:hidden;
+    background:rgba(255,255,255,.28); box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
+  }
+  .dodge-card .dc-bar i{
+    display:block; height:100%; width:100%; border-radius:999px;
+    background:linear-gradient(90deg,#38bdf8,#22d3ee 55%,#a3e635);
+    transition:width .25s linear;
+  }
+  .dodge-card .dc-live{
+    font-size:calc(var(--ch,152px) * .075); font-weight:900; letter-spacing:.02em; color:#bae6fd;
+    text-shadow:0 1px 4px rgba(0,0,0,.6);
+  }
+  .dodge-card.active .dc-art{filter:saturate(.85) brightness(.82)}
+  .dodge-card.active .dci{transform:rotateY(180deg)}
+  .dodge-card.active .dc-stars{opacity:.9}
+  .dodge-card.active{box-shadow:0 0 0 2px rgba(56,189,248,.55), 0 10px 26px rgba(14,165,233,.28)}
+  /* 오버레이 안의 큰 카운트다운 */
+  .dv-timer{display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; margin:-2px 0 2px}
+  .dv-timer[hidden]{display:none}
+  .dv-left{
+    font-size:clamp(26px,5vh,44px); font-weight:900; color:#0ea5e9; font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em; text-shadow:0 2px 0 rgba(255,255,255,.9);
+  }
+  .dv-bar{display:block; width:88%; height:clamp(6px,1.1vh,10px); border-radius:999px; background:#e2e8f0; overflow:hidden}
+  .dv-bar i{display:block; height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#22d3ee 55%,#a3e635); transition:width .25s linear}
+  .dv-use.stop{background:linear-gradient(180deg,#64748b,#1e293b); box-shadow:0 10px 24px rgba(15,23,42,.3)}
+  /* 소각 배지는 카드 위에 도장처럼 — 이름·그림 자리를 빼앗지 않게 */
+  .dodge-card .dc-burned{
+    display:none; position:absolute; left:50%; top:58%; align-items:center; gap:2px;
+    padding:2px 7px; border-radius:999px; white-space:nowrap;
+    font-size:calc(var(--ch,152px) * .078); font-weight:900; color:#fff;
+    background:linear-gradient(180deg,rgba(239,68,68,.96),rgba(153,27,27,.96));
+    box-shadow:0 3px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
+    transform:translate(-50%,-50%) rotate(-7deg);
+  }
+  .dodge-card.burned .dc-burned{display:inline-flex}
+  /* 소각된 카드는 앞면(탄 자국)을 보여 줍니다 */
+  .dodge-card.burned .dci{transform:rotateY(180deg)}
+  .dodge-card.just-burned{animation:dodgeBurnPop .6s ease-out}
+  @keyframes dodgeBurnPop{
+    0%{transform:scale(1)}
+    30%{transform:scale(1.08) rotate(-1.5deg)}
+    100%{transform:scale(1)}
+  }
+  /* 카드가 없을 때 */
+  .dodge-empty{
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    text-align:center; color:#64748b; pointer-events:none; padding:10px;
+  }
+  .dodge-empty.show{display:flex}
+  .dodge-empty .de-bolt{font-size:clamp(30px,6vh,54px); filter:drop-shadow(0 6px 14px rgba(37,99,235,.28))}
+  .dodge-empty b{font-size:clamp(14px,2.1vh,19px); color:#334155}
+  .dodge-empty small{font-size:clamp(10.5px,1.5vh,13px); line-height:1.6; font-weight:700}
+  .dodge-empty small b{font-size:inherit; color:#1d4ed8}
+
+  /* ---------- ⚡ 카드 앞면 오버레이 ---------- */
+  .dodge-ov{
+    position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
+    padding:clamp(10px,2vh,22px);
+    background:radial-gradient(120% 90% at 50% 40%, rgba(15,23,42,.52), rgba(5,10,22,.88));
+    -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
+  }
+  .dodge-ov[hidden]{display:none}
+  .dv-card{
+    position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1vh,9px);
+    width:min(94vw,440px); max-height:min(94dvh,780px); padding:clamp(12px,2.4vh,22px) clamp(12px,3vw,24px) clamp(12px,2.4vh,20px);
+    border-radius:24px; overflow:hidden;
+    background:linear-gradient(180deg,#ffffff,#f4f8ff 72%,#eef4ff);
+    border:2px solid #dbe7fb;
+    box-shadow:0 26px 70px rgba(2,6,23,.5), inset 0 1px 0 #fff;
+    animation:dvPop .38s cubic-bezier(.2,.85,.25,1) both;
+  }
+  @keyframes dvPop{0%{transform:scale(.86) translateY(10px)}100%{transform:scale(1) translateY(0)}}
+  .dodge-ov[data-star="1"] .dv-card{border-color:#bfdbfe; box-shadow:0 26px 70px rgba(2,6,23,.5), 0 0 0 1px rgba(59,130,246,.18), inset 0 1px 0 #fff}
+  .dodge-ov[data-star="2"] .dv-card{border-color:#c7d2fe; box-shadow:0 26px 70px rgba(2,6,23,.5), 0 0 0 1px rgba(99,102,241,.22), inset 0 1px 0 #fff}
+  .dodge-ov[data-star="3"] .dv-card{border-color:#f6cf72; box-shadow:0 26px 70px rgba(2,6,23,.5), 0 0 34px rgba(245,158,11,.34), inset 0 1px 0 #fff}
+  .dv-stars{font-size:clamp(16px,3vh,28px); line-height:1; letter-spacing:-.04em; filter:drop-shadow(0 3px 6px rgba(15,23,42,.2))}
+  .dv-name{
+    margin:0; font-size:clamp(21px,4.4vh,40px); line-height:1.1; font-weight:900; letter-spacing:-.03em; text-align:center;
+    color:#0f172a;
+  }
+  .dodge-ov[data-star="3"] .dv-name{
+    background:linear-gradient(180deg,#b45309,#f59e0b 55%,#b45309);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  /* 그림은 absolute 로 상자 안에 가둡니다 — flex 만으로는 그림이 버튼 위를 덮는 경우가 있었습니다 */
+  .dv-art{
+    position:relative; flex:1 1 auto; min-height:clamp(140px,28dvh,300px); width:100%;
+    max-height:min(42dvh,340px); overflow:hidden;
+  }
+  .dv-art img{
+    position:absolute; inset:0; margin:auto; max-width:100%; max-height:100%; object-fit:contain;
+    filter:drop-shadow(0 10px 20px rgba(15,23,42,.18));
+  }
+  .dv-skill{
+    margin:0; width:100%; text-align:center; font-size:clamp(13px,2.1vh,18px); line-height:1.5;
+    font-weight:800; color:#334155; word-break:keep-all;
+  }
+  .dv-btns{display:flex; flex-direction:column; gap:clamp(6px,1.1vh,10px); width:100%; margin-top:2px}
+  .dv-use{
+    padding:clamp(12px,2.1vh,17px) 10px; border-radius:15px; font-size:clamp(16px,2.6vh,22px); font-weight:900; color:#fff;
+    background:linear-gradient(180deg,#ff8a1e 0%,#f43f2e 46%,#c81e1e 100%);
+    box-shadow:0 12px 26px rgba(220,38,38,.34), inset 0 1px 0 rgba(255,255,255,.34);
+    letter-spacing:-.01em;
+  }
+  .dv-use:hover{filter:brightness(1.05)}
+  .dv-use:active{transform:translateY(1px)}
+  .dv-cancel{
+    padding:clamp(9px,1.6vh,13px) 10px; border-radius:13px; font-size:clamp(13px,1.9vh,16px); font-weight:900;
+    color:#334155; background:#fff; border:1px solid var(--line2);
+    box-shadow:0 4px 12px rgba(15,23,42,.08);
+  }
+  .dv-cancel:hover{background:#f1f5f9}
+  .dv-hint{margin:0; font-size:clamp(9.5px,1.25vh,11.5px); font-weight:800; color:#94a3b8; text-align:center}
+  /* 🔥 소각 이펙트 */
+  .dv-burn{position:fixed; inset:0; pointer-events:none; z-index:71; overflow:hidden}
+  .dv-burn i{
+    position:absolute; left:var(--x,50%); bottom:var(--y,30%); width:var(--s,6px); height:var(--s,6px);
+    border-radius:50%; opacity:1;
+    background:radial-gradient(circle at 50% 50%, #fffbe6, #ffb020 48%, rgba(239,68,68,0) 72%);
+    animation:dvEmber var(--dur,1s) ease-out var(--dl,0s) forwards;
+  }
+  @keyframes dvEmber{
+    0%{transform:translate3d(0,0,0) scale(1); opacity:1}
+    70%{opacity:.9}
+    100%{transform:translate3d(var(--dx,0),var(--dy,-42vh),0) scale(.35); opacity:0}
+  }
+  .dodge-ov.burning .dv-card{animation:dvBurnCard 1.15s ease-out forwards}
+  @keyframes dvBurnCard{
+    0%{filter:brightness(1)}
+    16%{filter:brightness(1.5) saturate(1.3)}
+    38%{filter:brightness(1.14)}
+    62%{filter:brightness(.82) saturate(.8)}
+    100%{filter:brightness(.62) saturate(.45)}
+  }
+  .dodge-ov.burning::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(46% 40% at 50% 52%, rgba(255,196,88,.5), rgba(244,63,46,.24) 48%, transparent 72%);
+    animation:dvFlash .95s ease-out forwards;
+  }
+  @keyframes dvFlash{0%{opacity:0; transform:scale(.5)}22%{opacity:1}100%{opacity:0; transform:scale(1.5)}}
+  .dv-stamp{
+    display:none; position:absolute; top:44%; left:50%; transform:translate(-50%,-50%) rotate(-11deg);
+    padding:clamp(5px,1vh,9px) clamp(12px,3vw,20px); border-radius:12px;
+    font-size:clamp(16px,2.8vh,26px); font-weight:900; color:#fff; white-space:nowrap;
+    background:linear-gradient(180deg,rgba(239,68,68,.95),rgba(153,27,27,.95));
+    border:2px solid rgba(255,255,255,.55); box-shadow:0 10px 26px rgba(0,0,0,.45);
+  }
+  .dodge-ov.charred .dv-stamp{display:block; animation:dvStamp .34s cubic-bezier(.2,.9,.2,1) both}
+  @keyframes dvStamp{0%{transform:translate(-50%,-50%) rotate(-11deg) scale(1.7)}100%{transform:translate(-50%,-50%) rotate(-11deg) scale(1)}}
+  .dodge-ov.charred .dv-card{background:linear-gradient(180deg,#3b3634,#221f1e 70%,#151313); border-color:#5a4f47}
+  .dodge-ov.charred .dv-name{color:#f3e5da; background:none; -webkit-text-fill-color:#f3e5da}
+  .dodge-ov.charred .dv-skill{color:#d9c8bb; opacity:.9}
+  .dodge-ov.charred .dv-art img{filter:grayscale(1) brightness(.55) contrast(1.15)}
+  .dodge-ov.charred .dv-stars{filter:grayscale(1); opacity:.55}
+
   /* ================= 반응형 ================= */
   @media (max-width:900px){
     .brand small{display:none}
@@ -2084,7 +2418,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.22 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.23 🔄</span>
     </div>
   </section>
 
@@ -2283,6 +2617,7 @@
       <div class="tools-tabs" id="toolsTabs" role="tablist" aria-label="도구 선택">
         <button class="tool-tab on" type="button" data-tool="dice" role="tab" aria-selected="true">🎲 주사위</button>
         <button class="tool-tab" type="button" data-tool="draw" role="tab" aria-selected="false">🎟️ 추억의 뽑기</button>
+        <button class="tool-tab" type="button" data-tool="dodge" role="tab" aria-selected="false">⚡ 초능력 피구</button>
       </div>
       <span class="tools-note" id="toolsNote">던져서 숫자 뽑기</span>
     </div>
@@ -2368,6 +2703,43 @@
       </div>
       <div class="draw-board" id="drawBoard">
         <div class="draw-grid" id="drawGrid" role="group" aria-label="뽑기판"></div>
+      </div>
+    </section>
+
+    <!-- ⚡ 초능력 피구 (v23) -->
+    <section class="tool-pane dodge" id="viewDodge" hidden aria-label="초능력 피구">
+      <div class="dodge-hero">
+        <div class="dodge-head">
+          <h2 class="dodge-title">⚡ 초능력 피구</h2>
+          <span class="dodge-sheetname" id="dodgeSheetName">🔵 청팀</span>
+        </div>
+        <div class="dodge-sheets" id="dodgeSheets" role="tablist" aria-label="팀 시트"></div>
+        <div class="dodge-rename" id="dodgeRename" hidden>
+          <input id="dodgeRenameInput" type="text" maxlength="12" autocomplete="off" placeholder="팀 이름" aria-label="팀 시트 이름">
+          <button type="button" class="dodge-rn-ok" id="dodgeRenameOk">확인</button>
+          <button type="button" class="dodge-rn-no" id="dodgeRenameCancel">취소</button>
+        </div>
+        <div class="dodge-acts">
+          <div class="dodge-counts" id="dodgeCounts" role="group" aria-label="뽑을 카드 장수">
+            <span class="dodge-counts-lab">장수</span>
+            <button type="button" class="dodge-cnt" data-n="1">1</button>
+            <button type="button" class="dodge-cnt" data-n="2">2</button>
+            <button type="button" class="dodge-cnt on" data-n="3">3</button>
+            <button type="button" class="dodge-cnt" data-n="4">4</button>
+            <button type="button" class="dodge-cnt" data-n="5">5</button>
+            <button type="button" class="dodge-cnt" data-n="6">6</button>
+          </div>
+          <button class="dodge-draw-btn" id="dodgeDrawBtn" type="button">🃏 카드 뽑기</button>
+        </div>
+        <div class="dodge-sum" id="dodgeSum" aria-live="polite"></div>
+      </div>
+      <div class="dodge-board" id="dodgeBoard">
+        <div class="dodge-grid" id="dodgeGrid" role="group" aria-label="초능력 카드"></div>
+        <div class="dodge-empty" id="dodgeEmpty">
+          <span class="de-bolt" aria-hidden="true">⚡</span>
+          <b>카드를 뽑아 주세요</b>
+          <small>장수를 고르고 <b>🃏 카드 뽑기</b>를 누르면<br>카드가 뒤집힌 채로 놓여요</small>
+        </div>
       </div>
     </section>
   </section>
@@ -2462,6 +2834,27 @@
       <button class="btn" id="drawCfgBack" type="button">← 돌아가기</button>
     </div>
   </div>
+</div>
+
+<!-- ⚡ 초능력 피구 카드 앞면 (터치하면 크게 열립니다) -->
+<div class="dodge-ov" id="dodgeOv" role="dialog" aria-modal="true" aria-labelledby="dodgeOvName" data-star="1" hidden>
+  <div class="dv-card" id="dodgeOvCard">
+    <span class="dv-stars" id="dodgeOvStars" aria-label="1성">⭐️</span>
+    <h2 class="dv-name" id="dodgeOvName">왼손잡이</h2>
+    <div class="dv-art"><img id="dodgeOvArt" src="img/dodge_lefthand.webp" alt="" width="512" height="512" decoding="async" draggable="false"></div>
+    <p class="dv-skill" id="dodgeOvSkill">지정한 상대팀 1명은 1분간 왼손으로만 던져야 한다.</p>
+    <div class="dv-timer" id="dodgeOvTimer" hidden>
+      <b class="dv-left" id="dodgeOvLeft">01:00</b>
+      <span class="dv-bar"><i id="dodgeOvBarFill"></i></span>
+    </div>
+    <div class="dv-btns">
+      <button class="dv-use" id="dodgeUseBtn" type="button">🔥 사용</button>
+      <button class="dv-cancel" id="dodgeCancelBtn" type="button">↩️ 취소</button>
+    </div>
+    <p class="dv-hint" id="dodgeOvHint">사용하면 이 카드는 소각돼요</p>
+    <span class="dv-stamp" id="dodgeStamp">🔥 소각됨</span>
+  </div>
+  <div class="dv-burn" id="dodgeBurn" aria-hidden="true"></div>
 </div>
 
 <!-- 종목 관리 -->
@@ -2564,8 +2957,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=22"></script>
-<script src="js/sfx.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/core.js?v=23"></script>
+<script src="js/sfx.js?v=23"></script>
+<script src="js/app.js?v=23"></script>
 </body>
 </html>

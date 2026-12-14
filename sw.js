@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v22';
+const CACHE = 'circuitpick-v23';
 const ASSETS = [
   './',
   './index.html',
@@ -10,9 +10,9 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/core.js?v=22',
-  './js/sfx.js?v=22',
-  './js/app.js?v=22',
+  './js/core.js?v=23',
+  './js/sfx.js?v=23',
+  './js/app.js?v=23',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -60,6 +60,35 @@ const ASSETS = [
   './img/ex/sumo.webp',
   './img/ex/superman.webp',
   './img/ex/vup.webp',
+  /* ⚡ 초능력 피구 카드 28장 (v23) */
+  './img/dodge_lefthand.webp',
+  './img/dodge_magnet.webp',
+  './img/dodge_castle.webp',
+  './img/dodge_snowflake.webp',
+  './img/dodge_shield.webp',
+  './img/dodge_rescue.webp',
+  './img/dodge_doubleball.webp',
+  './img/dodge_missile.webp',
+  './img/dodge_deathmatch.webp',
+  './img/dodge_wall.webp',
+  './img/dodge_carousel.webp',
+  './img/dodge_jail.webp',
+  './img/dodge_divine.webp',
+  './img/dodge_ironbody.webp',
+  './img/dodge_ice.webp',
+  './img/dodge_king.webp',
+  './img/dodge_invade.webp',
+  './img/dodge_nullify.webp',
+  './img/dodge_bounce.webp',
+  './img/dodge_bind.webp',
+  './img/dodge_twohand.webp',
+  './img/dodge_comeback.webp',
+  './img/dodge_bomb.webp',
+  './img/dodge_double.webp',
+  './img/dodge_chance.webp',
+  './img/dodge_magician.webp',
+  './img/dodge_seizure.webp',
+  './img/dodge_ball.webp',
 ];
 
 self.addEventListener('install', function (e) {

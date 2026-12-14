@@ -1563,6 +1563,348 @@
     };
   }
 
+  /* =========================================================
+   * 7-d. ⚡ 초능력 피구 (v23)
+   *   · 초능력 카드 9종 — 1성 3장 · 2성 4장 · 3성 2장
+   *     (2026-12-14 사용자 지시: '타임 스톱'은 빼고 9장, '금강불괴'는 '30초간 우리 팀 무적')
+   *   · 뽑기 가중치: 1성 50% · 2성 35% · 3성 15% (같은 성 안에서는 똑같은 확률)
+   *   · 시트(팀) 여러 장 — 기본 '🔵 청팀'·'🔴 홍팀', 시트마다 손패·소각이 완전히 따로
+   *   · 손패 = [{ id, used }] — used=1 이면 소각(회색 탄 자국 · 다시 못 씀)
+   *     open(뒤집힘)은 저장하지 않습니다: 카드를 열면 오버레이가 뜨고,
+   *     [취소]하면 그냥 다시 뒷면, [사용]하면 used=1 로 소각됩니다.
+   * ======================================================= */
+  var DODGE = {
+    /* star = 성급(1~3) · skill = 카드에 적히는 효과 설명
+       durationSec = 시간제 카드의 지속 시간(초) — 0 이면 누르는 즉시 소각.
+       시간제 카드는 [사용]을 누르면 카드에 카운트다운이 돌고, 끝나면 종료음과 함께 자동 소각됩니다.
+       2026-12-14 사용자 지시로 정한 19장 — '타임 스톱' 제외,
+       '얼음!'·'눈송이'·'데스매치'·'벽생성'·'회전목마'·'감옥'·'공 추가'·'압수'·'마술사'·'왕의 운명'·'침범'·'무력화'·'땅볼'·'포박'·'투핸드'·'역전의 찬스'·'곱빼기'·'폭탄'·'기회' 추가 — 총 28장 */
+    CARDS: [
+      { id: 'lefthand', name: '왼손잡이', star: 1, durationSec: 60, skill: '지정한 상대팀 1명은 1분간 왼손으로만 던져야 한다.' },
+      { id: 'magnet', name: '자석', star: 1, durationSec: 60, skill: '상대팀이 1분간 벽 뒤로 붙는다. 양옆으로만 움직일 수 있다.' },
+      { id: 'castle', name: '마법의성', star: 1, durationSec: 120, skill: '상대팀에게 2분간 성을 하나 추가한다.' },
+      { id: 'snowflake', name: '눈송이', star: 1, durationSec: 10, skill: '상대팀 한 명 10초간 얼음' },
+      { id: 'ball', name: '공 추가', star: 1, durationSec: 0, skill: '공 한 개를 우리 팀에 추가함' },
+      { id: 'bounce', name: '땅볼', star: 1, durationSec: 60, skill: '1분간 공이 땅에 튕기고 맞아도 아웃이 된다' },
+      { id: 'twohand', name: '투핸드', star: 1, durationSec: 60, skill: '상대팀은 1분간 양손으로만 던져야 한다' },
+      { id: 'shield', name: '절대방패', star: 2, durationSec: 60, skill: '1분간 방패를 사용할 수 있다.' },
+      { id: 'rescue', name: '구원', star: 2, durationSec: 0, skill: '팀 한 명을 살린다.' },
+      { id: 'doubleball', name: '더블 볼', star: 2, durationSec: 60, skill: '1분간 공 2개로 공격한다!' },
+      { id: 'missile', name: '미사일', star: 2, durationSec: 0, skill: '이번 1회, 던진 공을 상대가 잡아도 아웃!' },
+      { id: 'deathmatch', name: '데스매치', star: 3, durationSec: 0, skill: '상대팀 한 명을 지목해 우리 팀 한 명과 가위바위보를 해 진 사람 아웃' },
+      { id: 'wall', name: '벽생성', star: 2, durationSec: 60, skill: '사각백 4개를 가져와 1분간 벽 생성 (위치 이동 가능, 들고 막기 금지)' },
+      { id: 'carousel', name: '회전목마', star: 2, durationSec: 0, skill: '상대팀 코끼리코 10바퀴 돌고 시작' },
+      { id: 'jail', name: '감옥', star: 2, durationSec: 30, skill: '상대팀 한 명을 가상의 감옥에 30초간 가둠' },
+      { id: 'seizure', name: '압수', star: 2, durationSec: 0, skill: '상대팀이 가지고 있는 공을 우리 팀에게 전부 넘긴다' },
+      { id: 'magician', name: '마술사', star: 2, durationSec: 30, skill: '상대팀을 30초간 개구리로 변신시킨다 (30초간 개구리점프하면서 다니기)' },
+      { id: 'invade', name: '침범', star: 2, durationSec: 60, skill: '1분간 상대팀의 진영을 넘나들 수 있다 (단, 한 발로만 가능)' },
+      { id: 'nullify', name: '무력화', star: 2, durationSec: 0, skill: '상대팀의 능력을 무력화 시킬 수 있다 (한 번만)' },
+      { id: 'bind', name: '포박', star: 2, durationSec: 30, skill: '30초간 상대팀은 양발을 붙인 상태에서 움직여야 한다' },
+      { id: 'comeback', name: '역전의 찬스', star: 2, durationSec: 0, skill: '공을 한 번 잡으면 전체 부활 (1회 사용)' },
+      { id: 'bomb', name: '폭탄', star: 2, durationSec: 60, skill: '1분간 상대팀이 우리 팀 공을 잡으면 아웃' },
+      { id: 'chance', name: '기회', star: 2, durationSec: 0, skill: '한 명 남았을 때 공을 5번 피하면 전체 부활' },
+      { id: 'divine', name: '신의 구원', star: 3, durationSec: 0, skill: '아웃된 우리 팀 전원 부활!' },
+      { id: 'ironbody', name: '금강불괴', star: 3, durationSec: 30, skill: '30초간 우리 팀 무적' },
+      { id: 'ice', name: '얼음!', star: 3, durationSec: 10, skill: '10초간 상대팀 전체 얼음' },
+      { id: 'king', name: '왕의 운명', star: 3, durationSec: 60, skill: '상대팀 중 한 명을 1분간 왕으로 지정해 그 왕이 맞을 경우 전체 아웃' },
+      { id: 'double', name: '곱빼기', star: 3, durationSec: 0, skill: '공을 한 번 잡으면 두 명 부활함 (게임 끝날 때까지)' }
+    ],
+    /* 성급별 뽑기 가중치 (합 100) */
+    STAR_WEIGHTS: [50, 35, 15],
+    /* 한 번에 뽑는 카드 장수 */
+    HAND_MIN: 1,
+    HAND_MAX: 6,
+    DEFAULT_HAND: 3,
+    /* 시트(팀) — 최대 10장, 마지막 한 장은 지울 수 없음 */
+    SHEET_MAX: 10,
+    SHEET_TITLE_MAX: 12,
+    NAMES: ['🔵 청팀', '🔴 홍팀']
+  };
+  DODGE.STARS = [1, 2, 3];
+  DODGE.STAR_LABEL = { 1: '⭐️', 2: '⭐️⭐️', 3: '⭐️⭐️⭐️' };
+  DODGE.ID = {};
+  DODGE.CARDS.forEach(function (c) { DODGE.ID[c.id] = c; });
+
+  function dodgeCard(id) { return DODGE.ID[String(id || '')] || null; }
+
+  /* 성급 → 그 성급 카드 목록 */
+  function dodgeCardsOfStar(star) {
+    var s = Math.max(1, Math.min(3, Math.round(Number(star) || 1)));
+    return DODGE.CARDS.filter(function (c) { return c.star === s; });
+  }
+
+  /* 카드 그림 경로 */
+  function dodgeArt(id) { return 'img/dodge_' + String(id || '').replace(/[^a-z0-9_]/g, '') + '.webp'; }
+
+  /* 성급 뽑기 — 남은 카드(exclude)를 빼고 가중치대로 성급을 고른 뒤 그 안에서 하나 */
+  function pickDodgeCard(rand, exclude) {
+    var r = typeof rand === 'function' ? rand : Math.random;
+    var skip = {};
+    (exclude || []).forEach(function (id) { skip[String(id)] = 1; });
+    var pool = DODGE.CARDS.filter(function (c) { return !skip[c.id]; });
+    if (!pool.length) return null;
+    /* 남은 카드가 있는 성급만으로 가중치를 다시 나눕니다 */
+    var buckets = [], total = 0;
+    for (var s = 1; s <= 3; s++) {
+      var list = pool.filter(function (c) { return c.star === s; });
+      var w = DODGE.STAR_WEIGHTS[s - 1];
+      if (!list.length) continue;
+      buckets.push({ star: s, list: list, w: w });
+      total += w;
+    }
+    if (!total) return pool[Math.floor(r() * pool.length)];
+    var pick = r() * total, hit = buckets[buckets.length - 1];
+    for (var i = 0; i < buckets.length; i++) {
+      if (pick < buckets[i].w) { hit = buckets[i]; break; }
+      pick -= buckets[i].w;
+    }
+    return hit.list[Math.min(hit.list.length - 1, Math.floor(r() * hit.list.length))] || null;
+  }
+
+  /* 카드 여러 장 뽑기 — 같은 카드는 두 번 나오지 않고, 이미 소각한 카드는 빼고 뽑습니다 */
+  function drawDodgeHand(count, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var n = Math.round(Number(count));
+    if (!isFinite(n)) n = DODGE.DEFAULT_HAND;
+    n = Math.max(DODGE.HAND_MIN, Math.min(DODGE.HAND_MAX, n));
+    var skip = (opts.exclude || []).slice();
+    var hand = [];
+    for (var i = 0; i < n; i++) {
+      var c = pickDodgeCard(opts.rng, skip);
+      if (!c) break;
+      skip.push(c.id);
+      hand.push({ id: c.id, used: 0 });
+    }
+    return hand;
+  }
+
+  /* 시트 이름 — 빈 값이면 '🔵 청팀' · '🔴 홍팀' · '팀 3' */
+  function normalizeDodgeTitle(v, i) {
+    var s = String(v == null ? '' : v).replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DODGE.SHEET_TITLE_MAX);
+    if (s) return s;
+    var n = (typeof i === 'number' && i >= 0) ? Math.round(i) : 0;
+    return DODGE.NAMES[n] || ('팀 ' + (n + 1));
+  }
+
+  function dodgeSheetIdOf(v) {
+    return String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+  }
+
+  function dodgeSheetId(rand, seen) {
+    var r = typeof rand === 'function' ? rand : Math.random;
+    for (var k = 0; k < 50; k++) {
+      var s = 't';
+      for (var i = 0; i < 6; i++) s += Math.min(35, Math.floor(r() * 36)).toString(36);
+      if (!seen || !seen[s]) return s;
+    }
+    return 't' + Date.now().toString(36);
+  }
+
+  /* 손패 → 믿을 수 있는 모양 (없는 카드 id 는 버립니다) */
+  function normalizeDodgeHand(list) {
+    var arr = Array.isArray(list) ? list.slice(0, DODGE.HAND_MAX) : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var raw = arr[i];
+      var id = String(raw && typeof raw === 'object' ? raw.id : raw).replace(/[^a-z0-9_]/g, '');
+      if (!DODGE.ID[id] || seen[id]) continue;
+      seen[id] = 1;
+      var st = Math.round(Number(raw && raw.startedAt));
+      var en = Math.round(Number(raw && raw.endsAt));
+      out.push({
+        id: id,
+        used: (raw && raw.used) ? 1 : 0,
+        startedAt: (isFinite(st) && st > 0) ? st : 0,
+        endsAt: (isFinite(en) && en > 0) ? en : 0
+      });
+    }
+    return out;
+  }
+
+  /* 소각한 카드 id 목록 */
+  function normalizeDodgeBurned(list) {
+    var arr = Array.isArray(list) ? list : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var id = String(arr[i] || '').replace(/[^a-z0-9_]/g, '');
+      if (!DODGE.ID[id] || seen[id]) continue;
+      seen[id] = 1;
+      out.push(id);
+    }
+    return out;
+  }
+
+  /* 시트 한 장 = { id, title, hand[{id,used}], burned[], drawCount } */
+  function normalizeDodgeSheet(raw, i) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var n = Math.round(Number(raw.drawCount));
+    if (!isFinite(n)) n = DODGE.DEFAULT_HAND;
+    n = Math.max(DODGE.HAND_MIN, Math.min(DODGE.HAND_MAX, n));
+    return {
+      id: dodgeSheetIdOf(raw.id || raw.sheetId),
+      title: normalizeDodgeTitle(raw.title || raw.sheetTitle, i),
+      drawCount: n,
+      hand: normalizeDodgeHand(raw.hand),
+      burned: normalizeDodgeBurned(raw.burned)
+    };
+  }
+
+  /* 저장·방에서 받은 시트 목록 → 최대 10장 · id 중복 없음 */
+  function normalizeDodgeSheetList(list, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var arr = Array.isArray(list) ? list.slice(0, DODGE.SHEET_MAX) : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var sh = normalizeDodgeSheet(arr[i], i);
+      if (!sh.id || seen[sh.id]) sh.id = dodgeSheetId(opts.rng, seen);
+      seen[sh.id] = 1;
+      out.push(sh);
+    }
+    return out;
+  }
+
+  /* 기본 저장값: 청팀·홍팀 두 시트 */
+  function defaultDodgeStore(opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var sheets = [], seen = {};
+    for (var i = 0; i < DODGE.NAMES.length; i++) {
+      var sh = normalizeDodgeSheet({ title: DODGE.NAMES[i] }, i);
+      sh.id = dodgeSheetId(opts.rng, seen);
+      seen[sh.id] = 1;
+      sheets.push(sh);
+    }
+    return { v: 1, activeId: sheets[0].id, sheets: sheets };
+  }
+
+  /* 저장값 → { v:1, activeId, sheets } (시트가 하나도 없으면 청팀·홍팀으로 새로) */
+  function normalizeDodgeStore(raw, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var list = Array.isArray(raw.sheets) ? raw.sheets : null;
+    if (!list || !list.length) return defaultDodgeStore(opts);
+    var sheets = normalizeDodgeSheetList(list, opts);
+    if (!sheets.length) return defaultDodgeStore(opts);
+    var activeId = dodgeSheetIdOf(raw.activeId), hit = false;
+    for (var k = 0; k < sheets.length; k++) if (sheets[k].id === activeId) hit = true;
+    if (!hit) activeId = sheets[0].id;
+    return { v: 1, activeId: activeId, sheets: sheets };
+  }
+
+  function dodgeStoreSheet(store, id) {
+    var list = (store && Array.isArray(store.sheets)) ? store.sheets : [];
+    var want = dodgeSheetIdOf(id);
+    for (var i = 0; i < list.length; i++) if (list[i].id === want) return list[i];
+    return list[0] || null;
+  }
+
+  /* 새 시트 추가 — 새 시트가 곧바로 골라진 시트가 됩니다 */
+  function dodgeStoreAdd(store, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    if (!store || !Array.isArray(store.sheets)) return null;
+    if (store.sheets.length >= DODGE.SHEET_MAX) return null;
+    var seen = {}, i;
+    for (i = 0; i < store.sheets.length; i++) seen[store.sheets[i].id] = 1;
+    var sh = normalizeDodgeSheet({
+      id: opts.id || dodgeSheetId(opts.rng, seen),
+      title: opts.title || normalizeDodgeTitle('', store.sheets.length),
+      drawCount: opts.drawCount,
+      hand: opts.hand,
+      burned: opts.burned
+    }, store.sheets.length);
+    store.sheets.push(sh);
+    store.activeId = sh.id;
+    return sh;
+  }
+
+  function dodgeStoreRename(store, id, title) {
+    var sh = dodgeStoreSheet(store, id);
+    if (!sh) return null;
+    var idx = (store.sheets || []).indexOf(sh);
+    sh.title = normalizeDodgeTitle(title, idx < 0 ? 0 : idx);
+    return sh;
+  }
+
+  function dodgeStoreRemove(store, id) {
+    var list = (store && Array.isArray(store.sheets)) ? store.sheets : [];
+    if (list.length <= 1) return false;
+    var want = dodgeSheetIdOf(id), idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === want) idx = i;
+    if (idx < 0) return false;
+    list.splice(idx, 1);
+    if (store.activeId === want) store.activeId = list[Math.min(idx, list.length - 1)].id;
+    return true;
+  }
+
+  /* 시간제 카드 지속 시간(초) — 0 이면 즉시 소각 카드 */
+  function dodgeDuration(id) {
+    var c = dodgeCard(id);
+    var n = Math.round(Number(c && c.durationSec));
+    return (isFinite(n) && n > 0) ? n : 0;
+  }
+
+  /* 발동 중인 카드의 남은 시간 — startedAt·endsAt(절대 시각)으로 계산해
+     폰과 PC가 같은 순간에 같은 숫자를 봅니다. */
+  function dodgeLeft(entry, now) {
+    if (!entry || entry.used || !entry.endsAt) return null;
+    var t = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    var total = Math.max(1, entry.endsAt - (entry.startedAt || 0));
+    var leftMs = Math.max(0, entry.endsAt - t);
+    return {
+      leftMs: leftMs,
+      left: Math.ceil(leftMs / 1000),
+      totalSec: Math.round(total / 1000),
+      pct: Math.max(0, Math.min(1, leftMs / total)),
+      expired: leftMs <= 0,
+      active: leftMs > 0
+    };
+  }
+
+  /* 남은(아직 소각하지 않은) 카드 수 */
+  function dodgeRemaining(sheet) {
+    var sh = normalizeDodgeSheet(sheet, 0);
+    var skip = {};
+    sh.burned.forEach(function (id) { skip[id] = 1; });
+    var left = DODGE.CARDS.filter(function (c) { return !skip[c.id]; });
+    return { left: left.length, burned: sh.burned.length, total: DODGE.CARDS.length, ids: left.map(function (c) { return c.id; }) };
+  }
+
+  /* 방에 올릴 스냅샷 — 시트 전체 + 화면 연출(ev) */
+  function dodgeSnapshot(raw) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var d = normalizeDodgeSheet(raw, 0);
+    var ev = (raw.ev && typeof raw.ev === 'object') ? raw.ev : {};
+    var kind = String(ev.kind || '');
+    if (['deal', 'flip', 'use', 'cancel'].indexOf(kind) < 0) kind = '';
+    var at = Number(ev.at);
+    var idx = Math.round(Number(ev.i));
+    d.sheetId = d.id;
+    d.sheetTitle = d.title;
+    d.sheets = normalizeDodgeSheetList(raw.sheets);
+    d.ev = {
+      kind: kind,
+      i: (isFinite(idx) && idx >= 0 && idx < DODGE.HAND_MAX) ? idx : 0,
+      at: (isFinite(at) && at > 0) ? Math.round(at) : 0
+    };
+    return d;
+  }
+
+  /* 폰이 보낸 스냅샷 → 이 기기의 시트 저장값 (시트 전체를 그대로 받아 옵니다) */
+  function dodgeStoreFromSnapshot(d) {
+    d = (d && typeof d === 'object') ? d : {};
+    var act = normalizeDodgeSheet({
+      id: d.sheetId, title: d.sheetTitle, drawCount: d.drawCount, hand: d.hand, burned: d.burned
+    }, 0);
+    var list = Array.isArray(d.sheets) ? d.sheets.slice(0, DODGE.SHEET_MAX) : [];
+    var hit = -1;
+    if (act.id) {
+      for (var i = 0; i < list.length; i++) if (dodgeSheetIdOf(list[i] && list[i].id) === act.id) hit = i;
+      if (hit >= 0) list[hit] = act;
+      else list.unshift(act);
+      list = list.slice(0, DODGE.SHEET_MAX);
+    }
+    return normalizeDodgeStore({ v: 1, activeId: act.id, sheets: list });
+  }
+
   /* 지금 화면 상태 → 방에 올릴 스냅샷 */
   function buildSyncState(src, senderId, ts) {
     src = src || {};
@@ -1606,11 +1948,13 @@
         at: isFinite(diceAt) && diceAt > 0 ? Math.round(diceAt) : 0,
         rolling: !!d.rolling
       },
-      /* 🧰 도구: 지금 열어 둔 도구('dice' 주사위 / 'draw' 추억의 뽑기) */
-      tool: src.tool === 'draw' ? 'draw' : 'dice',
+      /* 🧰 도구: 지금 열어 둔 도구('dice' 주사위 / 'draw' 추억의 뽑기 / 'dodge' 초능력 피구) */
+      tool: src.tool === 'draw' ? 'draw' : (src.tool === 'dodge' ? 'dodge' : 'dice'),
       /* 🎟️ 추억의 뽑기판: 테마 · 상품 이름·개수 · 칸 배열 · 뽑힌 칸 · 마지막 당첨
          · v21: 지금 고른 시트(sheetId·sheetTitle)와 시트 목록 전체(sheets) */
       draw: drawSnapshot(src.draw),
+      /* ⚡ 초능력 피구: 지금 팀 시트의 손패·소각 + 시트 목록 전체 + 마지막 연출(ev) */
+      dodge: dodgeSnapshot(src.dodge),
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
     };
@@ -1629,7 +1973,8 @@
       tabata: raw.tabata || {},
       dice: raw.dice || {},
       tool: raw.tool,
-      draw: raw.draw || {}
+      draw: raw.draw || {},
+      dodge: raw.dodge || {}
     }, raw.senderId, raw.updatedAt);
     b.raw = raw;
     return b;
@@ -1751,6 +2096,28 @@
     drawStoreFromSnapshot: drawStoreFromSnapshot,
     drawSnapshot: drawSnapshot,
     makeDrawBoard: makeDrawBoard,
+    DODGE: DODGE,
+    dodgeCard: dodgeCard,
+    dodgeCardsOfStar: dodgeCardsOfStar,
+    dodgeArt: dodgeArt,
+    pickDodgeCard: pickDodgeCard,
+    drawDodgeHand: drawDodgeHand,
+    normalizeDodgeTitle: normalizeDodgeTitle,
+    normalizeDodgeHand: normalizeDodgeHand,
+    normalizeDodgeBurned: normalizeDodgeBurned,
+    normalizeDodgeSheet: normalizeDodgeSheet,
+    normalizeDodgeSheetList: normalizeDodgeSheetList,
+    normalizeDodgeStore: normalizeDodgeStore,
+    defaultDodgeStore: defaultDodgeStore,
+    dodgeStoreSheet: dodgeStoreSheet,
+    dodgeStoreAdd: dodgeStoreAdd,
+    dodgeStoreRename: dodgeStoreRename,
+    dodgeStoreRemove: dodgeStoreRemove,
+    dodgeRemaining: dodgeRemaining,
+    dodgeDuration: dodgeDuration,
+    dodgeLeft: dodgeLeft,
+    dodgeSnapshot: dodgeSnapshot,
+    dodgeStoreFromSnapshot: dodgeStoreFromSnapshot,
     buildSyncState: buildSyncState,
     normalizeSyncState: normalizeSyncState,
     shouldApplyRemote: shouldApplyRemote

@@ -336,6 +336,67 @@
     tone(1320, 0.12, 0.055, 'sine', 0.05);
   }
 
+  /* ---------- ⚡ 초능력 피구 (v23) ----------
+   * 카드를 내려놓는 소리 · 앞면을 여는 휘익 · [사용]의 화르륵 소각음.
+   * 도장에서는 TV 스피커로도 들리게 게인을 넉넉히 잡았습니다.
+   */
+  function dodgeDeal() {
+    if (!ready()) return;
+    /* 사락- 카드가 한 장씩 놓이는 소리 */
+    for (var i = 0; i < 5; i++) {
+      noise(0.035, 0.07 - i * 0.006, 2200 + i * 680, i * 0.06, 1.5, 'highpass');
+    }
+    tone(280, 0.12, 0.07, 'triangle', 0.02, 540);
+    tone(560, 0.14, 0.045, 'sine', 0.1);
+  }
+
+  /* 카드 앞면을 열 때: 휘익 + 톡 */
+  function dodgeFlip() {
+    if (!ready()) return;
+    noise(0.16, 0.09, 2000, 0, 1.1, 'highpass');
+    tone(520, 0.1, 0.07, 'triangle', 0.01, 900);
+    tone(1046, 0.14, 0.035, 'sine', 0.07);
+  }
+
+  /* 시간제 카드 발동 — 반짝 올라가는 마법 소리 */
+  function dodgeStart() {
+    if (!ready()) return;
+    [523, 659, 784, 1047, 1319].forEach(function (f, i) {
+      tone(f, 0.24, 0.10, 'triangle', i * 0.055);
+      tone(f * 2, 0.2, 0.03, 'sine', i * 0.055);
+    });
+    noise(0.34, 0.05, 3800, 0.02, 1.2, 'highpass');
+  }
+
+  /* 시간 종료 — 또렷한 땡땡땡 알림 + 사그라드는 소리 */
+  function dodgeEnd() {
+    if (!ready()) return;
+    [0, 0.26, 0.52].forEach(function (t, k) {
+      tone(1046, 0.22, 0.17 - k * 0.02, 'sine', t);
+      tone(1568, 0.18, 0.07, 'sine', t + 0.005);
+      tone(523, 0.2, 0.06, 'triangle', t);
+    });
+    /* 알림 뒤: 카드가 타는 소리 */
+    noise(0.5, 0.12, 900, 0.78, 0.9, 'lowpass');
+    tone(180, 0.34, 0.10, 'sine', 0.8, 62);
+  }
+
+  /* [🔥 사용] — 화르륵 타오르며 재가 되는 소리 */
+  function dodgeBurn() {
+    if (!ready()) return;
+    /* 낮은 불길이 올라오는 소리 + 타닥타닥 튀는 소리 + 묵직한 퍽 */
+    noise(0.62, 0.17, 900, 0, 0.9, 'lowpass');
+    noise(0.55, 0.10, 2800, 0.05, 1.2, 'highpass');
+    for (var i = 0; i < 13; i++) {
+      noise(0.028, 0.05 - i * 0.0022, 1400 + Math.random() * 2800,
+        0.06 + i * 0.052 + Math.random() * 0.03, 1.7, 'highpass');
+    }
+    tone(170, 0.42, 0.15, 'sine', 0, 58);
+    tone(430, 0.3, 0.05, 'sawtooth', 0.04, 170);
+    /* 다 탄 뒤 사그라드는 바스락 */
+    noise(0.5, 0.05, 700, 0.62, 1.1, 'lowpass');
+  }
+
   /* ---------- 미리 받아 둔 코치 목소리 (audio/*.wav → AudioBuffer) ----------
    * wav는 인코더 지연이 없어 디코딩한 오디오가 0.000초에서 바로 시작합니다.
    * 브라우저 TTS는 말이 시작되기까지 0.2~0.4초가 걸려, 띵 소리·화면 숫자보다
@@ -472,6 +533,11 @@
     diceResult: diceResult,
     drawTear: drawTear,
     drawPrize: drawPrize,
+    dodgeDeal: dodgeDeal,
+    dodgeFlip: dodgeFlip,
+    dodgeBurn: dodgeBurn,
+    dodgeStart: dodgeStart,
+    dodgeEnd: dodgeEnd,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

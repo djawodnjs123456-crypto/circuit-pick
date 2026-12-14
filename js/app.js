@@ -1555,6 +1555,12 @@
     '</span>';
   }
 
+  /* v26: 2번째 터치(사용/취소) 때 앞면 오른쪽 위에 함께 뜨는 🔄 — 그 카드만 다시 뽑기 */
+  function dodgeFrontRerollHTML(i) {
+    return '<span class="dc-re2" data-re="' + i + '" role="button" tabindex="0"' +
+      ' aria-label="' + (i + 1) + '번 카드만 다시 뽑기" title="이 카드만 다시 뽑기">🔄</span>';
+  }
+
   /* 카드 한 장: 뒷면(서킷픽과 같은 아이보리·실버) + 앞면(포켓몬 카드 스타일) */
   function dodgeCardHTML(entry, i) {
     var c = C.dodgeCard(entry.id) || { id: '', name: '', star: 1, skill: '' };
@@ -1597,6 +1603,7 @@
               '<img class="dc-art" src="' + C.dodgeArt(c.id) + '" alt="" width="512" height="512"' +
                 ' loading="eager" decoding="async" draggable="false">' +
               (showActs ? dodgeActsHTML(i) : '') +
+              (showActs ? dodgeFrontRerollHTML(i) : '') +
             '</span>' +
             '<span class="dp-eff">' +
               '<span class="dp-eff-row">' +
@@ -1651,6 +1658,16 @@
       frame.appendChild(acts);
     } else if (!show && acts) {
       acts.parentNode.removeChild(acts);
+    }
+    /* v26: 앞면 오른쪽 위 🔄 도 [사용]/[취소]와 함께 뜨고 함께 닫힙니다 */
+    var fre = frame.querySelector('.dc-re2');
+    if (show && !fre) {
+      var tmp2 = document.createElement('span');
+      tmp2.innerHTML = dodgeFrontRerollHTML(i);
+      fre = tmp2.firstChild;
+      frame.appendChild(fre);
+    } else if (!show && fre && fre.parentNode) {
+      fre.parentNode.removeChild(fre);
     }
     frame.classList.toggle('has-acts', show);
     cell.classList.toggle('open', !!(entry2.revealed || entry2.used || dodgeEntryState(entry2) === 'active'));
@@ -5095,8 +5112,8 @@
           hideDodgeActions(num(cb.dataset.cancel, 0));
           return;
         }
-        /* 🔄 카드 한 장만 다시 뽑기 — 카드가 열리지 않게 먼저 처리합니다 */
-        var rb = closest('.dc-re');
+        /* 🔄 카드 한 장만 다시 뽑기 — 카드가 열리지 않게 먼저 처리합니다 (뒷면 · v26 앞면 오른쪽 위) */
+        var rb = closest('.dc-re, .dc-re2');
         if (rb) {
           ev.preventDefault();
           ev.stopPropagation();
@@ -5139,7 +5156,7 @@
         var closest = function (sel) { return t && t.closest ? t.closest(sel) : null; };
         var ub = closest('.dc-use');
         var cb = closest('.dc-cancel');
-        var rb = closest('.dc-re');
+        var rb = closest('.dc-re, .dc-re2');
         var zb = closest('.dc-zoom');
         if (!ub && !cb && !rb && !zb) return;
         ev.preventDefault();
@@ -6122,6 +6139,8 @@
                 name: (b.querySelector('.dc-name') || {}).textContent || '',
                 canReroll: !!b.querySelector('.dc-re'),
                 rerollTop: b.querySelector('.dc-re') ? b.querySelector('.dc-re').getBoundingClientRect().top : 0,
+                canRerollFront: !!b.querySelector('.dc-re2'),
+                reFront: b.querySelector('.dc-re2') ? (function (q) { return { x: q.x, y: q.y, w: q.width, h: q.height }; })(b.querySelector('.dc-re2').getBoundingClientRect()) : null,
                 timer: tm ? tm.textContent : '',
                 bar: bar ? bar.style.width : '',
                 live: (b.querySelector('.dc-live') || {}).textContent || '',

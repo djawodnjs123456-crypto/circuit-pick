@@ -1079,13 +1079,14 @@
     })(), ['0011', 'halloween', '']);
 
   /* ---------------- ⚡ 초능력 피구 (v23) ---------------- */
-  eq('피구: 카드 30장', C.DODGE.CARDS.map(function (c) { return c.name; }),
+  eq('피구: 카드 29장 (v26 · 더블 볼 제외)', C.DODGE.CARDS.map(function (c) { return c.name; }),
     ['왼손잡이', '자석', '마법의성', '눈송이', '공 추가', '땅볼', '투핸드', '오리걸음', '침묵',
-      '절대방패', '구원', '더블 볼', '미사일', '데스매치', '벽생성', '회전목마', '감옥', '압수', '마술사', '침범',
+      '절대방패', '구원', '미사일', '데스매치', '벽생성', '회전목마', '감옥', '압수', '마술사', '침범',
       '무력화', '포박', '역전의 찬스', '폭탄', '기회',
       '신의 구원', '금강불괴', '얼음!', '왕의 운명', '곱빼기']);
-  eq('피구: 성급별 장수 1성 9 · 2성 15 · 3성 6 (데스매치는 3성)',
-    [C.dodgeCardsOfStar(1).length, C.dodgeCardsOfStar(2).length, C.dodgeCardsOfStar(3).length], [9, 15, 6]);
+  eq('피구: 성급별 장수 1성 9 · 2성 14 · 3성 6 (데스매치는 3성)',
+    [C.dodgeCardsOfStar(1).length, C.dodgeCardsOfStar(2).length, C.dodgeCardsOfStar(3).length], [9, 14, 6]);
+  eq('피구: 카드 id 중복 없음 (29장)', [C.DODGE.CARDS.length, Object.keys(C.DODGE.ID).length], [29, 29]);
   eq('피구: 오리걸음 30초 · 침묵 60초', [C.dodgeDuration('duckwalk'), C.dodgeDuration('silence')], [30, 60]);
   eq('피구: 데스매치 3성', C.dodgeCard('deathmatch').star, 3);
   eq('피구: 역전의 찬스·곱빼기 설명', [C.dodgeCard('comeback').skill, C.dodgeCard('double').skill],
@@ -1111,8 +1112,8 @@
   /* 시간제 카드 지속 시간 */
   eq('피구: 시간제 초 (눈송이·얼음! 10 · 금강불괴·감옥 30)',
     ['snowflake', 'ice', 'ironbody', 'jail'].map(C.dodgeDuration), [10, 10, 30, 30]);
-  eq('피구: 시간제 초 (왼손잡이·자석·절대방패·더블볼·벽생성 60)',
-    ['lefthand', 'magnet', 'shield', 'doubleball', 'wall'].map(C.dodgeDuration), [60, 60, 60, 60, 60]);
+  eq('피구: 시간제 초 (왼손잡이·자석·절대방패·폭탄·벽생성 60)',
+    ['lefthand', 'magnet', 'shield', 'bomb', 'wall'].map(C.dodgeDuration), [60, 60, 60, 60, 60]);
   eq('피구: 마법의성 120초', C.dodgeDuration('castle'), 120);
   eq('피구: 즉시 소각 카드는 0초',
     ['rescue', 'missile', 'divine', 'deathmatch', 'carousel'].map(C.dodgeDuration), [0, 0, 0, 0, 0]);
@@ -1194,7 +1195,33 @@
   ok('피구: 타임 스톱 카드 없음', !C.dodgeCard('timestop'));
   eq('피구: 금강불괴 = 30초간 우리 팀 무적', C.dodgeCard('ironbody').skill, '30초간 우리 팀 무적');
   eq('피구: 신의 구원 = 아웃된 우리 팀 전원 부활', C.dodgeCard('divine').skill, '아웃된 우리 팀 전원 부활!');
-  ok('피구: 카드 그림 경로', C.dodgeArt('doubleball') === 'img/dodge_doubleball.webp');
+  ok('피구: 카드 그림 경로', C.dodgeArt('wall') === 'img/dodge_wall.webp');
+  /* v26: '더블 볼' 카드 제거 — 카드 목록·id·그림 경로 어디에도 없음 */
+  ok('피구: 더블 볼 카드 없음', !C.dodgeCard('doubleball') && !C.DODGE.ID.doubleball &&
+    C.DODGE.CARDS.every(function (c) { return c.id !== 'doubleball'; }));
+  eq('피구: 더블 볼 id 는 성급 뽑기에도 안 나옴',
+    (function () {
+      var rnd = seeded(2601), hit = 0;
+      for (var k = 0; k < 3000; k++) if (C.pickDodgeCard(rnd).id === 'doubleball') hit++;
+      return hit;
+    })(), 0);
+  /* v26: 예전에 저장된 doubleball 손패·소각 목록은 조용히 걸러집니다 (localStorage 호환) */
+  eq('피구: 저장된 더블 볼 손패는 걸러짐',
+    C.normalizeDodgeHand([{ id: 'doubleball', used: 0 }, { id: 'king' }, 'doubleball']).map(function (h) { return h.id; }),
+    ['king']);
+  eq('피구: 저장된 더블 볼 소각 목록도 걸러짐',
+    C.normalizeDodgeBurned(['doubleball', 'ice', 'doubleball']), ['ice']);
+  eq('피구: 옛 저장값(더블 볼 든 시트)이 에러 없이 읽힘',
+    (function () {
+      var st = C.normalizeDodgeStore({ v: 1, activeId: 'told', sheets: [{
+        id: 'told', title: '옛 팀', drawCount: 3,
+        hand: [{ id: 'doubleball', revealed: 1, acts: 1, startedAt: 9, endsAt: 99 }, { id: 'lefthand' }],
+        burned: ['doubleball', 'ball']
+      }] });
+      var sh = C.dodgeStoreSheet(st, st.activeId);
+      return [C.normalizeDodgeSheet(sh, 0).hand.map(function (h) { return h.id; }),
+        C.normalizeDodgeSheet(sh, 0).burned, C.dodgeRemaining(sh).left, C.dodgeRemaining(sh).total];
+    })(), [['lefthand'], ['ball'], 28, 29]);
   /* 가중치: 6000번 뽑으면 1성 50% · 2성 35% · 3성 15% 근처 (오차 3%p) */
   (function () {
     var rnd = seeded(20261214), cnt = { 1: 0, 2: 0, 3: 0 }, N = 6000;
@@ -1208,7 +1235,7 @@
   (function () {
     var rnd = seeded(777), cnt = { divine: 0, ironbody: 0 };
     for (var k = 0; k < 4000; k++) {
-      var c = C.pickDodgeCard(rnd, ['lefthand', 'magnet', 'castle', 'snowflake', 'shield', 'rescue', 'doubleball', 'missile', 'deathmatch', 'wall', 'carousel', 'jail', 'ball', 'seizure', 'magician', 'king', 'invade', 'nullify', 'bounce', 'bind', 'twohand', 'comeback', 'double', 'chance', 'deathmatch', 'duckwalk', 'silence']);
+      var c = C.pickDodgeCard(rnd, ['lefthand', 'magnet', 'castle', 'snowflake', 'shield', 'rescue', 'missile', 'deathmatch', 'wall', 'carousel', 'jail', 'ball', 'seizure', 'magician', 'king', 'invade', 'nullify', 'bounce', 'bind', 'twohand', 'comeback', 'double', 'chance', 'deathmatch', 'duckwalk', 'silence']);
       if (cnt[c.id] !== undefined) cnt[c.id]++;
     }
     near('피구: 3성 두 장은 반반', cnt.divine / (cnt.divine + cnt.ironbody) * 100, 50, 4);
@@ -1221,10 +1248,10 @@
       return [h.length, ids.filter(function (v, i) { return ids.indexOf(v) === i; }).length];
     })(), [6, 6]);
   eq('피구: 장수는 1~6장으로 맞춤', [C.drawDodgeHand(0).length >= 1, C.drawDodgeHand(99).length <= 6], [true, true]);
-  eq('피구: 30장 다 소각하면 더 안 나옴',
+  eq('피구: 29장 다 소각하면 더 안 나옴',
     C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.map(function (c) { return c.id; }) }).length, 0);
-  eq('피구: 29장 소각 → 남은 1장만',
-    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.slice(0, 29).map(function (c) { return c.id; }) }).map(function (c) { return c.id; }),
+  eq('피구: 28장 소각 → 남은 1장만',
+    C.drawDodgeHand(3, { exclude: C.DODGE.CARDS.slice(0, 28).map(function (c) { return c.id; }) }).map(function (c) { return c.id; }),
     ['double']);
   /* 🔄 카드 1장만 다시 뽑기 */
   (function () {
@@ -1268,7 +1295,7 @@
   shA.burned = [shA.hand[0].id];
   var shB = dStore.sheets[1];
   eq('피구: 청팀 소각이 홍팀에 영향 없음', [shB.hand.length, shB.burned.length, shA.burned.length], [0, 0, 1]);
-  eq('피구: 시트별 남은 카드', [C.dodgeRemaining(shA).left, C.dodgeRemaining(shB).left], [29, 30]);
+  eq('피구: 시트별 남은 카드', [C.dodgeRemaining(shA).left, C.dodgeRemaining(shB).left], [28, 29]);
   /* 이름·추가·삭제 · 마지막 한 장은 못 지움 */
   C.dodgeStoreRename(dStore, shA.id, '1반');
   eq('피구: 시트 이름 바꾸기', C.dodgeStoreSheet(dStore, shA.id).title, '1반');

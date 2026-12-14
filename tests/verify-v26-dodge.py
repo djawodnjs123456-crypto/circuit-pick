@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
 """
-CIRCUIT PICK v25 · ⚡ 초능력 피구 — 1번째 터치 = 가림 없는 앞면 · 2번째 터치 = [🔥 사용]/[↩️ 취소]
+CIRCUIT PICK v26 · ⚡ 초능력 피구 — 카드 29장('더블 볼' 제거) + 2번째 터치에 앞면 오른쪽 위 🔄
 ====================================================================================
 1) 단위 테스트(tests/index.html) 전부 통과
-2) 홈: 4번째 메뉴 🧰 도구 · 부제에 '초능력 피구' · ● Patch 1.0.25 배지
+2) 홈: 4번째 메뉴 🧰 도구 · 부제에 '초능력 피구' · ● Patch 1.0.26 배지
 3) 도구 3탭 · 청팀/홍팀 시트 · 카드 뽑기(모두 뒷면 + 딜링 연출)
-4) **1번째 터치** → 3D 회전으로 앞면만: [사용]/[취소] 없음 · 그림 밝기 그대로(가림 0)
-   (액자 영역을 덮는 오버레이 0 · .dp-frame.has-acts 없음 · 스크린샷 cp-v25-clean-front-390.png)
-5) **2번째 터치** → 그때 [🔥 사용](위) / [↩️ 취소](아래)가 액자 위에 뜸
-   (스크린샷 cp-v25-actions-390.png · 두 버튼이 카드·액자 안에 들어옴)
-6) 한 번 더 터치 → 버튼만 닫혀 다시 깨끗한 앞면(토글)
+4) **1번째 터치** → 3D 회전으로 앞면만: [사용]/[취소]/🔄 없음 · 그림 밝기 그대로(가림 0)
+   (액자 영역을 덮는 오버레이 0 · .dp-frame.has-acts 없음 · 스크린샷 cp-v26-clean-front-390.png)
+5) **2번째 터치** → [🔥 사용](위) / [↩️ 취소](아래) + **카드 오른쪽 위 🔄**(그 카드만 다시 뽑기)
+   (스크린샷 cp-v26-actions-390.png · 버튼들이 카드·액자 안에 들어옴)
+6) 한 번 더 터치 → 버튼·🔄 만 닫혀 다시 깨끗한 앞면(토글)
 7) **[↩️ 취소]** → 소각 안 됨 · 다시 가림 없는 깨끗한 앞면(revealed 유지)
 8) ⛶ 크게 보기 → 포켓몬 카드 모달 · [취소] → 모달 닫히고 카드는 깨끗한 앞면
 9) **[🔥 사용]** → 시간제는 카운트다운 후 자동 소각 · 즉시형은 바로 소각
 10) 🔄 다시 뽑기 · ♻️ 덱 되살리기
-11) 폰↔PC 실시간 연동: 뽑기(딜링) · 1번째/2번째 터치 · 취소 · 크게 보기 · 타이머 · 소각
-12) 콘솔 오류 0 · 가로 넘침 0 · 그림 30장 HTTP 200
-13) 스크린샷: downloads/cp-v25-clean-front-390.png · cp-v25-actions-390.png
-    · cp-v25-home-390.png · cp-v25-back-390.png · cp-v25-modal-390.png · cp-v25-tv-1280.png
+11) **앞면 오른쪽 위 🔄 (v26)** — 그 카드 1장만 새 카드로 · 뒷면으로 3D 복귀 · 소각/남은 장수 그대로
+12) 폰↔PC 실시간 연동: 뽑기(딜링) · 1번째/2번째 터치 · 🔄 · 취소 · 크게 보기 · 타이머 · 소각
+13) 예전 저장값(cp_dodge_v1)에 남은 'doubleball' — 에러 없이 걸러짐
+14) 콘솔 오류 0 · 가로 넘침 0 · 그림 29장 HTTP 200 · sw.js circuitpick-v26 · ?v=26
+15) 스크린샷: downloads/cp-v26-clean-front-390.png · cp-v26-actions-390.png
+    · cp-v26-home-390.png · cp-v26-back-390.png · cp-v26-modal-390.png · cp-v26-tv-1280.png
 
 실행:
-  python3 tests/verify-v25-dodge.py                 # 로컬 (127.0.0.1)
-  python3 tests/verify-v25-dodge.py https://.../    # 라이브
+  python3 tests/verify-v26-dodge.py                 # 로컬 (127.0.0.1)
+  python3 tests/verify-v26-dodge.py https://.../    # 라이브
 """
 import functools
 import http.server
+import json
 import mimetypes
 import os
 import re
@@ -53,9 +56,10 @@ os.makedirs(SHOTS, exist_ok=True)
 TEST_ROOM = str(random.randint(9500, 9899))
 
 CARD_ART = ["lefthand", "magnet", "castle", "snowflake", "ball", "bounce", "twohand", "duckwalk", "silence",
-            "shield", "rescue", "doubleball", "missile", "deathmatch", "wall", "carousel", "jail", "seizure",
+            "shield", "rescue", "missile", "deathmatch", "wall", "carousel", "jail", "seizure",
             "magician", "invade", "nullify", "bind", "comeback", "bomb", "chance", "divine", "ironbody", "ice",
             "king", "double"]
+assert len(CARD_ART) == 29
 
 results = []
 T0 = time.time()
@@ -143,7 +147,7 @@ def art_cover(page, i=0):
         const frame = c.querySelector('.dp-frame');
         const ar = art.getBoundingClientRect();
         const cover = [];
-        c.querySelectorAll('.dc-acts, .dc-use, .dc-cancel, .dc-re').forEach(el => {
+        c.querySelectorAll('.dc-acts, .dc-use, .dc-cancel, .dc-re, .dc-re2').forEach(el => {
           const r = el.getBoundingClientRect();
           const hit = !(r.right <= ar.left || r.left >= ar.right || r.bottom <= ar.top || r.top >= ar.bottom);
           if (hit) cover.push((el.className || '') + '@' + Math.round(r.width) + 'x' + Math.round(r.height));
@@ -196,12 +200,12 @@ def main():
         phone.on("pageerror", lambda e: errors.append("phone:" + str(e)))
         phone.goto(base, wait_until="load")
         phone.wait_for_function("() => window.CircuitPickTest", timeout=15000)
-        check("Patch 배지 1.0.25", PATCH_TAG == "Patch 1.0.25", PATCH_TAG)
+        check("Patch 배지 1.0.26", PATCH_TAG == "Patch 1.0.26", PATCH_TAG)
         check("Patch 배지 글자 보임", phone.is_visible("#patchRefresh"))
         sub = phone.inner_text("#hubCards .hub-card[data-mode='dice'] .hub-txt small").strip()
         check("도구 부제에 '초능력 피구'", "초능력 피구" in sub and "주사위" in sub and "뽑기" in sub, sub)
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v25-home-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-home-390.png"))
         open_dodge(phone)
         tabs = phone.evaluate("() => Array.from(document.querySelectorAll('#toolsTabs .tool-tab')).map(b => b.textContent.trim())")
         check("도구 서브 탭 3개 (주사위·뽑기·초능력 피구)", len(tabs) == 3 and "초능력 피구" in tabs[2], str(tabs))
@@ -230,7 +234,7 @@ def main():
         check("카드 그림이 4장 다 로드됨",
               phone.evaluate("() => Array.from(document.querySelectorAll('#dodgeGrid .dc-art')).every(i => i.complete && i.naturalWidth > 0)"))
         phone.wait_for_timeout(600)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v25-back-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-back-390.png"))
 
         # ---------------------------------------------------------------
         section("4) 1번째 터치 → 3D 회전 · 가림 없는 깨끗한 앞면 (사용/취소 없음)")
@@ -274,7 +278,7 @@ def main():
         check("★ 그림을 가리는 버튼·오버레이 0 (첫 터치 직후)", cov["cover"] == [] and not cov["acts"] and not cov["hasActs"], str(cov))
         check("그림 밝기 그대로(어둡게 덮지 않음)", cov["artFilter"] in ("none", ""), cov["artFilter"])
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v25-clean-front-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-clean-front-390.png"))
 
         # ---------------------------------------------------------------
         section("5) 2번째 터치 → 그때 [🔥 사용](위) / [↩️ 취소](아래)")
@@ -299,8 +303,26 @@ def main():
               acts["use"][1] + acts["use"][3] <= acts["cancel"][1] + 1 and
               acts["cancel"][1] + acts["cancel"][3] <= acts["frame"][1] + acts["frame"][3] + 2 and
               abs(acts["use"][0] - acts["cancel"][0]) < 2, str(acts)[:240])
+        fre = phone.evaluate("""() => {
+          const c = document.querySelector('#dodgeGrid .dodge-card[data-i="0"]');
+          const b = c.querySelector('.dc-re2');
+          if (!b) return null;
+          const br = b.getBoundingClientRect(), cr = c.getBoundingClientRect();
+          const fr = c.querySelector('.dp-frame').getBoundingClientRect();
+          return { icon: b.textContent.trim(), title: b.getAttribute('title'),
+                   inside: br.left >= cr.left - 1 && br.right <= cr.right + 1 && br.top >= cr.top - 1 && br.bottom <= cr.bottom + 1,
+                   rightHalf: (br.left + br.right) / 2 > (cr.left + cr.right) / 2,
+                   topHalf: (br.top + br.bottom) / 2 < (cr.top + cr.bottom) / 2,
+                   inFrame: br.top >= fr.top - 2,
+                   w: Math.round(br.width), h: Math.round(br.height) };
+        }""")
+        check("★ 2번째 터치에 앞면 오른쪽 위 🔄 도 함께 뜸", fre and fre["icon"] == "🔄" and "다시 뽑기" in (fre["title"] or ""), str(fre))
+        check("🔄 위치 = 카드 오른쪽 위 · 카드·액자 안 · 22px 이상",
+              fre and fre["inside"] and fre["rightHalf"] and fre["topHalf"] and fre["inFrame"] and fre["w"] >= 22, str(fre))
+        check("🔄 도 [사용]/[취소]와 같은 순간(2번째 터치)에만",
+              fre and not state(phone)["cards"][0]["canReroll"])
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v25-actions-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-actions-390.png"))
 
         # ---------------------------------------------------------------
         section("6) 한 번 더 터치 → 버튼만 닫혀 다시 깨끗한 앞면(토글)")
@@ -310,6 +332,7 @@ def main():
         c0 = st["cards"][0]
         check("카드를 한 번 더 누르면 버튼이 닫힘", not c0["acts"] and not st["hand"][0]["acts"], str(c0)[:140])
         check("앞면은 그대로 보임(뒷면으로 안 돌아감)", c0["open"] and c0["revealed"], str(c0)[:140])
+        check("한 번 더 터치하면 🔄 도 함께 닫힘", not state(phone)["cards"][0]["canRerollFront"])
         cov2 = art_cover(phone, 0)
         check("다시 가림 0 · 그림 밝기 그대로", cov2["cover"] == [] and cov2["artFilter"] in ("none", ""), str(cov2))
 
@@ -327,6 +350,7 @@ def main():
         check("취소해도 카드는 깨끗한 앞면(revealed 유지 · 뒷면 아님)", c0["open"] and c0["revealed"] and st["hand"][0]["revealed"], str(c0)[:140])
         check("취소해도 소각되지 않음", st["burned"] == [] and st["handIds"] == before_ids, str(st["burned"]))
         check("취소 뒤에도 그림을 가리는 것 0", art_cover(phone, 0)["cover"] == [])
+        check("취소하면 🔄 도 함께 사라짐", not state(phone)["cards"][0]["canRerollFront"])
         check("취소 뒤에는 다시 2번째 터치로 버튼을 열 수 있음", True)
 
         # ---------------------------------------------------------------
@@ -344,7 +368,7 @@ def main():
         check("큰 카드 [🔥 사용]이 [↩️ 취소] 위", ov["useRect"]["y"] + ov["useRect"]["h"] <= ov["cancelRect"]["y"] + 1 and
               abs(ov["useRect"]["x"] - ov["cancelRect"]["x"]) < 2, f'use={ov["useRect"]} cancel={ov["cancelRect"]}')
         phone.wait_for_timeout(400)
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v25-modal-390.png"))
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-modal-390.png"))
         phone.click("#dodgeCancelBtn")
         phone.wait_for_timeout(700)
         st = state(phone)
@@ -420,7 +444,35 @@ def main():
         check("♻️ 덱 되살리기 → 소각 0", state(phone)["burned"] == [])
 
         # ---------------------------------------------------------------
-        section("12) 폰↔PC 실시간 연동 (테스트 방 " + TEST_ROOM + ")")
+        section("12) 앞면 오른쪽 위 🔄 — 그 카드만 다시 뽑기 (v26)")
+        phone.evaluate("() => CircuitPickTest.dodgeSetHand(['lefthand','magnet','castle','shield'])")
+        phone.wait_for_timeout(500)
+        phone.click("#dodgeGrid .dodge-card[data-i='0']")
+        phone.wait_for_timeout(700)
+        st = state(phone)
+        check("1번째 터치엔 🔄 없음 (가림 0)", not st["cards"][0]["canRerollFront"] and art_cover(phone, 0)["cover"] == [],
+              str(st["cards"][0])[:140])
+        phone.click("#dodgeGrid .dodge-card[data-i='0']")
+        phone.wait_for_timeout(450)
+        st = state(phone)
+        check("2번째 터치에 🔄 표시", st["cards"][0]["canRerollFront"])
+        ids0 = st["handIds"][:]
+        total0, burned0 = st["remaining"], st["burned"][:]
+        phone.click("#dodgeGrid .dodge-card[data-i='0'] .dc-re2")
+        phone.wait_for_timeout(800)
+        st = state(phone)
+        check("앞면 🔄 를 누르면 그 카드만 새 카드로 (다른 자리는 그대로)",
+              st["handIds"][0] != ids0[0] and st["handIds"][1:] == ids0[1:], f"{ids0} → {st['handIds']}")
+        check("새 카드는 뒷면으로 3D 복귀 (open·revealed·acts 0)",
+              not st["cards"][0]["open"] and not st["hand"][0]["revealed"] and not st["cards"][0]["acts"],
+              str(st["cards"][0])[:160])
+        check("앞면 🔄 는 소각·남은 장수를 건드리지 않음",
+              st["burned"] == burned0 and st["remaining"] == total0, f'{st["burned"]} {st["remaining"]}/{total0}')
+        check("되돌아온 뒷면 카드에 다시 🔄", st["cards"][0]["canReroll"] and not st["cards"][0]["canRerollFront"])
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v26-reroll-390.png"))
+
+        # ---------------------------------------------------------------
+        section("13) 폰↔PC 실시간 연동 (테스트 방 " + TEST_ROOM + ")")
         ctxs = {}
         for label, vw, vh in (("폰", 390, 844), ("PC", 1280, 800)):
             ctxs[label] = browser.new_context(viewport={"width": vw, "height": vh})
@@ -476,6 +528,20 @@ def main():
         pc.wait_for_function("() => CircuitPickTest.state().dodge.cards[1].acts === false", timeout=15000)
         check("폰 취소 → PC 버튼도 닫히고 앞면 유지", not state(pc)["cards"][1]["acts"] and state(pc)["cards"][1]["open"]
               and not state(pc)["cards"][1]["burned"])
+
+        ph.click("#dodgeGrid .dodge-card[data-i='1']")
+        ph.wait_for_timeout(700)
+        pc.wait_for_function("() => CircuitPickTest.state().dodge.cards[1].acts === true", timeout=15000)
+        check("폰 2번째 터치 → PC에도 앞면 오른쪽 위 🔄", state(pc)["cards"][1]["canRerollFront"])
+        id1_before = state(ph)["handIds"][1]
+        pc.click("#dodgeGrid .dodge-card[data-i='1'] .dc-re2")
+        pc.wait_for_timeout(700)
+        ph.wait_for_function("(v) => CircuitPickTest.state().dodge.handIds[1] !== v", arg=id1_before, timeout=20000)
+        new1 = state(pc)["handIds"][1]
+        check("PC에서 누른 앞면 🔄 가 폰에도 같은 새 카드", state(ph)["handIds"][1] == new1 and new1 != id1_before,
+              f"{id1_before} → 폰 {state(ph)['handIds'][1]} · PC {new1}")
+        check("양쪽 다 뒷면으로 복귀(소각 아님)", not state(ph)["hand"][1]["revealed"] and not state(pc)["hand"][1]["revealed"]
+              and "lefthand" not in state(pc)["burned"])
 
         ph.click("#dodgeGrid .dodge-card[data-i='2'] .dc-re")
         ph.wait_for_timeout(700)
@@ -540,10 +606,36 @@ def main():
         ph.wait_for_timeout(600)
         pc.wait_for_function("() => CircuitPickTest.state().dodge.cards[2].acts === true", timeout=15000)
         check("폰 2번째 터치가 PC에도 [사용]/[취소]로", state(pc)["cards"][2]["acts"])
-        pc.screenshot(path=os.path.join(SHOTS, "cp-v25-tv-1280.png"))
+        pc.screenshot(path=os.path.join(SHOTS, "cp-v26-tv-1280.png"))
 
         # ---------------------------------------------------------------
-        section("13) 그림 · 콘솔 오류 · 가로 넘침")
+        section("14) 예전 저장값에 남은 '더블 볼' — 에러 없이 걸러짐")
+        legacy = {"v": 1, "activeId": "tlegacy", "sheets": [{
+            "id": "tlegacy", "title": "옛 팀", "drawCount": 3,
+            "hand": [{"id": "doubleball", "revealed": 1, "acts": 1, "startedAt": 5, "endsAt": 65},
+                     {"id": "lefthand", "revealed": 1}],
+            "burned": ["doubleball", "ball"]
+        }]}
+        ctxL = browser.new_context(viewport={"width": 390, "height": 844})
+        pageL = ctxL.new_page()
+        pageL.on("console", lambda m: errors.append("legacy:" + m.text) if m.type == "error" else None)
+        pageL.on("pageerror", lambda e: errors.append("legacy:" + str(e)))
+        pageL.add_init_script("try{localStorage.setItem('cp_dodge_v1', %s)}catch(e){}" %
+                              json.dumps(json.dumps(legacy, ensure_ascii=False)))
+        pageL.goto(base, wait_until="load")
+        pageL.wait_for_function("() => window.CircuitPickTest", timeout=15000)
+        open_dodge(pageL)
+        pageL.click("#toolsTabs .tool-tab[data-tool='dodge']")
+        pageL.wait_for_timeout(600)
+        stL = state(pageL)
+        check("옛 더블 볼 손패는 걸러져 1장", stL["handIds"] == ["lefthand"], str(stL["handIds"]))
+        check("옛 더블 볼 소각 목록도 걸러져 ball 만", stL["burned"] == ["ball"], str(stL["burned"]))
+        check("남은 카드 28/29", [stL["remaining"], stL["total"]] == [28, 29], f'{stL["remaining"]}/{stL["total"]}')
+        check("옛 저장값 화면에 카드가 그려짐(에러 없음)", pageL.is_visible("#dodgeGrid .dodge-card"))
+        ctxL.close()
+
+        # ---------------------------------------------------------------
+        section("15) 그림 · 콘솔 오류 · 가로 넘침")
         bad = []
         for i in CARD_ART:
             url = base + f"img/dodge_{i}.webp"
@@ -555,8 +647,19 @@ def main():
                     bad.append((i, code, ln))
             except Exception as e:
                 bad.append((i, str(e)))
-        check("카드 그림 30장 HTTP 200", not bad, str(bad))
-        check("카드 그림 목록 30장", len(state(ph)["artList"]) == 30, str(len(state(ph)["artList"])))
+        check("카드 그림 29장 HTTP 200", not bad, str(bad))
+        check("카드 그림 목록 29장", len(state(ph)["artList"]) == 29, str(len(state(ph)["artList"])))
+        check("더블 볼 그림은 카드 그림 목록에 없음",
+              all("dodge_doubleball" not in a for a in state(ph)["artList"]), str(state(ph)["artList"])[:120])
+        with urllib.request.urlopen(base + "sw.js", timeout=15) as r:
+            swtxt = r.read().decode("utf-8", "replace")
+        check("서비스 워커 캐시 circuitpick-v26", "circuitpick-v26" in swtxt)
+        check("sw.js 스크립트 ?v=26", "'./js/app.js?v=26'" in swtxt and "'./js/core.js?v=26'" in swtxt)
+        check("sw.js 미리 받기에서 더블 볼 그림 제거", "dodge_doubleball" not in swtxt)
+        with urllib.request.urlopen(base, timeout=15) as r:
+            htxt = r.read().decode("utf-8", "replace")
+        check("index.html 스크립트 ?v=26", "js/core.js?v=26" in htxt and "js/app.js?v=26" in htxt)
+        check("index.html Patch 1.0.26", "Patch 1.0.26" in htxt)
         for label, pg in (("폰", ph), ("PC", pc)):
             over = pg.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
             check(f"{label} 가로 넘침 0", over <= 0, str(over))

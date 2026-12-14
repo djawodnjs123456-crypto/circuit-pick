@@ -2164,6 +2164,19 @@
   }
   .dodge-card .dc-re:hover{background:#fff; transform:translateZ(6px) scale(1.08)}
   .dodge-card .dc-re:active{transform:translateZ(6px) scale(.94)}
+  /* 🔄 이 카드만 다시 뽑기 — v26: 2번째 터치([사용]/[취소]) 때 앞면 액자 오른쪽 위에도 */
+  .dodge-card .dc-re2{
+    position:absolute; right:calc(var(--cw,110px)*.026); top:calc(var(--ch,152px)*.018);
+    z-index:4; display:inline-flex; align-items:center; justify-content:center;
+    width:calc(var(--ch,152px)*.152); height:calc(var(--ch,152px)*.152); min-width:22px; min-height:22px;
+    border-radius:999px; font-size:calc(var(--ch,152px)*.096); line-height:1;
+    color:#1e3a8a; background:rgba(255,255,255,.96); border:1px solid rgba(191,219,254,.95);
+    box-shadow:0 2px 8px rgba(2,6,23,.34); cursor:pointer; transition:.15s;
+    -webkit-user-select:none; user-select:none; pointer-events:auto;
+    animation:dcActsIn .18s ease-out both;
+  }
+  .dodge-card .dc-re2:hover{background:#fff; transform:scale(1.08)}
+  .dodge-card .dc-re2:active{transform:scale(.94)}
   /* ⛶ 크게 보기 — 효과 박스 라벨 줄 오른쪽 (작은 칩) */
   .dodge-card .dc-zoom{
     flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
@@ -2694,7 +2707,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.25 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.26 🔄</span>
     </div>
   </section>
 
@@ -3245,8 +3258,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=25"></script>
-<script src="js/sfx.js?v=25"></script>
-<script src="js/app.js?v=25"></script>
+<script src="js/core.js?v=26"></script>
+<script src="js/sfx.js?v=26"></script>
+<script src="js/app.js?v=26"></script>
 </body>
 </html>

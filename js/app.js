@@ -1537,41 +1537,160 @@
     return (left && left.active) ? 'active' : 'ready';
   }
 
+  /* 시간제 카드의 시간 표기 — 60 → 1분 · 120 → 2분 · 30 → 30초 */
+  function dodgeTimeLabel(sec) {
+    var n = Math.round(Number(sec) || 0);
+    if (n <= 0) return '';
+    if (n % 60 === 0) return (n / 60) + '분';
+    return n + '초';
+  }
+
+  /* 공개된 카드 액자 위에 겹치는 [🔥 사용] / [↩️ 취소] 버튼 */
+  function dodgeActsHTML(i) {
+    return '<span class="dc-acts">' +
+      '<span class="dc-use" role="button" tabindex="0" data-use="' + i + '"' +
+        ' aria-label="' + (i + 1) + '번 카드 사용">🔥 사용</span>' +
+      '<span class="dc-cancel" role="button" tabindex="0" data-cancel="' + i + '"' +
+        ' aria-label="' + (i + 1) + '번 카드 취소">↩️ 취소</span>' +
+    '</span>';
+  }
+
+  /* 카드 한 장: 뒷면(서킷픽과 같은 아이보리·실버) + 앞면(포켓몬 카드 스타일) */
   function dodgeCardHTML(entry, i) {
-    var c = C.dodgeCard(entry.id) || { id: '', name: '', star: 1 };
+    var c = C.dodgeCard(entry.id) || { id: '', name: '', star: 1, skill: '' };
     var now = syncServerNow();
     var st = dodgeEntryState(entry, now);
     var left = C.dodgeLeft(entry, now);
-    var cls = st === 'used' ? ' burned' : (st === 'active' ? ' active' : '');
+    var open = !!(entry.revealed || entry.used || st === 'active');
+    var cls = (open ? ' open' : '') + (st === 'used' ? ' burned' : (st === 'active' ? ' active' : ''));
+    var tlabel = dodgeTimeLabel(C.dodgeDuration(c.id));
+    var showActs = open && st === 'ready';
     var label = (i + 1) + '번 카드' +
       (st === 'used' ? ' · ' + esc(c.name) + ' · 소각됨'
-        : (st === 'active' ? ' · ' + esc(c.name) + ' · ' + left.left + '초 남음' : ' · 눌러서 앞면 보기'));
-    return '<button type="button" class="dodge-card' + cls + '" data-i="' + i + '"' +
+        : (st === 'active' ? ' · ' + esc(c.name) + ' · ' + left.left + '초 남음'
+          : (open ? ' · ' + esc(c.name) + ' · 사용하거나 취소하세요' : ' · 눌러서 앞면 보기')));
+    return '<button type="button" class="dodge-card' + cls + '" data-i="' + i + '" data-star="' + c.star + '"' +
       ' style="--d:' + (i * 80) + 'ms"' +
       ' aria-label="' + label + '">' +
       '<span class="dci">' +
         '<span class="dcf back">' +
-          '<span class="dbolt" aria-hidden="true">⚡</span>' +
-          '<span class="dno">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="db-frame"></span>' +
+          '<span class="db-sheen"></span>' +
+          '<span class="db-corner tl"></span><span class="db-corner tr"></span>' +
+          '<span class="db-corner bl"></span><span class="db-corner br"></span>' +
+          '<span class="db-emblem" aria-hidden="true">⚡</span>' +
+          '<span class="db-brand">CIRCUIT<br><span>PICK</span></span>' +
+          '<span class="db-no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
         '</span>' +
         '<span class="dcf front">' +
-          '<span class="dc-stars" aria-hidden="true">' + (C.DODGE.STAR_LABEL[c.star] || '⭐️') + '</span>' +
-          '<span class="dc-artbox"><img class="dc-art" src="' + C.dodgeArt(c.id) + '" alt="" width="512" height="512"' +
-            ' loading="eager" decoding="async" draggable="false"></span>' +
-          '<b class="dc-name">' + esc(c.name) + '</b>' +
+          '<span class="dcpoke" data-star="' + c.star + '">' +
+            '<span class="dp-top">' +
+              '<b class="dc-name">' + esc(c.name) + '</b>' +
+              '<span class="dp-side">' +
+                '<span class="dc-stars" aria-label="' + c.star + '성">' + (C.DODGE.STAR_LABEL[c.star] || '⭐️') + '</span>' +
+                (tlabel ? '<span class="dp-time">⏱ ' + tlabel + '</span>' : '') +
+              '</span>' +
+            '</span>' +
+            '<span class="dp-frame' + (showActs ? ' has-acts' : '') + '">' +
+              '<img class="dc-art" src="' + C.dodgeArt(c.id) + '" alt="" width="512" height="512"' +
+                ' loading="eager" decoding="async" draggable="false">' +
+              (showActs ? dodgeActsHTML(i) : '') +
+            '</span>' +
+            '<span class="dp-eff">' +
+              '<span class="dp-eff-row">' +
+                '<i class="dp-eff-lab">⚡ 효과</i>' +
+                (open && st !== 'used' ?
+                  '<span class="dc-zoom" data-zoom="' + i + '" role="button" tabindex="0"' +
+                    ' aria-label="' + (i + 1) + '번 카드 크게 보기" title="크게 보기">⛶</span>' : '') +
+              '</span>' +
+              '<span class="dc-skill">' + esc(c.skill || '') + '</span>' +
+            '</span>' +
+            (st === 'active' ?
+              '<span class="dc-timerbox">' +
+                '<b class="dc-timer" data-left="' + (left ? left.left : 0) + '">' + dodgeFmt(left ? left.left : 0) + '</b>' +
+                '<span class="dc-bar"><i style="width:' + Math.round((left ? left.pct : 0) * 100) + '%"></i></span>' +
+                '<span class="dc-live">⏱ 발동 중</span>' +
+              '</span>' : '') +
+          '</span>' +
           '<span class="dc-burned">🔥 소각됨</span>' +
-          (st === 'active' ?
-            '<span class="dc-timerbox">' +
-              '<b class="dc-timer" data-left="' + (left ? left.left : 0) + '">' + dodgeFmt(left ? left.left : 0) + '</b>' +
-              '<span class="dc-bar"><i style="width:' + Math.round((left ? left.pct : 0) * 100) + '%"></i></span>' +
-              '<span class="dc-live">⏱ 발동 중</span>' +
-            '</span>' : '') +
         '</span>' +
-        (st === 'ready' ?
+        (st === 'ready' && !open ?
           '<span class="dc-re" data-re="' + i + '" role="button" tabindex="0"' +
             ' aria-label="' + (i + 1) + '번 카드만 다시 뽑기" title="이 카드만 다시 뽑기">🔄</span>' : '') +
       '</span>' +
     '</button>';
+  }
+
+  /* 카드를 크게 보기 (폰·PC 동시에 큰 카드) */
+  function openDodgeBig(i) {
+    if (Dodge.open && Dodge.i === i) return false;
+    var entry = (App.dodge.hand || [])[i];
+    if (!entry || entry.used) return false;
+    showDodgeCard(i);
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'flip', i: i, at: at };
+    Dodge.lastEvAt = at;
+    publishNow();
+    return true;
+  }
+
+  /* 카드 한 장만 다시 그리지 않고 [사용]/[취소]만 붙였다 뗍니다 (3D 회전이 보이게) */
+  function paintDodgeActions(cell, entry, i) {
+    if (!cell) return;
+    var frame = cell.querySelector('.dp-frame');
+    if (!frame) return;
+    var entry2 = entry || {};
+    var show = !!entry2.revealed && !entry2.used && dodgeEntryState(entry2) === 'ready';
+    var acts = frame.querySelector('.dc-acts');
+    if (show && !acts) {
+      var tmp = document.createElement('span');
+      tmp.innerHTML = dodgeActsHTML(i);
+      acts = tmp.firstChild;
+      frame.appendChild(acts);
+    } else if (!show && acts) {
+      acts.parentNode.removeChild(acts);
+    }
+    frame.classList.toggle('has-acts', show);
+    cell.classList.toggle('open', !!(entry2.revealed || entry2.used || dodgeEntryState(entry2) === 'active'));
+    /* ⛶ 크게 보기 — 효과 박스 라벨 줄에 */
+    var zoom = null;
+    var row = cell.querySelector('.dp-eff-row');
+    if (row) {
+      for (var k = 0; k < row.children.length; k++) {
+        if (row.children[k].classList && row.children[k].classList.contains('dc-zoom')) zoom = row.children[k];
+      }
+    }
+    var wantZoom = !!entry2.revealed && !entry2.used;
+    if (wantZoom && !zoom && row) {
+      var z = document.createElement('span');
+      z.className = 'dc-zoom';
+      z.setAttribute('role', 'button');
+      z.setAttribute('tabindex', '0');
+      z.dataset.zoom = String(i);
+      z.setAttribute('aria-label', (i + 1) + '번 카드 크게 보기');
+      z.title = '크게 보기';
+      z.textContent = '⛶';
+      row.appendChild(z);
+    } else if (!wantZoom && zoom && zoom.parentNode) {
+      zoom.parentNode.removeChild(zoom);
+    }
+    /* 🔄 다시 뽑기는 뒷면 카드에만 */
+    var re = cell.querySelector('.dc-re');
+    var wantRe = !entry2.revealed && !entry2.used && dodgeEntryState(entry2) === 'ready';
+    if (wantRe && !re) {
+      var r = document.createElement('span');
+      r.className = 'dc-re';
+      r.setAttribute('role', 'button');
+      r.setAttribute('tabindex', '0');
+      r.dataset.re = String(i);
+      r.setAttribute('aria-label', (i + 1) + '번 카드만 다시 뽑기');
+      r.title = '이 카드만 다시 뽑기';
+      r.textContent = '🔄';
+      var dci = cell.querySelector('.dci');
+      (dci || cell).appendChild(r);
+    } else if (!wantRe && re && re.parentNode) {
+      re.parentNode.removeChild(re);
+    }
   }
 
   function dodgeLayout() {
@@ -1600,6 +1719,92 @@
     if (!el.dodgeGrid || i < 0) return;
     var cell = el.dodgeGrid.children[i];
     if (cell) cell.classList.toggle('open', !!on);
+  }
+
+  /* 뒷면 카드를 눌러 그 자리에서 3D로 돌려 앞면을 펼칩니다 */
+  function revealDodgeCard(i, opts) {
+    opts = opts || {};
+    var entry = (App.dodge.hand || [])[i];
+    if (!entry || entry.used || dodgeEntryState(entry) === 'active') return false;
+    if (!entry.revealed) {
+      entry.revealed = 1;
+      saveDodge();
+    }
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    paintDodgeActions(cell, entry, i);
+    if (!opts.silent) {
+      Sfx.unlock();
+      Sfx.dodgeFlip();
+    }
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'reveal', i: i, at: at };
+    Dodge.lastEvAt = at;
+    if (!opts.quiet) publishNow();
+    return true;
+  }
+
+  /* [↩️ 취소] — 카드가 다시 3D로 돌아 뒷면으로 (소각되지 않음) */
+  function hideDodgeCard(i, opts) {
+    opts = opts || {};
+    var entry = (App.dodge.hand || [])[i];
+    if (!entry) return false;
+    if (dodgeEntryState(entry) === 'active') return false;
+    if (entry.revealed) {
+      entry.revealed = 0;
+      saveDodge();
+    }
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    paintDodgeActions(cell, entry, i);
+    if (!opts.silent) {
+      Sfx.unlock();
+      Sfx.tap();
+    }
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'hide', i: i, at: at };
+    Dodge.lastEvAt = at;
+    if (!opts.quiet) publishNow();
+    return true;
+  }
+
+  /* 🃏 카드 뽑기 — 가운데에서 한 장씩 날아와 제자리에 깔리는 딜링 연출 (폰·PC 공통) */
+  function dealDodgeCards() {
+    if (!el.dodgeGrid || !el.dodgeBoard || el.viewDodge.hidden) return;
+    var nodes = $$('#dodgeGrid .dodge-card');
+    if (!nodes.length) return;
+    dodgeLayout();
+    var board = el.dodgeBoard.getBoundingClientRect();
+    if (!board.width || !board.height) return;
+    var cx = board.left + board.width / 2;
+    var cy = board.top + board.height / 2;
+    var step = App.reduced ? 18 : 90;
+    var fly = App.reduced ? 20 : 470;
+    var rects = nodes.map(function (n) { return n.getBoundingClientRect(); });
+    nodes.forEach(function (node, i) {
+      var r = rects[i];
+      if (!r.width || !r.height) return;
+      var dx = cx - (r.left + r.width / 2);
+      var dy = cy - (r.top + r.height / 2);
+      var rot = ((i % 3) - 1) * 6;
+      node.style.transition = 'none';
+      node.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.62) rotate(' + rot + 'deg)';
+      node.style.opacity = '0';
+    });
+    requestAnimationFrame(function () {
+      nodes.forEach(function (node, i) {
+        setTimeout(function () {
+          if (!node.isConnected) return;
+          Sfx.dealCard(i);
+          node.style.transition = 'transform ' + fly + 'ms cubic-bezier(.2,.85,.3,1), opacity 240ms ease-out';
+          node.style.transform = 'translate(0,0) scale(1) rotate(0deg)';
+          node.style.opacity = '1';
+          if (i === nodes.length - 1) {
+            setTimeout(function () {
+              nodes.forEach(function (n) { n.style.transform = ''; n.style.transition = ''; n.style.opacity = ''; });
+            }, fly + 60);
+          }
+        }, i * step);
+      });
+    });
   }
 
   function renderDodgeGrid(force) {
@@ -1770,6 +1975,7 @@
     Sfx.unlock();
     Sfx.riffle();
     Sfx.dodgeDeal();
+    dealDodgeCards();
     if (hand.length < d.drawCount) toast('남은 카드가 ' + hand.length + '장이라 ' + hand.length + '장만 뽑았어요', 2000);
     publishNow();
     return true;
@@ -1810,6 +2016,12 @@
     el.dodgeOvArt.src = C.dodgeArt(c.id);
     el.dodgeOvArt.alt = c.name;
     el.dodgeOvSkill.textContent = c.skill || '';
+    if (el.dodgeOvPoke) el.dodgeOvPoke.dataset.star = String(c.star);
+    if (el.dodgeOvTime) {
+      var tl = dodgeTimeLabel(C.dodgeDuration(c.id));
+      el.dodgeOvTime.textContent = tl ? '⏱ ' + tl : '';
+      el.dodgeOvTime.hidden = !tl;
+    }
     el.dodgeOv.dataset.star = String(c.star);
     el.dodgeOv.className = 'dodge-ov';
     el.dodgeOv.hidden = false;
@@ -1859,7 +2071,8 @@
     Dodge.remoteOpen = false;
     Dodge.i = -1;
     Dodge.cardId = '';
-    markDodgeCardOpen(wasI, !!App.dodge.hand[wasI] && App.dodge.hand[wasI].used ? true : false);
+    markDodgeCardOpen(wasI, !!(App.dodge.hand[wasI] && (App.dodge.hand[wasI].used || App.dodge.hand[wasI].revealed ||
+      dodgeEntryState(App.dodge.hand[wasI]) === 'active')));
     el.dodgeOv.classList.remove('show', 'burning', 'charred');
     el.dodgeOv.dataset.mode = '';
     if (el.dodgeOvTimer) el.dodgeOvTimer.hidden = true;
@@ -1949,6 +2162,7 @@
     var dur = C.dodgeDuration(entry.id);
     if (dur > 0) {
       var now = Math.round(syncServerNow());
+      entry.revealed = 1;
       entry.startedAt = now;
       entry.endsAt = now + dur * 1000;
       Dodge.ev = { kind: 'start', i: i, at: now };
@@ -1979,6 +2193,51 @@
       closeDodgeCard();
       toast('🔥 ' + (c ? c.name : '카드') + ' 사용 완료 — 소각됐어요', 1700);
     }, 1230);
+    return true;
+  }
+
+  /* 그리드 카드 위 [🔥 사용] — 오버레이 없이 그 자리에서 발동/소각 */
+  function useDodgeCardGrid(i) {
+    var d = App.dodge, entry = (d.hand || [])[i];
+    if (!entry || entry.used || Dodge.burning) return false;
+    if (dodgeEntryState(entry) === 'active') return false;
+    var c = C.dodgeCard(entry.id) || { name: '카드' };
+    var dur = C.dodgeDuration(entry.id);
+    var now = Math.round(syncServerNow());
+    entry.revealed = 1;
+    if (dur > 0) {
+      entry.startedAt = now;
+      entry.endsAt = now + dur * 1000;
+      Dodge.ev = { kind: 'start', i: i, at: now };
+      Dodge.lastEvAt = now;
+      saveDodge();
+      Dodge.gridSig = '';
+      renderDodgeGrid(true);
+      Sfx.unlock();
+      Sfx.dodgeStart();
+      toast('⏱ ' + c.name + ' 발동! ' + dodgeFmt(dur) + ' 뒤에 자동으로 소각돼요', 2000);
+      publishNow();
+      return true;
+    }
+    /* 즉시 소각 카드: 카드 자리에서 불꽃이 번지고 탄 자국으로 */
+    saveDodge();
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    if (cell) {
+      paintDodgeActions(cell, entry, i);
+      cell.classList.add('burning-now');
+      var fl = document.createElement('span');
+      fl.className = 'dc-flame';
+      fl.setAttribute('aria-hidden', 'true');
+      cell.appendChild(fl);
+      setTimeout(function () { if (fl.parentNode) fl.parentNode.removeChild(fl); }, 680);
+      setTimeout(function () { cell.classList.remove('burning-now'); }, 720);
+    }
+    Sfx.unlock();
+    Sfx.dodgeBurn();
+    Dodge.ev = { kind: 'use', i: i, at: now };
+    Dodge.lastEvAt = now;
+    setTimeout(function () { burnDodgeCard(i, { local: true }); }, 300);
+    publishNow();
     return true;
   }
 
@@ -2088,9 +2347,21 @@
 
   function cancelDodgeCard() {
     if (!Dodge.open || Dodge.burning) return false;
-    Dodge.ev = { kind: 'cancel', i: Dodge.i, at: Math.round(syncServerNow()) };
-    Dodge.lastEvAt = Dodge.ev.at;
+    var i = Dodge.i;
+    var entry = (App.dodge.hand || [])[i];
+    var at = Math.round(syncServerNow());
+    var hideBack = !!(entry && !entry.used && dodgeEntryState(entry) === 'ready' && entry.revealed);
     closeDodgeCard();
+    if (hideBack) {
+      entry.revealed = 0;
+      saveDodge();
+      var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+      paintDodgeActions(cell, entry, i);
+      Dodge.ev = { kind: 'hide', i: i, at: at };
+    } else {
+      Dodge.ev = { kind: 'cancel', i: i, at: at };
+    }
+    Dodge.lastEvAt = at;
     Sfx.tap();
     publishNow();
     return true;
@@ -3876,12 +4147,44 @@
 
     var ev = d.ev || {};
     var at = Number(ev.at) || 0;
+    /* 뒤집힘은 손패 신호에 넣지 않고 따로 맞춥니다 — 카드가 3D로 돌아가는 모습이 보이게 */
+    if (d.sheetId && d.sheetId === App.dodge.id) {
+      var srcHand = d.hand || [];
+      (App.dodge.hand || []).forEach(function (h, idx) {
+        var src = srcHand[idx];
+        var want = (src && src.id === h.id && src.revealed) ? 1 : 0;
+        if (h.revealed === want) return;
+        h.revealed = want;
+        saveDodge();
+        var rc0 = el.dodgeGrid && el.dodgeGrid.children[idx];
+        paintDodgeActions(rc0, h, idx);
+      });
+    }
     if (!at || !ev.kind) return;
     if (at <= (Dodge.lastEvAt || 0) || at <= (Dodge.armedAt || 0)) return;
     Dodge.lastEvAt = at;
     if (!dodgePaneOpen()) return;
     var i = Math.max(0, Math.round(Number(ev.i) || 0));
-    if (ev.kind === 'flip') {
+    if (ev.kind === 'deal') {
+      Dodge.gridSig = '';
+      renderDodgeGrid(true);
+      dealDodgeCards();
+    } else if (ev.kind === 'reveal') {
+      var re = (App.dodge.hand || [])[i];
+      if (re) re.revealed = 1;
+      var rc = el.dodgeGrid && el.dodgeGrid.children[i];
+      paintDodgeActions(rc, re, i);
+      Sfx.unlock();
+      Sfx.dodgeFlip();
+    } else if (ev.kind === 'hide') {
+      var he = (App.dodge.hand || [])[i];
+      if (he && dodgeEntryState(he) !== 'active') he.revealed = 0;
+      var hc = el.dodgeGrid && el.dodgeGrid.children[i];
+      paintDodgeActions(hc, he, i);
+      if (Dodge.open) closeDodgeCard(true);
+      Sfx.unlock();
+      Sfx.tap();
+    } else if (ev.kind === 'flip') {
       showDodgeCard(i, true);
     } else if (ev.kind === 'start') {
       /* 다른 기기에서 시간제 카드를 발동 — 이 화면 카드에도 타이머가 돕니다 */
@@ -4696,8 +4999,26 @@
     }
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('click', function (ev) {
+        var t = ev.target;
+        var closest = function (sel) { return t && t.closest ? t.closest(sel) : null; };
+        /* [🔥 사용] / [↩️ 취소] — 공개된 카드 위 버튼이 먼저 */
+        var ub = closest('.dc-use');
+        if (ub) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          Sfx.unlock();
+          useDodgeCardGrid(num(ub.dataset.use, 0));
+          return;
+        }
+        var cb = closest('.dc-cancel');
+        if (cb) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideDodgeCard(num(cb.dataset.cancel, 0));
+          return;
+        }
         /* 🔄 카드 한 장만 다시 뽑기 — 카드가 열리지 않게 먼저 처리합니다 */
-        var rb = ev.target && ev.target.closest ? ev.target.closest('.dc-re') : null;
+        var rb = closest('.dc-re');
         if (rb) {
           ev.preventDefault();
           ev.stopPropagation();
@@ -4705,30 +5026,45 @@
           rerollDodgeCard(num(rb.dataset.re, 0));
           return;
         }
-        var cell = ev.target && ev.target.closest ? ev.target.closest('.dodge-card') : null;
+        /* ⛶ 크게 보기 */
+        var zb = closest('.dc-zoom');
+        if (zb) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          Sfx.unlock();
+          openDodgeBig(num(zb.dataset.zoom, 0));
+          return;
+        }
+        var cell = closest('.dodge-card');
         if (!cell) return;
         Sfx.unlock();
         var i = num(cell.dataset.i, 0);
         var entry = App.dodge.hand[i];
         if (!entry) return;
         if (entry.used) { toast('🔥 이미 소각된 카드예요', 1500); return; }
-        if (Dodge.open && Dodge.i === i) return;
-        showDodgeCard(i);
-        Dodge.ev = { kind: 'flip', i: i, at: Math.round(syncServerNow()) };
-        Dodge.lastEvAt = Dodge.ev.at;
-        publishNow();
+        /* 뒷면 → 그 자리에서 3D로 돌려 앞면 + [사용]/[취소] */
+        if (!entry.revealed) { revealDodgeCard(i); return; }
+        /* 이미 펼쳐진 카드 → 크게 보기 */
+        openDodgeBig(i);
       });
     }
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('keydown', function (ev) {
-        var rb = ev.target && ev.target.closest ? ev.target.closest('.dc-re') : null;
-        if (!rb) return;
-        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
-          ev.preventDefault();
-          ev.stopPropagation();
-          Sfx.unlock();
-          rerollDodgeCard(num(rb.dataset.re, 0));
-        }
+        if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+        var t = ev.target;
+        var closest = function (sel) { return t && t.closest ? t.closest(sel) : null; };
+        var ub = closest('.dc-use');
+        var cb = closest('.dc-cancel');
+        var rb = closest('.dc-re');
+        var zb = closest('.dc-zoom');
+        if (!ub && !cb && !rb && !zb) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        Sfx.unlock();
+        if (ub) useDodgeCardGrid(num(ub.dataset.use, 0));
+        else if (cb) hideDodgeCard(num(cb.dataset.cancel, 0));
+        else if (zb) openDodgeBig(num(zb.dataset.zoom, 0));
+        else rerollDodgeCard(num(rb.dataset.re, 0));
       });
     }
     if (el.dodgeUseBtn) el.dodgeUseBtn.addEventListener('click', function () { Sfx.unlock(); useDodgeCard(); });
@@ -5220,6 +5556,8 @@
     el.dodgeSum = $('#dodgeSum');
     el.dodgeOv = $('#dodgeOv');
     el.dodgeOvCard = $('#dodgeOvCard');
+    el.dodgeOvPoke = $('#dodgeOvPoke');
+    el.dodgeOvTime = $('#dodgeOvTime');
     el.dodgeOvStars = $('#dodgeOvStars');
     el.dodgeOvName = $('#dodgeOvName');
     el.dodgeOvArt = $('#dodgeOvArt');
@@ -5683,6 +6021,15 @@
                 burned: b.classList.contains('burned'),
                 open: b.classList.contains('open'),
                 active: b.classList.contains('active'),
+                revealed: !!ent.revealed,
+                star: (C.dodgeCard(ent.id) || {}).star || 0,
+                skill: (b.querySelector('.dc-skill') || {}).textContent || '',
+                stars: (b.querySelector('.dc-stars') || {}).textContent || '',
+                time: (b.querySelector('.dp-time') || {}).textContent || '',
+                acts: !!b.querySelector('.dc-acts'),
+                actsRect: b.querySelector('.dc-acts') ? (function (q) { return { x: q.x, y: q.y, w: q.width, h: q.height }; })(b.querySelector('.dc-acts').getBoundingClientRect()) : null,
+                useRect: b.querySelector('.dc-cancel') ? (function (q) { return { x: q.x, y: q.y, w: q.width, h: q.height }; })(b.querySelector('.dc-use').getBoundingClientRect()) : null,
+                cancelRect: b.querySelector('.dc-cancel') ? (function (q) { return { x: q.x, y: q.y, w: q.width, h: q.height }; })(b.querySelector('.dc-cancel').getBoundingClientRect()) : null,
                 left: lf ? lf.left : 0,
                 pct: lf ? Math.round(lf.pct * 1000) / 1000 : 0,
                 w: Math.round(r.width * 10) / 10,
@@ -5692,7 +6039,8 @@
                 rerollTop: b.querySelector('.dc-re') ? b.querySelector('.dc-re').getBoundingClientRect().top : 0,
                 timer: tm ? tm.textContent : '',
                 bar: bar ? bar.style.width : '',
-                live: (b.querySelector('.dc-live') || {}).textContent || ''
+                live: (b.querySelector('.dc-live') || {}).textContent || '',
+                transform: b.style.transform || ''
               };
             });
             return {
@@ -5731,6 +6079,8 @@
                 charred: !!(el.dodgeOv && el.dodgeOv.classList.contains('charred')),
                 name: el.dodgeOvName ? el.dodgeOvName.textContent : '',
                 stars: el.dodgeOvStars ? el.dodgeOvStars.textContent : '',
+                time: el.dodgeOvTime ? el.dodgeOvTime.textContent : '',
+                pokeStar: el.dodgeOvPoke ? el.dodgeOvPoke.dataset.star : '',
                 star: el.dodgeOv ? Number(el.dodgeOv.dataset.star || 0) : 0,
                 skill: el.dodgeOvSkill ? el.dodgeOvSkill.textContent : '',
                 art: el.dodgeOvArt ? el.dodgeOvArt.getAttribute('src') : '',
@@ -5756,6 +6106,21 @@
             };
           })()
         };
+      },
+      /* 검증용: 지정한 카드 id로 손패를 바꿉니다 (카드 모양·문구 확인) */
+      dodgeSetHand: function (ids) {
+        var hand = (ids || []).map(function (id) {
+          return { id: String(id), used: 0, revealed: 0, startedAt: 0, endsAt: 0 };
+        });
+        App.dodge.hand = C.normalizeDodgeHand(hand);
+        App.dodge.drawCount = Math.max(1, Math.min(C.DODGE.HAND_MAX, App.dodge.hand.length));
+        saveDodge();
+        Dodge.gridSig = '';
+        renderDodgeSheets();
+        renderDodgeCounts();
+        renderDodgeGrid(true);
+        publishNow();
+        return this.state();
       },
       /* 검증용: 발동 중 카드를 '지금부터 ms 뒤'에 끝나게 당깁니다 (실제 타이머 경로 그대로 확인) */
       dodgeWarp: function (ms) {

@@ -1564,14 +1564,14 @@
   }
 
   /* =========================================================
-   * 7-d. ⚡ 초능력 피구 (v23)
+   * 7-d. ⚡ 초능력 피구 (v23 · v24에서 카드 앞면·뒤집기 개편)
    *   · 초능력 카드 9종 — 1성 3장 · 2성 4장 · 3성 2장
    *     (2026-12-14 사용자 지시: '타임 스톱'은 빼고 9장, '금강불괴'는 '30초간 우리 팀 무적')
    *   · 뽑기 가중치: 1성 50% · 2성 35% · 3성 15% (같은 성 안에서는 똑같은 확률)
    *   · 시트(팀) 여러 장 — 기본 '🔵 청팀'·'🔴 홍팀', 시트마다 손패·소각이 완전히 따로
-   *   · 손패 = [{ id, used }] — used=1 이면 소각(회색 탄 자국 · 다시 못 씀)
-   *     open(뒤집힘)은 저장하지 않습니다: 카드를 열면 오버레이가 뜨고,
-   *     [취소]하면 그냥 다시 뒷면, [사용]하면 used=1 로 소각됩니다.
+   *   · 손패 = [{ id, used, revealed }] — used=1 이면 소각(회색 탄 자국 · 다시 못 씀)
+   *     revealed=1 이면 그리드 안에서 3D로 돌아 앞면(포켓몬 카드 스타일)이 펼쳐진 상태입니다.
+   *     [↩️ 취소]하면 revealed=0 으로 다시 뒷면, [🔥 사용]하면 타이머 발동(시간제) 또는 즉시 소각.
    * ======================================================= */
   var DODGE = {
     /* star = 성급(1~3) · skill = 카드에 적히는 효과 설명
@@ -1692,7 +1692,7 @@
     list.forEach(function (h) { skip.push(h.id); });
     var c = pickDodgeCard(opts.rng, skip);
     if (!c) return null;
-    list[idx] = { id: c.id, used: 0, startedAt: 0, endsAt: 0 };
+    list[idx] = { id: c.id, used: 0, revealed: 0, startedAt: 0, endsAt: 0 };
     return { hand: list, card: c };
   }
 
@@ -1732,6 +1732,8 @@
       out.push({
         id: id,
         used: (raw && raw.used) ? 1 : 0,
+        /* v24: 카드를 눌러 3D로 돌려 앞면을 펼친 상태(revealed)도 저장·연동합니다 */
+        revealed: (raw && (raw.revealed || raw.open)) ? 1 : 0,
         startedAt: (isFinite(st) && st > 0) ? st : 0,
         endsAt: (isFinite(en) && en > 0) ? en : 0
       });
@@ -1892,7 +1894,7 @@
     var d = normalizeDodgeSheet(raw, 0);
     var ev = (raw.ev && typeof raw.ev === 'object') ? raw.ev : {};
     var kind = String(ev.kind || '');
-    if (['deal', 'flip', 'use', 'cancel'].indexOf(kind) < 0) kind = '';
+    if (['deal', 'flip', 'use', 'cancel', 'reveal', 'hide', 'start', 'burn', 'reroll'].indexOf(kind) < 0) kind = '';
     var at = Number(ev.at);
     var idx = Math.round(Number(ev.i));
     d.sheetId = d.id;

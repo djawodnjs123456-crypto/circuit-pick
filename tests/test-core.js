@@ -1143,6 +1143,26 @@
     }, 'devA', 9)).dodge);
     eq('피구 연동: 받은 쪽도 같은 종료 시각', C.dodgeStoreSheet(back, back.activeId).hand[0].endsAt, 60500);
   })();
+  /* v24: 카드를 눌러 앞면을 펼친 상태(revealed) 저장·연동 */
+  (function () {
+    eq('피구 v24: 뽑은 카드는 뒷면(revealed 0)', C.normalizeDodgeHand([{ id: 'king' }])[0].revealed, 0);
+    eq('피구 v24: 펼친 카드는 revealed 1로 저장', C.normalizeDodgeHand([{ id: 'king', revealed: 1 }])[0].revealed, 1);
+    eq('피구 v24: 예전 저장값(open)도 펼침으로', C.normalizeDodgeHand([{ id: 'king', open: 1 }])[0].revealed, 1);
+    eq('피구 v24: 연동 스냅샷에 revealed가 실림',
+      C.dodgeSnapshot({ id: 't1', title: '청팀', hand: [{ id: 'king', revealed: 1 }] }).hand[0].revealed, 1);
+    var n24 = C.normalizeSyncState(C.buildSyncState({
+      view: 'dice', tool: 'dodge',
+      dodge: { id: 't1', title: '청팀', hand: [{ id: 'king', revealed: 1 }], ev: { kind: 'reveal', i: 0, at: 5 } }
+    }, 'devA', 9)).dodge;
+    eq('피구 v24: reveal 연출 이벤트도 전달됨', [n24.ev.kind, n24.hand[0].revealed], ['reveal', 1]);
+    var n24b = C.normalizeSyncState(C.buildSyncState({
+      view: 'dice', tool: 'dodge',
+      dodge: { id: 't1', title: '청팀', hand: [{ id: 'king' }], ev: { kind: 'hide', i: 0, at: 6 } }
+    }, 'devA', 10)).dodge;
+    eq('피구 v24: hide(뒷면 복귀) 이벤트도 전달됨', n24b.ev.kind, 'hide');
+    eq('피구 v24: 🔄로 바꾼 카드는 다시 뒷면',
+      C.dodgeReplaceCard([{ id: 'king', used: 0, revealed: 1 }], 0, [], { rng: seeded(7) }).hand[0].revealed, 0);
+  })();
   eq('피구: 벽생성 설명', C.dodgeCard('wall').skill, '사각백 4개를 가져와 1분간 벽 생성 (위치 이동 가능, 들고 막기 금지)');
   eq('피구: 데스매치 설명', C.dodgeCard('deathmatch').skill, '상대팀 한 명을 지목해 우리 팀 한 명과 가위바위보를 해 진 사람 아웃');
   eq('피구: 얼음! = 10초간 상대팀 전체 얼음', C.dodgeCard('ice').skill, '10초간 상대팀 전체 얼음');

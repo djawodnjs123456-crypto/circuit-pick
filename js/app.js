@@ -2220,8 +2220,9 @@
       return true;
     }
     /* 즉시 소각 카드: 카드 자리에서 불꽃이 번지고 탄 자국으로 */
-    saveDodge();
     var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    if (cell && cell.classList.contains('burning-now')) return false;
+    saveDodge();
     if (cell) {
       paintDodgeActions(cell, entry, i);
       cell.classList.add('burning-now');

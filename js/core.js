@@ -1785,6 +1785,27 @@
     return out;
   }
 
+  /* ⚔️ VS 보기(두 팀 한 화면): { on, a, b } — a·b 는 시트 id.
+     시트가 2장 미만이거나 a·b 가 같은 시트면 켤 수 없습니다(on → 0). */
+  function dodgeVsPair(raw, sheets) {
+    var list = Array.isArray(sheets) ? sheets : [];
+    var w = (raw && typeof raw === 'object') ? raw : {};
+    var want = (w.on ? 1 : 0);
+    var has = {};
+    for (var i = 0; i < list.length; i++) has[dodgeSheetIdOf(list[i] && list[i].id)] = 1;
+    var a = dodgeSheetIdOf(w.a), b = dodgeSheetIdOf(w.b);
+    if (!has[a]) a = list[0] ? dodgeSheetIdOf(list[0].id) : '';
+    if (!has[b] || b === a) {
+      b = '';
+      for (var j = 0; j < list.length; j++) {
+        var id = dodgeSheetIdOf(list[j] && list[j].id);
+        if (id && id !== a) { b = id; break; }
+      }
+    }
+    if (!a || !b || a === b) return { on: 0, a: a || '', b: b || '' };
+    return { on: want ? 1 : 0, a: a, b: b };
+  }
+
   /* 기본 저장값: 청팀·홍팀 두 시트 */
   function defaultDodgeStore(opts) {
     opts = (opts && typeof opts === 'object') ? opts : {};
@@ -1795,10 +1816,13 @@
       seen[sh.id] = 1;
       sheets.push(sh);
     }
-    return { v: 1, activeId: sheets[0].id, sheets: sheets };
+    return {
+      v: 1, activeId: sheets[0].id, sheets: sheets,
+      vs: { on: 0, a: sheets[0].id, b: sheets[1].id }
+    };
   }
 
-  /* 저장값 → { v:1, activeId, sheets } (시트가 하나도 없으면 청팀·홍팀으로 새로) */
+  /* 저장값 → { v:1, activeId, sheets, vs } (시트가 하나도 없으면 청팀·홍팀으로 새로) */
   function normalizeDodgeStore(raw, opts) {
     opts = (opts && typeof opts === 'object') ? opts : {};
     raw = (raw && typeof raw === 'object') ? raw : {};
@@ -1809,7 +1833,7 @@
     var activeId = dodgeSheetIdOf(raw.activeId), hit = false;
     for (var k = 0; k < sheets.length; k++) if (sheets[k].id === activeId) hit = true;
     if (!hit) activeId = sheets[0].id;
-    return { v: 1, activeId: activeId, sheets: sheets };
+    return { v: 1, activeId: activeId, sheets: sheets, vs: dodgeVsPair(raw.vs, sheets) };
   }
 
   function dodgeStoreSheet(store, id) {
@@ -1902,10 +1926,14 @@
     d.sheetId = d.id;
     d.sheetTitle = d.title;
     d.sheets = normalizeDodgeSheetList(raw.sheets);
+    /* v28: ⚔️ VS 보기 상태(두 팀)도 함께 보냅니다 */
+    d.vs = dodgeVsPair(raw.vs, d.sheets);
     d.ev = {
       kind: kind,
       i: (isFinite(idx) && idx >= 0 && idx < DODGE.HAND_MAX) ? idx : 0,
-      at: (isFinite(at) && at > 0) ? Math.round(at) : 0
+      at: (isFinite(at) && at > 0) ? Math.round(at) : 0,
+      /* v28: 연출이 어느 팀 시트에서 났는지 (VS 보기에서 두 팀을 같이 그리므로) */
+      sheet: dodgeSheetIdOf(ev.sheet)
     };
     return d;
   }
@@ -1924,7 +1952,7 @@
       else list.unshift(act);
       list = list.slice(0, DODGE.SHEET_MAX);
     }
-    return normalizeDodgeStore({ v: 1, activeId: act.id, sheets: list });
+    return normalizeDodgeStore({ v: 1, activeId: act.id, sheets: list, vs: d.vs });
   }
 
   /* 지금 화면 상태 → 방에 올릴 스냅샷 */
@@ -2133,6 +2161,7 @@
     normalizeDodgeStore: normalizeDodgeStore,
     defaultDodgeStore: defaultDodgeStore,
     dodgeStoreSheet: dodgeStoreSheet,
+    dodgeVsPair: dodgeVsPair,
     dodgeStoreAdd: dodgeStoreAdd,
     dodgeStoreRename: dodgeStoreRename,
     dodgeStoreRemove: dodgeStoreRemove,

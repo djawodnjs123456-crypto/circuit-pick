@@ -2288,6 +2288,126 @@
   .dodge-empty small{font-size:clamp(10.5px,1.5vh,13px); line-height:1.6; font-weight:700}
   .dodge-empty small b{font-size:inherit; color:#1d4ed8}
 
+  /* ================= ⚔️ VS 보기 (청팀 vs 홍팀 한 화면 · v28) ================= */
+  .dodge-vsbar{
+    display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+    flex:0 0 auto; min-height:0;
+  }
+  .dodge-vs-toggle{
+    padding:4px 12px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(10px,1.3vh,12.5px); font-weight:900; color:#1e3a8a;
+    background:linear-gradient(180deg,#ffffff,#eef4ff); border:1px solid #bfdbfe;
+    box-shadow:0 2px 6px rgba(15,23,42,.06); transition:.15s;
+  }
+  .dodge-vs-toggle:hover{background:#e0f2fe}
+  .dodge-vs-toggle[hidden]{display:none}
+  .dodge-vs-toggle[aria-pressed="true"]{
+    color:#fff; border-color:#b91c1c;
+    background:linear-gradient(180deg,#fb923c,#dc2626);
+    box-shadow:0 4px 12px rgba(220,38,38,.34), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .dodge-vs-picks{display:inline-flex; align-items:center; gap:4px; font-size:clamp(9px,1.2vh,11px); font-weight:900; color:#b91c1c}
+  .dodge-vs-picks[hidden]{display:none}
+  .dvs-pick{
+    padding:3px 6px; border-radius:9px; border:1px solid #cbd5e1; background:#fff;
+    font-size:clamp(9.5px,1.25vh,12px); font-weight:900; color:#1e293b; max-width:32vw;
+  }
+  .dodge-vs-drawall{
+    padding:4px 11px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(9.5px,1.25vh,12px); font-weight:900; color:#fff;
+    background:linear-gradient(180deg,#f59e0b,#b45309);
+    box-shadow:0 4px 12px rgba(180,83,9,.3), inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .dodge-vs-drawall:hover{filter:brightness(1.05)}
+  .dodge-vs-drawall[hidden]{display:none}
+
+  /* #viewDodge.vs-on → 히어로·1팀 무대를 숨기고 VS 두 칸을 씁니다 */
+  #viewDodge.vs-on .dodge-hero,
+  #viewDodge.vs-on .dodge-board{display:none}
+  .dodge-vs{display:none; flex:1 1 auto; min-height:0; min-width:0; align-items:stretch}
+  #viewDodge.vs-on .dodge-vs{display:flex; flex-direction:column}
+
+  .dvs-panel{
+    position:relative; display:flex; flex-direction:column; flex:1 1 0; min-height:0; min-width:0;
+    gap:clamp(2px,.5vh,5px); padding:clamp(4px,.9vh,8px) clamp(5px,1vw,11px);
+    border-radius:clamp(10px,1.5vh,16px); border:1px solid #dbe7fb; overflow:hidden;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(37,99,235,.16), transparent 62%),
+      linear-gradient(150deg,#fbfdff,#eef4ff 60%,#f7faff);
+    box-shadow:0 8px 20px rgba(15,23,42,.07), inset 0 1px 0 #fff;
+  }
+  .dvs-panel[data-slot="b"]{
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(239,68,68,.15), transparent 62%),
+      linear-gradient(210deg,#fffbfb,#fff1f1 60%,#fff8f8);
+    border-color:#f6d7d7;
+  }
+  .dvs-head{display:flex; align-items:center; gap:clamp(3px,.7vw,7px); flex-wrap:wrap; flex:0 0 auto; min-width:0}
+  .dvs-title{
+    flex:0 1 auto; min-width:0; max-width:46%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:clamp(11px,1.65vh,18px); font-weight:900; color:#0f172a; letter-spacing:-.02em;
+  }
+  .dvs-sum{
+    flex:0 0 auto; white-space:nowrap; font-size:clamp(8.5px,1.15vh,11.5px); font-weight:800; color:#475569;
+    padding:1px 6px; border-radius:999px; background:rgba(255,255,255,.86); border:1px solid rgba(15,23,42,.07);
+  }
+  .dvs-sum b{color:#1e40af; font-weight:900; font-variant-numeric:tabular-nums}
+  .dvs-panel[data-slot="b"] .dvs-sum b{color:#b91c1c}
+  .dvs-cntwrap{display:inline-flex; align-items:center; gap:3px; font-size:clamp(8.5px,1.1vh,10.5px); font-weight:900; color:#64748b; white-space:nowrap}
+  .dvs-cnt{
+    padding:2px 4px; border-radius:8px; border:1px solid #cbd5e1; background:#fff;
+    font-size:clamp(9.5px,1.2vh,12px); font-weight:900; color:#1e293b;
+  }
+  .dvs-draw{
+    flex:0 0 auto; margin-left:auto; padding:4px 10px; border-radius:10px; white-space:nowrap;
+    font-size:clamp(9.5px,1.25vh,12.5px); font-weight:900; color:#fff;
+    background:linear-gradient(180deg,#3b82f6,#1e40af);
+    box-shadow:0 5px 12px rgba(30,64,175,.28), inset 0 1px 0 rgba(255,255,255,.26);
+  }
+  .dvs-panel[data-slot="b"] .dvs-draw{background:linear-gradient(180deg,#f87171,#b91c1c); box-shadow:0 5px 12px rgba(185,28,28,.28), inset 0 1px 0 rgba(255,255,255,.26)}
+  .dvs-draw:hover{filter:brightness(1.05)}
+  .dvs-draw:active{transform:translateY(1px)}
+  .dvs-stage{
+    position:relative; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .dvs-grid{
+    display:grid; grid-template-columns:repeat(var(--cols,2),var(--cw,100px));
+    gap:var(--gap,6px); justify-content:center; align-content:center;
+  }
+  .dvs-grid:empty{display:none}
+  .dvs-empty{
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    text-align:center; color:#64748b; pointer-events:none; font-size:clamp(9.5px,1.3vh,12px); font-weight:800;
+  }
+  .dvs-empty.show{display:flex}
+  .dvs-empty b{font-size:clamp(12px,1.8vh,16px); color:#334155}
+  .dvs-div{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:0;
+    height:clamp(15px,2.2vh,24px);
+  }
+  .dvs-div::before,.dvs-div::after{
+    content:""; flex:1 1 auto; height:2px; border-radius:2px;
+    background:linear-gradient(90deg, rgba(37,99,235,.08), rgba(37,99,235,.5) 55%, rgba(239,68,68,.5));
+  }
+  .dvs-div::after{background:linear-gradient(90deg, rgba(239,68,68,.5), rgba(239,68,68,.08))}
+  .dvs-div span{
+    padding:0 clamp(5px,1.4vw,10px); white-space:nowrap;
+    font-size:clamp(9px,1.35vh,14px); font-weight:900; letter-spacing:.04em; color:#b91c1c;
+    text-shadow:0 1px 0 #fff, 0 0 6px rgba(255,255,255,.9);
+  }
+  /* PC·TV(가로): 왼쪽 청팀 — 가운데 세로 VS — 오른쪽 홍팀 */
+  @media (min-width:720px){
+    #viewDodge.vs-on .dodge-vs{flex-direction:row; gap:clamp(2px,.5vw,8px)}
+    .dvs-div{flex-direction:column; width:clamp(22px,3vw,42px); height:auto}
+    .dvs-div::before,.dvs-div::after{
+      width:2px; height:auto; flex:1 1 auto; background:linear-gradient(180deg, rgba(37,99,235,.08), rgba(37,99,235,.5) 55%, rgba(239,68,68,.5));
+    }
+    .dvs-div::after{background:linear-gradient(180deg, rgba(239,68,68,.5), rgba(239,68,68,.08))}
+    .dvs-div span{writing-mode:vertical-rl; padding:clamp(5px,1vh,9px) 0; letter-spacing:.1em}
+    .dvs-title{max-width:40%}
+  }
+
   /* ---------- ⚡ 카드 크게 보기 (포켓몬 카드 스타일) ---------- */
   .dodge-ov{
     position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
@@ -2707,7 +2827,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.27 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.28 🔄</span>
     </div>
   </section>
 
@@ -3001,8 +3121,7 @@
         <div class="dodge-head">
           <h2 class="dodge-title">⚡ 초능력 피구</h2>
           <span class="dodge-sheetname" id="dodgeSheetName">🔵 청팀</span>
-        </div>
-        <div class="dodge-sheets" id="dodgeSheets" role="tablist" aria-label="팀 시트"></div>
+        </div>        <div class="dodge-sheets" id="dodgeSheets" role="tablist" aria-label="팀 시트"></div>
         <div class="dodge-rename" id="dodgeRename" hidden>
           <input id="dodgeRenameInput" type="text" maxlength="12" autocomplete="off" placeholder="팀 이름" aria-label="팀 시트 이름">
           <button type="button" class="dodge-rn-ok" id="dodgeRenameOk">확인</button>
@@ -3022,6 +3141,17 @@
         </div>
         <div class="dodge-sum" id="dodgeSum" aria-live="polite"></div>
       </div>
+      <!-- v28: ⚔️ VS 보기 전환 + 팀 고르기 + 양팀 동시 뽑기 -->
+      <div class="dodge-vsbar" id="dodgeVsBar">
+        <button type="button" class="dodge-vs-toggle" id="dodgeVsToggle" aria-pressed="false"
+          title="청팀·홍팀 카드를 한 화면에 (VS 보기)">⚔️ VS 보기</button>
+        <span class="dodge-vs-picks" id="dodgeVsPicks" hidden>
+          <select class="dvs-pick" id="dodgeVsPickA" aria-label="위(왼쪽) 팀"></select>
+          <b>VS</b>
+          <select class="dvs-pick" id="dodgeVsPickB" aria-label="아래(오른쪽) 팀"></select>
+        </span>
+        <button type="button" class="dodge-vs-drawall" id="dodgeVsDrawAll" hidden>🃏 양팀 동시 뽑기</button>
+      </div>
       <div class="dodge-board" id="dodgeBoard">
         <div class="dodge-grid" id="dodgeGrid" role="group" aria-label="초능력 카드"></div>
         <div class="dodge-empty" id="dodgeEmpty">
@@ -3030,6 +3160,8 @@
           <small>장수를 고르고 <b>🃏 카드 뽑기</b>를 누르면<br>카드가 뒤집힌 채로 놓여요</small>
         </div>
       </div>
+      <!-- v28: 한 화면에 두 팀 (폰 = 위/아래 · PC·TV = 좌/우) -->
+      <div class="dodge-vs" id="dodgeVs" role="group" aria-label="두 팀 한 화면 보기"></div>
     </section>
   </section>
 </main>
@@ -3258,8 +3390,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=27"></script>
-<script src="js/sfx.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<script src="js/core.js?v=28"></script>
+<script src="js/sfx.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
 </body>
 </html>

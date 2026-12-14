@@ -1352,7 +1352,8 @@
     });
     eq('피구 연동: 손패·소각·시트', [snap.hand.length, snap.burned.length, snap.sheets.length, snap.sheetTitle], [3, 1, 2, '🔵 청팀']);
     eq('피구 연동: 연출(kind·i·at)', [snap.ev.kind, snap.ev.i, snap.ev.at], ['use', 1, 1234]);
-    eq('피구 연동: 이상한 연출은 빈 값', C.dodgeSnapshot({ ev: { kind: 'zzz', i: 99, at: -1 } }).ev, { kind: '', i: 0, at: 0 });
+    eq('피구 연동: 이상한 연출은 빈 값', C.dodgeSnapshot({ ev: { kind: 'zzz', i: 99, at: -1 } }).ev,
+      { kind: '', i: 0, at: 0, sheet: '' });
     var st2 = C.normalizeSyncState(JSON.parse(JSON.stringify(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
       id: a.id, title: a.title, hand: a.hand, burned: a.burned, sheets: store.sheets, ev: { kind: 'flip', i: 0, at: 55 }
     } }, 'devA', 5))));
@@ -1368,6 +1369,53 @@
     C.normalizeDodgeHand([{ id: 'lefthand', used: 0 }, { id: 'nope' }, 'lefthand', 'magnet'])
       .map(function (h) { return [h.id, h.used]; }),
     [['lefthand', 0], ['magnet', 0]]);
+
+  /* ---------------- ⚔️ VS 보기 (v28) ---------------- */
+  (function () {
+    var store = C.normalizeDodgeStore({});
+    var A = store.sheets[0].id, B = store.sheets[1].id;
+    eq('VS: 기본은 1팀 보기 (vs.on 0 · 앞 두 팀)',
+      [store.vs.on, store.vs.a, store.vs.b], [0, A, B]);
+    var on = C.normalizeDodgeStore({ v: 1, activeId: A, sheets: store.sheets, vs: { on: 1, a: A, b: B } });
+    eq('VS: 저장값 on·a·b 를 그대로 살립니다', [on.vs.on, on.vs.a, on.vs.b], [1, A, B]);
+    eq('VS: 같은 팀을 골라도 다른 팀으로 채움',
+      (function () { var p = C.dodgeVsPair({ on: 1, a: A, b: A }, store.sheets); return [p.on, p.a, p.b]; })(),
+      [1, A, B]);
+    var fixed = C.dodgeVsPair({ on: 1, a: A, b: 'nope' }, store.sheets);
+    eq('VS: 없는 시트는 다른 팀으로 채움', [fixed.on, fixed.a, fixed.b], [1, A, B]);
+    eq('VS: 시트가 하나면 못 켬',
+      C.dodgeVsPair({ on: 1, a: A, b: B }, [{ id: A, title: '혼자' }]).on, 0);
+    var three = C.normalizeDodgeStore({});
+    var T1 = three.sheets[0].id;
+    var C3 = C.dodgeStoreAdd(three, { title: '3팀' });
+    var pick = C.dodgeVsPair({ on: 1, a: T1, b: C3.id }, three.sheets);
+    eq('VS: 3팀 중 골라서 비교', [pick.on, pick.a, pick.b], [1, T1, C3.id]);
+    C.dodgeStoreRemove(three, C3.id);
+    var after = C.normalizeDodgeStore({ v: 1, activeId: T1, sheets: three.sheets, vs: pick });
+    eq('VS: 지운 팀이 빠지면 다른 팀으로', [after.vs.on, after.vs.a === after.vs.b], [1, false]);
+    eq('VS: 시트가 하나로 줄면 VS는 꺼짐',
+      C.normalizeDodgeStore({ v: 1, activeId: A, sheets: [{ id: A, title: '혼자' }], vs: { on: 1, a: A, b: B } }).vs.on, 0);
+  })();
+  (function () {
+    var store = C.normalizeDodgeStore({});
+    var A = store.sheets[0].id, B = store.sheets[1].id;
+    var snap = C.dodgeSnapshot({
+      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand, burned: [],
+      sheets: store.sheets, vs: { on: 1, a: A, b: B }, ev: { kind: 'reveal', i: 2, at: 900, sheet: B }
+    });
+    eq('VS 연동: 스냅샷에 vs 가 들어감', [snap.vs.on, snap.vs.a, snap.vs.b], [1, A, B]);
+    eq('VS 연동: 연출이 난 팀(ev.sheet)', snap.ev.sheet, B);
+    var st = C.normalizeSyncState(JSON.parse(JSON.stringify(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
+      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand, burned: [],
+      sheets: store.sheets, vs: { on: 1, a: A, b: B }, ev: { kind: 'use', i: 0, at: 77, sheet: B }
+    } }, 'devA', 9))));
+    eq('VS 연동: 받은 쪽도 VS 상태 그대로', [st.dodge.vs.on, st.dodge.vs.a, st.dodge.vs.b], [1, A, B]);
+    var back = C.dodgeStoreFromSnapshot(st.dodge);
+    eq('VS 연동: 저장값으로 받아도 VS 유지', [back.vs.on, back.vs.a, back.vs.b], [1, A, B]);
+    eq('VS 연동: 옛 스냅샷(vs 없음)은 1팀 보기', C.dodgeStoreFromSnapshot({
+      id: A, title: store.sheets[0].title, hand: store.sheets[0].hand, sheets: store.sheets
+    }).vs.on, 0);
+  })();
 
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });

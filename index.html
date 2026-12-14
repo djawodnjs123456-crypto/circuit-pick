@@ -2315,6 +2315,11 @@
     color:#0f172a; font-variant-numeric:tabular-nums;
     text-shadow:0 2px 0 rgba(255,255,255,.92);
   }
+  /* PC·TV(넓은 화면)에서는 교실 뒤에서도 보이게 경기 시계를 더 크게 */
+  @media (min-width:700px){
+    .dm-left{font-size:clamp(24px,4.4vh,46px)}
+    .dm-lab{font-size:clamp(10px,1.5vh,14px)}
+  }
   .dodge-match[data-status="running"] .dm-left{color:#0ea5e9}
   .dodge-match[data-status="paused"] .dm-left{color:#b45309; animation:dmBlink 1.4s ease-in-out infinite}
   .dodge-match[data-status="ended"] .dm-left{color:#dc2626}

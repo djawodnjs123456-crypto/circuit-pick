@@ -4632,8 +4632,18 @@
     var sig = (d.sheetId || '') + '|' + handSig(d.hand) + '|' + (d.burned || []).join(',') +
       '|' + (d.drawCount || '') + '|' + sheetSig + '|vs:' + vsSig;
 
-    if (sig !== (App._syncDodgeSig || '')) {
-      App._syncDodgeSig = sig;
+    /* v28: 받은 스냅샷을 '마지막으로 받은 값'이 아니라 '지금 이 기기 값'과 비교합니다.
+       (이 기기에서 VS 보기를 껐다 켜는 등 로컬 변경 뒤에 같은 스냅샷이 다시 와도
+        반드시 반영되도록 — 옛 캐시(_syncDodgeSig)는 로컬 변경을 몰랐습니다) */
+    var localSheetSig = (App.dodgeStore.sheets || []).map(function (sh) {
+      return [sh.id, sh.title, sh.drawCount, handSig(sh.hand), (sh.burned || []).join(',')].join(':');
+    }).join('|');
+    var lvs = App.dodgeStore.vs || {};
+    var localSig = (App.dodge.id || '') + '|' + handSig(App.dodge.hand) + '|' + (App.dodge.burned || []).join(',') +
+      '|' + (App.dodge.drawCount || '') + '|' + localSheetSig + '|vs:' +
+      [lvs.on ? 1 : 0, lvs.a || '', lvs.b || ''].join(',');
+
+    if (sig !== localSig) {
       if (d.sheetId) {
         if (d.sheets && d.sheets.length) {
           App.dodgeStore = C.dodgeStoreFromSnapshot(d);
@@ -6666,6 +6676,7 @@
                 var div = el.dodgeVs ? el.dodgeVs.querySelector('.dvs-div') : null;
                 return {
                   on: dodgeVsOn(), a: ids[0] || '', b: ids[1] || '',
+                  store: { on: (App.dodgeStore.vs || {}).on || 0, a: (App.dodgeStore.vs || {}).a || '', b: (App.dodgeStore.vs || {}).b || '' },
                   shown: !!(el.viewDodge && el.viewDodge.classList.contains('vs-on')),
                   toggleShown: !!(el.dodgeVsToggle && !el.dodgeVsToggle.hidden),
                   toggleText: el.dodgeVsToggle ? el.dodgeVsToggle.textContent.trim() : '',

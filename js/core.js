@@ -1622,7 +1622,14 @@
     /* 시트(팀) — 최대 10장, 마지막 한 장은 지울 수 없음 */
     SHEET_MAX: 10,
     SHEET_TITLE_MAX: 12,
-    NAMES: ['🔵 청팀', '🔴 홍팀']
+    NAMES: ['🔵 청팀', '🔴 홍팀'],
+    /* ⏱ 피구 경기 타이머 (v30) — 기본 5분 · 직접 입력은 1초~60분 · 자주 쓰는 프리셋 */
+    MATCH: {
+      DEFAULT: 300,
+      MIN: 1,
+      MAX: 3600,
+      PRESETS: [60, 180, 300, 600]
+    }
   };
   DODGE.STARS = [1, 2, 3];
   DODGE.STAR_LABEL = { 1: '⭐️', 2: '⭐️⭐️', 3: '⭐️⭐️⭐️' };
@@ -1732,6 +1739,10 @@
       seen[id] = 1;
       var st = Math.round(Number(raw && raw.startedAt));
       var en = Math.round(Number(raw && raw.endsAt));
+      /* v30: 경기 타이머 일시정지로 얼려 둔 카드 — paused · pausedLeftMs
+         (끝나는 시각 endsAt 은 그대로 두고 남은 시간만 따로 기억합니다) */
+      var pz = (raw && raw.paused) ? 1 : 0;
+      var pl = Math.round(Number(raw && raw.pausedLeftMs));
       out.push({
         id: id,
         used: (raw && raw.used) ? 1 : 0,
@@ -1741,7 +1752,9 @@
            — 앞면이 공개된 카드에만 남습니다 (뒷면·소각 카드는 항상 0) */
         acts: (raw && raw.acts && (raw.revealed || raw.open) && !raw.used) ? 1 : 0,
         startedAt: (isFinite(st) && st > 0) ? st : 0,
-        endsAt: (isFinite(en) && en > 0) ? en : 0
+        endsAt: (isFinite(en) && en > 0) ? en : 0,
+        paused: (pz && isFinite(en) && en > 0 && !(raw && raw.used)) ? 1 : 0,
+        pausedLeftMs: (pz && isFinite(pl) && pl > 0) ? pl : 0
       });
     }
     return out;
@@ -1872,6 +1885,161 @@
     return true;
   }
 
+  /* =========================================================
+   * ⏱ 피구 경기 타이머 (v30)
+   *   · matchTimer = { v:1, durationSec, status:'idle'|'running'|'paused'|'ended', endsAt, pausedLeftMs, at }
+   *     durationSec  = 정한 경기 제한시간(초)
+   *     endsAt       = running 일 때 00:00 이 되는 절대 시각(ms) — 폰·PC가 같은 숫자를 봅니다
+   *     pausedLeftMs = paused 일 때 얼려 둔 남은 시간(ms)
+   *     at           = 마지막으로 상태를 바꾼 시각(ms) — 폰↔PC 중 누가 최신인지 가르는 값
+   *   · status 가 'running' → 'paused' 로 멈출 때 발동 중인 카드의 남은 시간도 함께 얼립니다
+   *     (pauseDodgeSheets / resumeDodgeSheets — 경기 타이머를 켜지 않고 카드만 쓸 때는 그대로 돕니다)
+   * ======================================================= */
+  function matchClampSec(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n) || n <= 0) return DODGE.MATCH.DEFAULT;
+    return Math.max(DODGE.MATCH.MIN, Math.min(DODGE.MATCH.MAX, n));
+  }
+
+  /* 저장값·방에서 받은 값 → 믿을 수 있는 모양 */
+  function normalizeMatchTimer(raw) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var dur = matchClampSec(raw.durationSec);
+    var status = String(raw.status || '');
+    if (['idle', 'running', 'paused', 'ended'].indexOf(status) < 0) status = 'idle';
+    var endsAt = Math.round(Number(raw.endsAt));
+    if (!isFinite(endsAt) || endsAt < 0) endsAt = 0;
+    var leftMs = Math.round(Number(raw.pausedLeftMs));
+    if (!isFinite(leftMs) || leftMs < 0) leftMs = 0;
+    leftMs = Math.min(leftMs, dur * 1000);
+    var at = Math.round(Number(raw.at));
+    at = (isFinite(at) && at > 0) ? at : 0;
+    /* running 인데 끝나는 시각이 없으면 대기로 되돌립니다 */
+    if (status === 'running' && !endsAt) status = 'idle';
+    if (status === 'idle' || status === 'ended') { endsAt = 0; leftMs = 0; }
+    return { v: 1, durationSec: dur, status: status, endsAt: endsAt, pausedLeftMs: leftMs, at: at };
+  }
+
+  /* 남은 시간(ms) — idle 이면 정한 제한시간, running 이면 endsAt 까지, paused 면 얼린 값, ended 면 0 */
+  function matchLeftMs(m, now) {
+    var t = normalizeMatchTimer(m);
+    var n = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    if (t.status === 'ended') return 0;
+    if (t.status === 'running') return Math.max(0, t.endsAt - n);
+    if (t.status === 'paused') return Math.max(0, Math.min(t.durationSec * 1000, t.pausedLeftMs));
+    return t.durationSec * 1000;
+  }
+
+  /* ▶ 시작 / ▶ 계속 — paused 면 얼려 둔 시간부터, ended 면 제한시간 처음부터 다시 */
+  function matchStart(m, now) {
+    var t = normalizeMatchTimer(m);
+    var n = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    if (t.status === 'running') return t;
+    var left = matchLeftMs(t, n);
+    if (left <= 0) left = t.durationSec * 1000;
+    return { v: 1, durationSec: t.durationSec, status: 'running', endsAt: n + left, pausedLeftMs: 0, at: n };
+  }
+
+  /* ⏸ 일시정지 — running 일 때만 (그 밖에는 그대로) */
+  function matchPause(m, now) {
+    var t = normalizeMatchTimer(m);
+    var n = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    if (t.status !== 'running') return t;
+    return { v: 1, durationSec: t.durationSec, status: 'paused', endsAt: 0, pausedLeftMs: Math.max(0, t.endsAt - n), at: n };
+  }
+
+  /* ↺ 초기화 — 정한 제한시간은 그대로 두고 대기로 */
+  function matchReset(m, now) {
+    var t = normalizeMatchTimer(m);
+    var n = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    return { v: 1, durationSec: t.durationSec, status: 'idle', endsAt: 0, pausedLeftMs: 0, at: n };
+  }
+
+  /* 경기 시간이 다 됐는지 — running 이 00:00 을 지나면 'ended' (종료음·토스트는 화면 쪽에서) */
+  function matchTick(m, now) {
+    var t = normalizeMatchTimer(m);
+    var n = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    if (t.status !== 'running' || t.endsAt > n) return t;
+    return { v: 1, durationSec: t.durationSec, status: 'ended', endsAt: 0, pausedLeftMs: 0, at: n };
+  }
+
+  /* 'M:SS' — 경기 타이머 표시(00:00 ~ 59:59) */
+  function matchClockText(ms) {
+    var sec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /* 'M:SS' 문자열·(분, 초) → 초 (직접 입력용) */
+  function parseMatchClock(text) {
+    var s = String(text == null ? '' : text).replace(/[^0-9:]/g, '');
+    if (!s) return 0;
+    var parts = s.split(':');
+    var m = Math.round(Number(parts[0]) || 0);
+    var sec = Math.round(Number(parts[1]) || 0);
+    if (parts.length < 2) { m = 0; sec = Math.round(Number(parts[0]) || 0); }
+    return Math.max(0, Math.min(DODGE.MATCH.MAX, m * 60 + sec));
+  }
+
+  /* 발동 중인 손패의 남은 시간을 그 자리에서 얼립니다 (경기 타이머가 running → paused 될 때)
+     · 남은 시간이 이미 0인 카드는 그대로 두어 정상적으로 소각되게 합니다
+     · 돌려주는 값 = 얼린 카드 수 */
+  function pauseDodgeHand(hand, now) {
+    var t = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    var n = 0;
+    (Array.isArray(hand) ? hand : []).forEach(function (h) {
+      if (!h || h.used || !h.endsAt || h.paused) return;
+      var left = Math.max(0, h.endsAt - t);
+      if (left <= 0) return;
+      h.paused = 1;
+      h.pausedLeftMs = left;
+      n++;
+    });
+    return n;
+  }
+
+  /* 얼려 둔 카드를 그 남은 시간부터 다시 — 끝나는 시각만 now 기준으로 옮기고 전체 길이는 그대로 */
+  function resumeDodgeHand(hand, now) {
+    var t = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    var n = 0;
+    (Array.isArray(hand) ? hand : []).forEach(function (h) {
+      if (!h || !h.paused) return;
+      var left = Math.max(0, Number(h.pausedLeftMs) || 0);
+      var total = Math.max(1000, (h.endsAt || 0) - (h.startedAt || 0));
+      h.paused = 0;
+      h.pausedLeftMs = 0;
+      if (left > 0) { h.endsAt = t + left; h.startedAt = h.endsAt - total; }
+      n++;
+    });
+    return n;
+  }
+
+  /* 시트 목록 전체(모든 팀)에 적용 — VS 보기의 두 팀 카드도 함께 멈춥니다 */
+  function pauseDodgeSheets(sheets, now) {
+    var n = 0;
+    (Array.isArray(sheets) ? sheets : []).forEach(function (sh) {
+      n += pauseDodgeHand(sh && sh.hand, now);
+    });
+    return n;
+  }
+
+  function resumeDodgeSheets(sheets, now) {
+    var n = 0;
+    (Array.isArray(sheets) ? sheets : []).forEach(function (sh) {
+      n += resumeDodgeHand(sh && sh.hand, now);
+    });
+    return n;
+  }
+
+  function dodgeAnyPaused(sheets) {
+    var list = Array.isArray(sheets) ? sheets : [];
+    for (var i = 0; i < list.length; i++) {
+      var hand = (list[i] && list[i].hand) || [];
+      for (var k = 0; k < hand.length; k++) if (hand[k] && hand[k].paused) return true;
+    }
+    return false;
+  }
+
   /* 시간제 카드 지속 시간(초) — 0 이면 즉시 소각 카드 */
   function dodgeDuration(id) {
     var c = dodgeCard(id);
@@ -1885,14 +2053,19 @@
     if (!entry || entry.used || !entry.endsAt) return null;
     var t = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
     var total = Math.max(1, entry.endsAt - (entry.startedAt || 0));
-    var leftMs = Math.max(0, entry.endsAt - t);
+    /* v30: 경기 타이머가 일시정지되면 카드도 그 자리에 얼립니다(paused · pausedLeftMs) */
+    var paused = !!entry.paused && !entry.used;
+    var leftMs = paused
+      ? Math.max(0, Math.min(total, Number(entry.pausedLeftMs) || 0))
+      : Math.max(0, entry.endsAt - t);
     return {
       leftMs: leftMs,
       left: Math.ceil(leftMs / 1000),
       totalSec: Math.round(total / 1000),
       pct: Math.max(0, Math.min(1, leftMs / total)),
       expired: leftMs <= 0,
-      active: leftMs > 0
+      active: leftMs > 0,
+      paused: paused
     };
   }
 
@@ -1910,6 +2083,8 @@
     d.sheets = normalizeDodgeSheetList(raw.sheets);
     /* v28: ⚔️ VS 보기 상태(두 팀)도 함께 보냅니다 */
     d.vs = dodgeVsPair(raw.vs, d.sheets);
+    /* v30: ⏱ 피구 경기 타이머 + 카드 일시정지 상태도 함께 (폰↔PC 100% 동일) */
+    d.matchTimer = normalizeMatchTimer(raw.matchTimer);
     d.ev = {
       kind: kind,
       i: (isFinite(idx) && idx >= 0 && idx < DODGE.HAND_MAX) ? idx : 0,
@@ -2148,6 +2323,20 @@
     dodgeStoreRemove: dodgeStoreRemove,
     dodgeDuration: dodgeDuration,
     dodgeLeft: dodgeLeft,
+    matchClampSec: matchClampSec,
+    normalizeMatchTimer: normalizeMatchTimer,
+    matchLeftMs: matchLeftMs,
+    matchStart: matchStart,
+    matchPause: matchPause,
+    matchReset: matchReset,
+    matchTick: matchTick,
+    matchClockText: matchClockText,
+    parseMatchClock: parseMatchClock,
+    pauseDodgeHand: pauseDodgeHand,
+    resumeDodgeHand: resumeDodgeHand,
+    pauseDodgeSheets: pauseDodgeSheets,
+    resumeDodgeSheets: resumeDodgeSheets,
+    dodgeAnyPaused: dodgeAnyPaused,
     dodgeSnapshot: dodgeSnapshot,
     dodgeStoreFromSnapshot: dodgeStoreFromSnapshot,
     buildSyncState: buildSyncState,

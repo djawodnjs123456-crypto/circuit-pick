@@ -2218,6 +2218,11 @@
     font-size:calc(var(--ch,152px)*.072); font-weight:900; letter-spacing:.02em; color:#bae6fd;
     text-shadow:0 1px 4px rgba(0,0,0,.6);
   }
+  /* v30: 경기 타이머가 멈추면 카드도 멈춤 — `발동 중` 줄이 `⏸ 정지됨` 으로 바뀝니다 (카드 높이는 그대로) */
+  .dodge-card.paused .dc-live{color:#fde68a}
+  .dodge-card.paused .dc-timer{animation:none; color:#fde68a}
+  .dodge-card.paused .dc-bar i{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .dodge-card.paused{box-shadow:0 0 0 2px rgba(245,158,11,.6), 0 10px 26px rgba(180,83,9,.24)}
   .dodge-card.active .dc-art{filter:saturate(.88) brightness(.86)}
   .dodge-card.active{box-shadow:0 0 0 2px rgba(56,189,248,.55), 0 10px 26px rgba(14,165,233,.28)}
 
@@ -2291,6 +2296,141 @@
     animation:dcFlame .62s ease-out forwards;
   }
   @keyframes dcFlame{0%{opacity:0; transform:scale(.6)}25%{opacity:1}100%{opacity:0; transform:scale(1.25)}}
+
+  /* ================= ⏱ 피구 경기 타이머 (v30) ================= */
+  .dodge-match{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;
+    padding:3px clamp(6px,1.4vw,12px); border-radius:14px;
+    border:1px solid #cfdffb; background:linear-gradient(180deg,#ffffff,#eef4ff);
+    box-shadow:0 2px 8px rgba(15,23,42,.06); min-width:0;
+  }
+  .dm-main{display:flex; align-items:center; justify-content:center; gap:5px; min-width:0}
+  .dm-clock{
+    display:inline-flex; align-items:baseline; gap:5px; min-width:0;
+    padding:0 4px; border-radius:10px; background:transparent;
+  }
+  .dm-lab{font-size:clamp(9px,1.25vh,12px); font-weight:900; color:#1e40af; white-space:nowrap; letter-spacing:-.01em}
+  .dm-left{
+    font-size:clamp(19px,3.6vh,40px); line-height:1.05; font-weight:900; letter-spacing:-.02em;
+    color:#0f172a; font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 rgba(255,255,255,.92);
+  }
+  .dodge-match[data-status="running"] .dm-left{color:#0ea5e9}
+  .dodge-match[data-status="paused"] .dm-left{color:#b45309; animation:dmBlink 1.4s ease-in-out infinite}
+  .dodge-match[data-status="ended"] .dm-left{color:#dc2626}
+  @keyframes dmBlink{0%,100%{opacity:1}50%{opacity:.42}}
+  .dodge-match[data-status="ended"] .dm-left{animation:dmEnd .9s ease-out 3}
+  @keyframes dmEnd{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .dm-badge{
+    display:inline-flex; align-items:center; gap:2px; padding:1px 7px; border-radius:999px;
+    font-size:clamp(8.5px,1.15vh,11px); font-weight:900; white-space:nowrap;
+    color:#b45309; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.4);
+  }
+  .dm-badge[hidden]{display:none}
+  .dm-set{display:inline-flex; align-items:center; gap:3px; min-width:0}
+  .dm-set[hidden]{display:none}
+  .dm-set input{
+    width:clamp(30px,7vw,44px); padding:3px 4px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#fff; font-size:clamp(11px,1.5vh,14px); font-weight:900; color:#1e293b;
+    text-align:center; font-variant-numeric:tabular-nums; outline:none;
+    -moz-appearance:textfield; appearance:textfield;
+  }
+  .dm-set input::-webkit-outer-spin-button,
+  .dm-set input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .dm-set input:focus{border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+  .dm-set em{font-style:normal; font-size:clamp(9px,1.2vh,11px); font-weight:900; color:#64748b}
+  .dm-preset{
+    padding:3px 7px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(9px,1.2vh,11.5px); font-weight:900; color:#1e3a8a;
+    background:#fff; border:1px solid #bfdbfe;
+  }
+  .dm-preset:hover{background:#e0f2fe}
+  .dm-preset.on{color:#fff; background:linear-gradient(180deg,#3b82f6,#1d4ed8); border-color:#1d4ed8}
+  .dm-btn{
+    padding:clamp(4px,1vh,7px) clamp(8px,1.6vw,14px); border-radius:999px; white-space:nowrap;
+    font-size:clamp(10px,1.35vh,13px); font-weight:900;
+  }
+  .dm-btn.dm-go{
+    color:#fff; background:linear-gradient(180deg,#22c55e,#15803d);
+    box-shadow:0 4px 12px rgba(21,128,61,.28), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .dm-btn.dm-go.pausing{background:linear-gradient(180deg,#f59e0b,#b45309); box-shadow:0 4px 12px rgba(180,83,9,.3), inset 0 1px 0 rgba(255,255,255,.3)}
+  .dm-btn.dm-go:disabled{opacity:.55; cursor:default; box-shadow:none}
+  .dm-btn.dm-go:active{transform:translateY(1px)}
+  .dm-btn.reset{color:#334155; background:#fff; border:1px solid var(--line2); box-shadow:0 2px 6px rgba(15,23,42,.06)}
+  .dm-btn.reset:hover{background:#f1f5f9}
+
+  /* 📖 카드 설명 (도감) — 28장을 성급별로 */
+  .dodge-cat-btn{
+    padding:4px 11px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(10px,1.3vh,12.5px); font-weight:900; color:#6d28d9;
+    background:linear-gradient(180deg,#ffffff,#f5f3ff); border:1px solid #ddd6fe;
+    box-shadow:0 2px 6px rgba(76,29,149,.08); transition:.15s;
+  }
+  .dodge-cat-btn:hover{background:#ede9fe}
+  .dodge-cat{
+    position:fixed; inset:0; z-index:72; display:flex; align-items:center; justify-content:center;
+    padding:clamp(8px,1.8vh,20px);
+    background:radial-gradient(120% 90% at 50% 40%, rgba(15,23,42,.52), rgba(5,10,22,.86));
+    -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
+  }
+  .dodge-cat[hidden]{display:none}
+  .dcat-card{
+    display:flex; flex-direction:column; width:min(96vw,980px); max-height:94dvh;
+    border-radius:20px; overflow:hidden; background:#f8fafc;
+    box-shadow:0 26px 70px rgba(2,6,23,.5), inset 0 1px 0 #fff;
+    animation:dvPop .3s cubic-bezier(.2,.85,.25,1) both;
+  }
+  .dcat-head{
+    flex:0 0 auto; display:flex; align-items:center; gap:8px;
+    padding:clamp(7px,1.4vh,12px) clamp(9px,1.8vw,16px);
+    background:linear-gradient(135deg,#312e81,#4c1d95 55%,#6d28d9); color:#fff;
+  }
+  .dcat-title{margin:0; flex:1 1 auto; min-width:0; font-size:clamp(13px,2vh,18px); font-weight:900; letter-spacing:-.02em}
+  .dcat-back,.dcat-x{
+    flex:0 0 auto; padding:5px 11px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(10px,1.35vh,13px); font-weight:900; color:#312e81; background:#fff;
+    border:1px solid rgba(255,255,255,.7); box-shadow:0 2px 6px rgba(15,23,42,.18);
+  }
+  .dcat-back[hidden]{display:none}
+  .dcat-back:hover,.dcat-x:hover{background:#ede9fe}
+  .dcat-x{padding:5px 10px}
+  .dcat-body{flex:1 1 auto; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; padding:clamp(8px,1.6vh,14px) clamp(8px,1.8vw,16px) clamp(12px,2.4vh,20px)}
+  .dcat-sec{margin:0 0 clamp(8px,1.6vh,14px)}
+  .dcat-sec h4{
+    display:flex; align-items:center; gap:6px; margin:0 0 6px;
+    font-size:clamp(11.5px,1.6vh,15px); font-weight:900; color:#1e293b;
+  }
+  .dcat-sec h4 .dcat-stars{letter-spacing:-.08em; filter:drop-shadow(0 1px 2px rgba(15,23,42,.16))}
+  .dcat-sec h4 small{font-size:clamp(9.5px,1.25vh,12px); font-weight:900; color:#64748b}
+  .dcat-sec[data-star="1"] h4{color:#475569}
+  .dcat-sec[data-star="2"] h4{color:#1d4ed8}
+  .dcat-sec[data-star="3"] h4{color:#b45309}
+  .dcat-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(84px,22vw,132px),1fr)); gap:clamp(5px,1.1vh,9px)}
+  .dcat-chip{
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 5px 7px;
+    border-radius:14px; background:#fff; border:1px solid #e2e8f0;
+    box-shadow:0 2px 7px rgba(15,23,42,.06); transition:.14s; min-width:0;
+  }
+  .dcat-chip:hover{transform:translateY(-2px); box-shadow:0 8px 18px rgba(15,23,42,.14); border-color:#c7d2fe}
+  .dcat-chip:active{transform:translateY(0) scale(.98)}
+  .dcat-chip[data-star="2"]{background:linear-gradient(180deg,#ffffff,#eff4ff); border-color:#bfdbfe}
+  .dcat-chip[data-star="3"]{background:linear-gradient(180deg,#fffdf5,#fef3c7); border-color:#fcd34d}
+  .dcat-art{
+    display:block; width:100%; aspect-ratio:1/1; border-radius:10px; overflow:hidden;
+    background:radial-gradient(120% 110% at 50% 12%, #e6f3ff 0%, #f8fbff 58%, #e9f1fb 100%);
+  }
+  .dcat-art img{display:block; width:100%; height:100%; object-fit:contain}
+  .dcat-name{
+    font-size:clamp(10px,1.35vh,12.5px); font-weight:900; color:#0f172a; line-height:1.18;
+    text-align:center; word-break:keep-all; overflow-wrap:anywhere; max-width:100%;
+  }
+  .dcat-time{font-size:clamp(8.5px,1.15vh,10.5px); font-weight:900; color:#b45309; line-height:1}
+  .dcat-time.none{visibility:hidden}
+  /* 상세 (포켓몬 카드 그대로 크게) */
+  .dcat-detail{display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.2vh,11px); padding-top:2px}
+  .dcat-detail .dvpoke{width:min(100%,430px)}
+  .dcat-detail .dcat-hint{margin:0; font-size:clamp(9.5px,1.25vh,11.5px); font-weight:800; color:#94a3b8; text-align:center}
 
   /* 카드가 없을 때 */
   .dodge-empty{
@@ -2842,7 +2982,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.29 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.30 🔄</span>
     </div>
   </section>
 
@@ -3156,10 +3296,34 @@
         </div>
         <div class="dodge-sum" id="dodgeSum" aria-live="polite"></div>
       </div>
+      <!-- v30: ⏱ 피구 경기 타이머 + 📖 카드 설명 (1팀 보기·⚔️ VS 보기 양쪽에서 보입니다) -->
+      <div class="dodge-match" id="dodgeMatch" data-status="idle">
+        <span class="dm-main">
+          <span class="dm-clock">
+            <span class="dm-lab">⏱ 경기</span>
+            <b class="dm-left" id="dodgeMatchLeft">05:00</b>
+            <span class="dm-badge" id="dodgeMatchBadge" hidden>⏸ 정지됨</span>
+          </span>
+          <button type="button" class="dm-btn dm-go" id="dodgeMatchStart">▶ 시작</button>
+          <button type="button" class="dm-btn reset" id="dodgeMatchReset">↺ 초기화</button>
+        </span>
+        <span class="dm-set" id="dodgeMatchSet">
+          <input id="dodgeMatchMin" type="number" inputmode="numeric" min="0" max="60" step="1" value="5" aria-label="경기 시간(분)">
+          <em>분</em>
+          <input id="dodgeMatchSec" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" aria-label="경기 시간(초)">
+          <em>초</em>
+          <button type="button" class="dm-preset" data-sec="60">1분</button>
+          <button type="button" class="dm-preset" data-sec="180">3분</button>
+          <button type="button" class="dm-preset on" data-sec="300">5분</button>
+          <button type="button" class="dm-preset" data-sec="600">10분</button>
+        </span>
+      </div>
       <!-- v28: ⚔️ VS 보기 전환 + 팀 고르기 + 양팀 동시 뽑기 -->
       <div class="dodge-vsbar" id="dodgeVsBar">
         <button type="button" class="dodge-vs-toggle" id="dodgeVsToggle" aria-pressed="false"
           title="청팀·홍팀 카드를 한 화면에 (VS 보기)">⚔️ VS 보기</button>
+        <button type="button" class="dodge-cat-btn" id="dodgeCatBtn"
+          title="초능력 카드 28장을 성급별로 다 보기">📖 카드 설명</button>
         <span class="dodge-vs-picks" id="dodgeVsPicks" hidden>
           <select class="dvs-pick" id="dodgeVsPickA" aria-label="위(왼쪽) 팀"></select>
           <b>VS</b>
@@ -3305,6 +3469,18 @@
   <div class="dv-burn" id="dodgeBurn" aria-hidden="true"></div>
 </div>
 
+<!-- 📖 초능력 피구 카드 설명 (v30) — 28장을 성급별로 · 누르면 그 카드를 크게 -->
+<div class="dodge-cat" id="dodgeCat" role="dialog" aria-modal="true" aria-labelledby="dodgeCatTitle" hidden>
+  <div class="dcat-card">
+    <div class="dcat-head">
+      <button type="button" class="dcat-back" id="dodgeCatBack" hidden>← 목록</button>
+      <h3 class="dcat-title" id="dodgeCatTitle">📖 초능력 카드 설명</h3>
+      <button type="button" class="dcat-x" id="dodgeCatClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="dcat-body" id="dodgeCatBody"></div>
+  </div>
+</div>
+
 <!-- 종목 관리 -->
 <div class="modal" id="mgrModal" role="dialog" aria-modal="true" aria-labelledby="mgrTitle">
   <div class="mcard">
@@ -3405,8 +3581,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=29"></script>
-<script src="js/sfx.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/core.js?v=30"></script>
+<script src="js/sfx.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>

@@ -67,6 +67,8 @@
        · dodge = 지금 고른 시트 한 장 { id, title, drawCount, hand[{id,used}] } (v29: burned 없음) */
     dodge: null,
     dodgeStore: { v: 1, activeId: '', sheets: [] },
+    /* v30: ⏱ 피구 경기 타이머 — { durationSec, status, endsAt, pausedLeftMs, at } (core가 모양을 맞춥니다) */
+    match: null,
     cards: [],
     phase: 'idle',
     reduced: false,
@@ -476,7 +478,7 @@
       if (el.viewDodge) el.viewDodge.hidden = true;
     }
     /* 도구 화면을 떠나면 굴리던 주사위 애니메이션을 정리 */
-    if (!toolsOpen) { diceCancel(); closeDrawPrize(true); closeDodgeCard(true); }
+    if (!toolsOpen) { diceCancel(); closeDrawPrize(true); closeDodgeCard(true); closeDodgeCatalog(); }
     publishSoon();
   }
 
@@ -527,6 +529,7 @@
 
   /* 뒤로가기 요청(탑-레프트 버튼 · 브랜드 · Esc) → history 기록으로 되돌아갑니다 */
   function goBack() {
+    if (Cat.open) { closeDodgeCatalog(); return; }
     if (el.mgrModal.classList.contains('show')) { closeManager(); return; }
     if (App.view === 'home') return;
     if (!Nav.lock) {
@@ -1444,6 +1447,10 @@
     ev: { kind: '', i: 0, at: 0 }
   };
 
+  /* v30: ⏱ 경기 타이머 표시 캐시 + 📖 카드 설명(도감) 상태 */
+  var Match = { sig: '', endedAt: 0, inputTimer: 0 };
+  var Cat = { open: false, id: '' };
+
   /* ---------- 저장 (시트 여러 장) ---------- */
   function saveDodge() {
     safeSet(LS.dodge, JSON.stringify(App.dodgeStore));
@@ -1469,6 +1476,9 @@
     bindActiveDodge();
     saveDodge();
     applyDodgeVsUI();
+    /* v30: 경기 타이머는 앱을 열면 늘 5:00 대기로 시작합니다 */
+    App.match = C.normalizeMatchTimer({});
+    renderDodgeMatch(true);
     /* 앱을 다시 열어도 발동 중이던 카드의 타이머가 이어서 돕니다 (끝났으면 첫 틱에서 소각) */
     dodgeTick();
   }
@@ -1909,7 +1919,8 @@
     var left = C.dodgeLeft(entry, now);
     var open = !!(entry.revealed || entry.used || st === 'active');
     var cls = (open ? ' open' : '') + (st === 'used' ? ' burned' : (st === 'active' ? ' active' : '')) +
-      (st === 'used' && entry.rev ? ' rev-open' : '');
+      (st === 'used' && entry.rev ? ' rev-open' : '') +
+      (left && left.paused ? ' paused' : '');
     var tlabel = dodgeTimeLabel(C.dodgeDuration(c.id));
     /* v25: [🔥 사용]/[↩️ 취소]는 앞면을 한 번 더 눌렀을 때(acts)만 — 첫 터치엔 그림만 */
     var showActs = open && st === 'ready' && !!entry.acts;
@@ -1959,7 +1970,7 @@
               '<span class="dc-timerbox">' +
                 '<b class="dc-timer" data-left="' + (left ? left.left : 0) + '">' + dodgeFmt(left ? left.left : 0) + '</b>' +
                 '<span class="dc-bar"><i style="width:' + Math.round((left ? left.pct : 0) * 100) + '%"></i></span>' +
-                '<span class="dc-live">⏱ 발동 중</span>' +
+                '<span class="dc-live">' + (left && left.paused ? '⏸ 정지됨' : '⏱ 발동 중') + '</span>' +
               '</span>' : '') +
           '</span>' +
           '<span class="dc-burned">🔥 소각됨</span>' +
@@ -2280,7 +2291,8 @@
   function dodgeHandSigOf(sheet) {
     var now = syncServerNow();
     return (sheet.hand || []).map(function (h) {
-      return h.id + (h.used ? '*' : '') + (dodgeEntryState(h, now) === 'active' ? '~' : '');
+      return h.id + (h.used ? '*' : '') + (dodgeEntryState(h, now) === 'active' ? '~' : '') +
+        (h.paused ? '||' : '');
     }).join(',');
   }
 
@@ -2669,6 +2681,8 @@
     entry.used = 0;
     entry.startedAt = 0;
     entry.endsAt = 0;
+    entry.paused = 0;
+    entry.pausedLeftMs = 0;
     entry.revealed = 1;
     entry.acts = 0;
     entry.rev = 0;
@@ -2726,6 +2740,8 @@
       entry.acts = 0;
       entry.startedAt = now;
       entry.endsAt = now + dur * 1000;
+      entry.paused = 0;
+      entry.pausedLeftMs = 0;
       Dodge.ev = { kind: 'start', i: i, at: now, sheet: d.id };
       Dodge.lastEvAt = now;
       saveDodge();
@@ -2771,6 +2787,8 @@
     if (dur > 0) {
       entry.startedAt = now;
       entry.endsAt = now + dur * 1000;
+      entry.paused = 0;
+      entry.pausedLeftMs = 0;
       Dodge.ev = { kind: 'start', i: i, at: now, sheet: d.id };
       Dodge.lastEvAt = now;
       saveDodge();
@@ -2815,6 +2833,8 @@
     var c = C.dodgeCard(entry.id);
     entry.used = 1;
     entry.endsAt = 0;
+    entry.paused = 0;
+    entry.pausedLeftMs = 0;
     /* v29: 소각 목록(burned)은 없앴습니다 — 이번 손패에서만 '🔥 소각됨'으로 남고 다음 뽑기엔 다시 나옵니다 */
     var at = Math.round(syncServerNow());
     Dodge.ev = { kind: 'burn', i: i, at: at, sheet: d.id };
@@ -2859,9 +2879,15 @@
         var want = dodgeFmt(left.left);
         if (tEl && tEl.textContent !== want) tEl.textContent = want;
         if (fill) fill.style.width = Math.round(left.pct * 100) + '%';
+        /* v30: 경기 일시정지로 얼어 있으면 카드에 `⏸ 정지됨` */
+        cell.classList.toggle('paused', !!left.paused);
+        var liveEl = cell.querySelector('.dc-live');
+        var liveWant = left.paused ? '⏸ 정지됨' : '⏱ 발동 중';
+        if (liveEl && liveEl.textContent !== liveWant) liveEl.textContent = liveWant;
         if (el.dodgeOv && Dodge.open && Dodge.i === i && dodgeCurSheet().id === t.sheet.id) {
           if (el.dodgeOvLeft) el.dodgeOvLeft.textContent = want;
           if (el.dodgeOvBarFill) el.dodgeOvBarFill.style.width = Math.round(left.pct * 100) + '%';
+          if (el.dodgeOvHint && left.paused) el.dodgeOvHint.textContent = '⏸ 경기 일시정지 — 카드 타이머도 멈춰 있어요';
         }
       }
     });
@@ -2878,6 +2904,8 @@
         if (!left || !left.expired) return;
         entry.used = 1;
         entry.endsAt = 0;
+        entry.paused = 0;
+        entry.pausedLeftMs = 0;
         changed = true;
         var pair = dodgeVsIds() || [];
         var shown = (sh.id === App.dodge.id || pair.indexOf(sh.id) >= 0) && dodgePaneOpen();
@@ -2916,10 +2944,290 @@
     return true;
   }
 
-  /* 0.25초마다: 남은 시간 표시 + 만료 카드 소각 */
+  /* 0.25초마다: 남은 시간 표시 + 만료 카드 소각 + 경기 타이머 */
   function dodgeTick() {
     expireDodgeCards();
     paintDodgeTimers();
+    matchTick();
+  }
+
+  /* =========================================================
+   * ⏱ 피구 경기 타이머 (v30)
+   *   · ▶ 시작 / ⏸ 일시정지 / ↺ 초기화
+   *   · running → paused 로 멈출 때 발동 중인 모든 카드의 남은 시간을 함께 얼립니다
+   *     (경기 타이머를 안 켜고 카드만 쓸 땐 그대로 — 카드는 경기 타이머와 무관하게 돕니다)
+   *   · 상태·남은 시간은 dodgeSnapshot 으로 폰·PC에 그대로 전달됩니다
+   * ======================================================= */
+  function matchEnsure() {
+    App.match = C.normalizeMatchTimer(App.match || {});
+    return App.match;
+  }
+
+  function matchNowMs() { return Math.round(syncServerNow()); }
+
+  function matchLeftMsNow() { return C.matchLeftMs(matchEnsure(), matchNowMs()); }
+
+  /* 시간 설정 줄(분·초·프리셋)이 지금 값을 보여 주도록 */
+  function syncMatchInputs(sec) {
+    var s = C.matchClampSec(sec);
+    var mm = Math.floor(s / 60), ss = s % 60;
+    if (el.dodgeMatchMin && document.activeElement !== el.dodgeMatchMin) el.dodgeMatchMin.value = String(mm);
+    if (el.dodgeMatchSec && document.activeElement !== el.dodgeMatchSec) el.dodgeMatchSec.value = String(ss);
+    $$('#dodgeMatchSet .dm-preset').forEach(function (b) {
+      b.classList.toggle('on', Number(b.dataset.sec) === s);
+    });
+  }
+
+  /* 화면 표시 — 남은 시간은 바뀔 때만, 나머지(버튼·배지·설정줄)는 상태가 바뀔 때만 */
+  function renderDodgeMatch(force) {
+    if (!el.dodgeMatch) return;
+    var m = matchEnsure();
+    var left = C.matchLeftMs(m, matchNowMs());
+    var clock = C.matchClockText(left);
+    if (el.dodgeMatchLeft && el.dodgeMatchLeft.textContent !== clock) el.dodgeMatchLeft.textContent = clock;
+    var anyPaused = C.dodgeAnyPaused(App.dodgeStore.sheets);
+    var showSet = (m.status === 'idle' || m.status === 'ended');
+    var sig = m.status + '|' + m.durationSec + '|' + (showSet ? 1 : 0) + '|' + (anyPaused ? 1 : 0);
+    if (!force && sig === Match.sig) return;
+    Match.sig = sig;
+    el.dodgeMatch.dataset.status = m.status;
+    if (el.dodgeMatchStart) {
+      el.dodgeMatchStart.textContent = m.status === 'running' ? '⏸ 일시정지'
+        : (m.status === 'paused' ? '▶ 계속' : '▶ 시작');
+      el.dodgeMatchStart.classList.toggle('pausing', m.status === 'running');
+      el.dodgeMatchStart.title = m.status === 'running' ? '경기 시간을 멈추면 발동 중인 카드 타이머도 함께 멈춰요'
+        : (m.status === 'paused' ? '멈춰 둔 시간부터 이어서 (카드 타이머도 함께)' : '경기 제한시간 시작');
+    }
+    if (el.dodgeMatchBadge) {
+      var badge = m.status === 'paused' ? '⏸ 정지됨' : (m.status === 'ended' ? '⏹ 종료' : (anyPaused ? '⏸ 정지됨' : ''));
+      el.dodgeMatchBadge.hidden = !badge;
+      if (badge) el.dodgeMatchBadge.textContent = badge;
+    }
+    if (el.dodgeMatchSet) {
+      el.dodgeMatchSet.hidden = !showSet;
+      if (showSet) syncMatchInputs(m.durationSec);
+    }
+    /* 카드에 붙는 `⏸ 정지됨` 도 그리드에 반영 */
+    if (el.dodgeGrid && !el.viewDodge.hidden) {
+      $$('.dodge-card.active').forEach(function (c) {
+        var i = Number(c.dataset.i);
+        var grid = c.parentNode;
+        var sheet = (grid && grid.dataset.team) ? C.dodgeStoreSheet(App.dodgeStore, grid.dataset.team) : App.dodge;
+        var ent = ((sheet && sheet.hand) || [])[i];
+        var lf = ent ? C.dodgeLeft(ent, matchNowMs()) : null;
+        c.classList.toggle('paused', !!(lf && lf.paused));
+      });
+    }
+  }
+
+  /* 시간 설정 — 대기·종료 상태에서만 (달리는 중에는 설정 줄이 숨습니다) */
+  function setMatchDuration(sec, opts) {
+    opts = opts || {};
+    var m = matchEnsure();
+    if (m.status === 'running' || m.status === 'paused') {
+      if (!opts.silent) toast('⏱ 먼저 ↺ 초기화를 누르면 시간을 바꿀 수 있어요', 1800);
+      return false;
+    }
+    var v = C.matchClampSec(sec);
+    App.match = C.normalizeMatchTimer({ durationSec: v, status: m.status === 'ended' ? 'idle' : m.status, at: m.at });
+    renderDodgeMatch(true);
+    if (!opts.silent) toast('⏱ 경기 시간 ' + C.matchClockText(v * 1000), 1500);
+    if (!opts.local) pushMatchSoon();
+    return true;
+  }
+
+  /* 분·초 입력칸의 값 → 시간 (비었거나 0이면 기본 5분) */
+  function commitMatchInputs() {
+    var mm = Math.round(Number(el.dodgeMatchMin && el.dodgeMatchMin.value) || 0);
+    var ss = Math.round(Number(el.dodgeMatchSec && el.dodgeMatchSec.value) || 0);
+    mm = Math.max(0, Math.min(60, isFinite(mm) ? mm : 0));
+    ss = Math.max(0, Math.min(59, isFinite(ss) ? ss : 0));
+    var total = mm * 60 + ss;
+    /* 0:00 은 받지 않습니다 (분을 0으로 지우는 중일 수 있으니 입력칸도 건드리지 않음) */
+    if (total <= 0) return false;
+    return setMatchDuration(total, { silent: true });
+  }
+
+  /* ▶ 시작 / ⏸ 일시정지 / ▶ 계속 — 한 버튼으로 상태에 따라 */
+  function matchToggle() {
+    var m = matchEnsure();
+    if (m.status === 'running') pauseMatch();
+    else startMatch();
+  }
+
+  function startMatch() {
+    var before = matchEnsure();
+    if (before.status === 'running') return false;
+    var now = matchNowMs();
+    App.match = C.matchStart(before, now);
+    /* ▶ 계속 — 얼려 둔 카드 타이머를 그때의 남은 시간부터 이어서 */
+    var resumed = C.resumeDodgeSheets(App.dodgeStore.sheets, now);
+    saveDodge();
+    Dodge.gridSig = '';
+    if (dodgePaneOpen()) renderDodgeGrid(true);
+    renderDodgeMatch(true);
+    Sfx.unlock();
+    Sfx.matchStart();
+    toast(resumed ? '▶ 계속 — 카드 타이머 ' + resumed + '개도 이어서 돌아갑니다'
+      : '⏱ 경기 시작! ' + C.matchClockText(C.matchLeftMs(App.match, now)), 1900);
+    publishNow();
+    return true;
+  }
+
+  function pauseMatch() {
+    var before = matchEnsure();
+    if (before.status !== 'running') return false;
+    var now = matchNowMs();
+    App.match = C.matchPause(before, now);
+    /* ★ 핵심(v30): 발동 중인 모든 카드(두 팀 전부)의 남은 시간을 그 자리에 얼립니다 */
+    var frozen = C.pauseDodgeSheets(App.dodgeStore.sheets, now);
+    saveDodge();
+    Dodge.gridSig = '';
+    if (dodgePaneOpen()) renderDodgeGrid(true);
+    renderDodgeMatch(true);
+    Sfx.unlock();
+    Sfx.matchPause();
+    toast(frozen
+      ? '⏸ 일시정지 — 카드 ' + frozen + '개도 ' + dodgeFmt(Math.ceil(C.matchLeftMs(App.match, now) / 1000)) + '에서 멈췄어요'
+      : '⏸ 일시정지 — 발동 중인 카드가 없어요', 2200);
+    publishNow();
+    return true;
+  }
+
+  function resetMatch() {
+    var m = matchEnsure();
+    var now = matchNowMs();
+    var wasPaused = C.dodgeAnyPaused(App.dodgeStore.sheets);
+    App.match = C.matchReset(m, now);
+    /* 초기화해도 얼어 있던 카드가 갇히지 않게 — 남은 시간부터 다시 돌립니다 */
+    if (wasPaused) C.resumeDodgeSheets(App.dodgeStore.sheets, now);
+    saveDodge();
+    Dodge.gridSig = '';
+    if (dodgePaneOpen()) renderDodgeGrid(true);
+    renderDodgeMatch(true);
+    Sfx.unlock();
+    Sfx.tap();
+    toast('↺ 경기 타이머 초기화 — ' + C.matchClockText(App.match.durationSec * 1000), 1600);
+    publishNow();
+    return true;
+  }
+
+  /* 0.25초마다 — 00:00 이 되면 종료음 + 토스트 (한 번만) */
+  function matchTick() {
+    var m = matchEnsure();
+    if (m.status !== 'running') return;
+    var now = matchNowMs();
+    var next = C.matchTick(m, now);
+    if (next.status !== 'ended') { renderDodgeMatch(); return; }
+    App.match = next;
+    Match.endedAt = now;
+    renderDodgeMatch(true);
+    Sfx.unlock();
+    Sfx.matchEnd();
+    toast('⏱ 경기 시간 종료! 00:00 — 수고했어요 👏', 3200);
+    publishNow();
+  }
+
+  function pushMatchSoon() {
+    /* setMatchDuration 은 직접 publishNow 로 보냅니다 (적용 중이어도 놓치지 않게) */
+    if (Sync.connected && Sync.stateRef) publishNow();
+  }
+
+  /* =========================================================
+   * 📖 카드 설명 (도감) — 28장을 성급별로 · 누르면 그 카드를 크게
+   *   · 폰↔PC 연동·경기 진행과 무관한 로컬 화면입니다 (열어 둔 채로 경기가 돌아도 영향 없음)
+   * ======================================================= */
+  function dodgeCatalogHTML() {
+    var out = [];
+    C.DODGE.STARS.forEach(function (s) {
+      var list = C.dodgeCardsOfStar(s);
+      out.push('<section class="dcat-sec" data-star="' + s + '">' +
+        '<h4><span class="dcat-stars">' + C.DODGE.STAR_LABEL[s] + '</span> ' + s + '성 <small>' + list.length + '장</small></h4>' +
+        '<div class="dcat-grid">');
+      list.forEach(function (c) {
+        var dur = C.dodgeDuration(c.id);
+        out.push('<button type="button" class="dcat-chip" data-id="' + esc(c.id) + '" data-star="' + c.star + '"' +
+          ' aria-label="' + esc(c.name) + ' 자세히 보기">' +
+          '<span class="dcat-art"><img src="' + C.dodgeArt(c.id) + '" alt="" width="512" height="512"' +
+            ' loading="lazy" decoding="async" draggable="false"></span>' +
+          '<span class="dcat-name">' + esc(c.name) + '</span>' +
+          '<span class="dcat-time' + (dur ? '' : ' none') + '">' + (dur ? '⏱ ' + dur + '초' : '⏱') + '</span>' +
+        '</button>');
+      });
+      out.push('</div></section>');
+    });
+    return out.join('');
+  }
+
+  /* 카드 하나 크게 — 경기 카드와 똑같은 포켓몬 카드 모양(.dvpoke) 그대로 */
+  function dodgeCatalogDetailHTML(c) {
+    var dur = C.dodgeDuration(c.id);
+    return '<div class="dcat-detail">' +
+      '<div class="dvpoke" data-star="' + c.star + '">' +
+        '<div class="dvp-top">' +
+          '<h4 class="dv-name">' + esc(c.name) + '</h4>' +
+          '<div class="dvp-side">' +
+            '<span class="dv-stars" aria-label="' + c.star + '성">' + (C.DODGE.STAR_LABEL[c.star] || '⭐️') + '</span>' +
+            (dur ? '<span class="dv-time">⏱ ' + dodgeTimeLabel(dur) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="dvp-frame">' +
+          '<img src="' + C.dodgeArt(c.id) + '" alt="" width="512" height="512" decoding="async" draggable="false">' +
+        '</div>' +
+        '<div class="dvp-eff">' +
+          '<span class="dvp-eff-lab">⚡ 효과</span>' +
+          '<p class="dv-skill">' + esc(c.skill || '') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<p class="dcat-hint">[← 목록] 을 누르면 28장 전체로 돌아갑니다</p>' +
+    '</div>';
+  }
+
+  function renderDodgeCatalog() {
+    if (!el.dodgeCat || !el.dodgeCatBody) return;
+    var c = Cat.id ? C.dodgeCard(Cat.id) : null;
+    if (c) {
+      if (el.dodgeCatTitle) el.dodgeCatTitle.textContent = '📖 ' + c.name;
+      if (el.dodgeCatBack) el.dodgeCatBack.hidden = false;
+      el.dodgeCatBody.innerHTML = dodgeCatalogDetailHTML(c);
+      el.dodgeCatBody.scrollTop = 0;
+      return;
+    }
+    Cat.id = '';
+    if (el.dodgeCatTitle) el.dodgeCatTitle.textContent = '📖 초능력 카드 설명 · ' + C.DODGE.CARDS.length + '장';
+    if (el.dodgeCatBack) el.dodgeCatBack.hidden = true;
+    el.dodgeCatBody.innerHTML = dodgeCatalogHTML();
+  }
+
+  function openDodgeCatalog() {
+    if (!el.dodgeCat) return false;
+    Cat.open = true;
+    Cat.id = '';
+    el.dodgeCat.hidden = false;
+    renderDodgeCatalog();
+    Sfx.unlock();
+    Sfx.tap();
+    return true;
+  }
+
+  function closeDodgeCatalog() {
+    if (!el.dodgeCat || !Cat.open) return false;
+    Cat.open = false;
+    Cat.id = '';
+    el.dodgeCat.hidden = true;
+    if (el.dodgeCatBody) el.dodgeCatBody.innerHTML = '';
+    return true;
+  }
+
+  function showDodgeCatalogCard(id) {
+    var c = C.dodgeCard(id);
+    if (!c) return false;
+    if (!Cat.open) openDodgeCatalog();
+    Cat.id = c.id;
+    renderDodgeCatalog();
+    Sfx.unlock();
+    Sfx.tap();
+    return true;
   }
 
   function cancelDodgeCard() {
@@ -2951,6 +3259,8 @@
     return {
       id: d.id, title: d.title, drawCount: d.drawCount, hand: d.hand,
       sheets: App.dodgeStore.sheets, vs: App.dodgeStore.vs,
+      /* v30: ⏱ 경기 타이머 상태도 함께 (폰↔PC 100% 동일) */
+      matchTimer: matchEnsure(),
       ev: Dodge.ev || { kind: '', i: 0, at: 0 }
     };
   }
@@ -4676,7 +4986,7 @@
 
     function handSig(list) {
       return (list || []).map(function (h) {
-        return h.id + (h.used ? '*' : '') + (h.endsAt ? '@' + h.endsAt : '');
+        return h.id + (h.used ? '*' : '') + (h.endsAt ? '@' + h.endsAt : '') + (h.paused ? '|p' + (h.pausedLeftMs || 0) : '');
       }).join(',');
     }
     var sheetSig = (d.sheets || []).map(function (sh) {
@@ -4737,6 +5047,18 @@
 
     var ev = d.ev || {};
     var at = Number(ev.at) || 0;
+
+    /* v30: ⏱ 피구 경기 타이머도 이 화면(TV)에 그대로 — 이 기기 값보다 나중에 바뀐 것만 받습니다 */
+    if (d.matchTimer && typeof d.matchTimer === 'object') {
+      var mt = C.normalizeMatchTimer(d.matchTimer);
+      var lm = C.normalizeMatchTimer(App.match);
+      var mountChanged = mt.at > lm.at;
+      /* 경기 타이머가 멈추면서 함께 얼린 카드도 이 화면에 그대로 (손패의 paused · pausedLeftMs) */
+      if (mountChanged) {
+        App.match = mt;
+        renderDodgeMatch(true);
+      }
+    }
     /* 뒤집힘은 손패 신호에 넣지 않고 따로 맞춥니다 — 카드가 3D로 돌아가는 모습이 보이게
        v28: VS 보기에서는 두 팀 카드 모두 맞춥니다 */
     var srcSheets = (d.sheets && d.sheets.length) ? d.sheets : [{ id: d.sheetId, hand: d.hand }];
@@ -5654,6 +5976,52 @@
     if (el.dodgeVsPickB) {
       el.dodgeVsPickB.addEventListener('change', function () { Sfx.unlock(); setDodgeVsPick('b', el.dodgeVsPickB.value); });
     }
+    /* v30: ⏱ 경기 타이머 — ▶ 시작/⏸ 일시정지/▶ 계속 · ↺ 초기화 · 분:초 입력 · 프리셋 */
+    if (el.dodgeMatchStart) {
+      el.dodgeMatchStart.addEventListener('click', function () { Sfx.unlock(); matchToggle(); });
+    }
+    if (el.dodgeMatchReset) {
+      el.dodgeMatchReset.addEventListener('click', function () { Sfx.unlock(); resetMatch(); });
+    }
+    if (el.dodgeMatchSet) {
+      el.dodgeMatchSet.addEventListener('click', function (ev2) {
+        var b = ev2.target && ev2.target.closest ? ev2.target.closest('.dm-preset') : null;
+        if (!b) return;
+        Sfx.unlock();
+        setMatchDuration(Number(b.dataset.sec) || C.DODGE.MATCH.DEFAULT);
+      });
+    }
+    [el.dodgeMatchMin, el.dodgeMatchSec].forEach(function (inp) {
+      if (!inp) return;
+      inp.addEventListener('input', function () {
+        clearTimeout(Match.inputTimer);
+        Match.inputTimer = setTimeout(function () { commitMatchInputs(); }, 220);
+      });
+      inp.addEventListener('change', function () {
+        clearTimeout(Match.inputTimer);
+        commitMatchInputs();
+      });
+      inp.addEventListener('keydown', function (ev2) {
+        if (ev2.key === 'Enter') { ev2.preventDefault(); clearTimeout(Match.inputTimer); commitMatchInputs(); }
+      });
+    });
+    /* v30: 📖 카드 설명(도감) — 28장 목록 ↔ 카드 하나 크게 */
+    if (el.dodgeCatBtn) el.dodgeCatBtn.addEventListener('click', function () { openDodgeCatalog(); });
+    if (el.dodgeCatClose) el.dodgeCatClose.addEventListener('click', function () { Sfx.unlock(); closeDodgeCatalog(); });
+    if (el.dodgeCatBack) el.dodgeCatBack.addEventListener('click', function () { Sfx.unlock(); Cat.id = ''; renderDodgeCatalog(); });
+    if (el.dodgeCatBody) {
+      el.dodgeCatBody.addEventListener('click', function (ev2) {
+        var chip = ev2.target && ev2.target.closest ? ev2.target.closest('.dcat-chip') : null;
+        if (chip) { showDodgeCatalogCard(chip.dataset.id); return; }
+        var pk = ev2.target && ev2.target.closest ? ev2.target.closest('.dcat-detail') : null;
+        if (pk && ev2.target === el.dodgeCatBody) { Cat.id = ''; renderDodgeCatalog(); }
+      });
+    }
+    if (el.dodgeCat) {
+      el.dodgeCat.addEventListener('click', function (ev2) {
+        if (ev2.target === el.dodgeCat) closeDodgeCatalog();
+      });
+    }
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('keydown', function (ev) { dodgeCardKey(el.dodgeGrid, ev); });
     }
@@ -6034,7 +6402,8 @@
       var tag = (e.target && e.target.tagName || '').toLowerCase();
       var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
-        if (drawPrizeOpen()) { closeDrawPrize(); e.preventDefault(); }
+        if (Cat.open) { closeDodgeCatalog(); e.preventDefault(); }
+        else if (drawPrizeOpen()) { closeDrawPrize(); e.preventDefault(); }
         else if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
         else if (el.songModal && el.songModal.classList.contains('show')) { closeAux('song'); e.preventDefault(); }
         else if (drawCfgOpen()) { closeDrawCfg(); e.preventDefault(); }
@@ -6160,6 +6529,21 @@
     el.dodgeVsPickB = $('#dodgeVsPickB');
     el.dodgeVsDrawAll = $('#dodgeVsDrawAll');
     el.dodgeVs = $('#dodgeVs');
+    /* v30: ⏱ 경기 타이머 + 📖 카드 설명 */
+    el.dodgeMatch = $('#dodgeMatch');
+    el.dodgeMatchLeft = $('#dodgeMatchLeft');
+    el.dodgeMatchBadge = $('#dodgeMatchBadge');
+    el.dodgeMatchSet = $('#dodgeMatchSet');
+    el.dodgeMatchMin = $('#dodgeMatchMin');
+    el.dodgeMatchSec = $('#dodgeMatchSec');
+    el.dodgeMatchStart = $('#dodgeMatchStart');
+    el.dodgeMatchReset = $('#dodgeMatchReset');
+    el.dodgeCatBtn = $('#dodgeCatBtn');
+    el.dodgeCat = $('#dodgeCat');
+    el.dodgeCatBody = $('#dodgeCatBody');
+    el.dodgeCatTitle = $('#dodgeCatTitle');
+    el.dodgeCatBack = $('#dodgeCatBack');
+    el.dodgeCatClose = $('#dodgeCatClose');
     el.dodgeOv = $('#dodgeOv');
     el.dodgeOvCard = $('#dodgeOvCard');
     el.dodgeOvPoke = $('#dodgeOvPoke');
@@ -6458,6 +6842,7 @@
         revealed: !!h.revealed, acts: !!h.acts,
         durationSec: C.dodgeDuration(h.id),
         startedAt: h.startedAt || 0, endsAt: h.endsAt || 0,
+        paused: !!h.paused, pausedLeftMs: h.pausedLeftMs || 0,
         state: dodgeEntryState(h, now),
         left: lf ? lf.left : 0, pct: lf ? Math.round(lf.pct * 1000) / 1000 : 0
       };
@@ -6777,6 +7162,66 @@
                 cardRect: el.dodgeOvCard ? (function (r) { return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom }; })(el.dodgeOvCard.getBoundingClientRect()) : null
               },
               ev: { kind: Dodge.ev.kind, i: Dodge.ev.i, at: Dodge.ev.at },
+              /* v30: ⏱ 경기 타이머 · 📖 카드 설명 */
+              match: (function () {
+                var m = matchEnsure();
+                var lf = C.matchLeftMs(m, nowD);
+                return {
+                  durationSec: m.durationSec, status: m.status, endsAt: m.endsAt,
+                  pausedLeftMs: m.pausedLeftMs, at: m.at,
+                  leftMs: lf, left: C.matchClockText(lf),
+                  clockText: el.dodgeMatchLeft ? el.dodgeMatchLeft.textContent : '',
+                  statusAttr: el.dodgeMatch ? (el.dodgeMatch.dataset.status || '') : '',
+                  startText: el.dodgeMatchStart ? el.dodgeMatchStart.textContent.trim() : '',
+                  badge: el.dodgeMatchBadge ? (el.dodgeMatchBadge.hidden ? '' : el.dodgeMatchBadge.textContent.trim()) : '',
+                  setShown: !!(el.dodgeMatchSet && !el.dodgeMatchSet.hidden),
+                  minValue: el.dodgeMatchMin ? el.dodgeMatchMin.value : '',
+                  secValue: el.dodgeMatchSec ? el.dodgeMatchSec.value : '',
+                  presets: $$('#dodgeMatchSet .dm-preset').map(function (b) {
+                    return { sec: Number(b.dataset.sec), on: b.classList.contains('on'), text: b.textContent.trim() };
+                  }),
+                  anyPaused: C.dodgeAnyPaused(App.dodgeStore.sheets),
+                  countPaused: (App.dodgeStore.sheets || []).reduce(function (n, sh) {
+                    return n + (sh.hand || []).filter(function (h) { return h.paused; }).length;
+                  }, 0)
+                };
+              })(),
+              catalog: (function () {
+                var secs = $$('#dodgeCatBody .dcat-sec').map(function (s) {
+                  return {
+                    star: Number(s.dataset.star), count: s.querySelectorAll('.dcat-chip').length,
+                    title: (s.querySelector('h4') || {}).textContent || ''
+                  };
+                });
+                var chips = $$('#dodgeCatBody .dcat-chip').map(function (b) {
+                  var img = b.querySelector('img');
+                  return {
+                    id: b.dataset.id || '', star: Number(b.dataset.star),
+                    name: (b.querySelector('.dcat-name') || {}).textContent || '',
+                    time: (b.querySelector('.dcat-time') || {}).textContent || '',
+                    art: img ? img.getAttribute('src') : '',
+                    loaded: img ? !!(img.complete && img.naturalWidth > 0) : false
+                  };
+                });
+                var det = el.dodgeCatBody ? el.dodgeCatBody.querySelector('.dcat-detail') : null;
+                return {
+                  open: Cat.open,
+                  shown: !!(el.dodgeCat && !el.dodgeCat.hidden),
+                  cardId: Cat.id || '',
+                  title: el.dodgeCatTitle ? el.dodgeCatTitle.textContent.trim() : '',
+                  backShown: !!(el.dodgeCatBack && !el.dodgeCatBack.hidden),
+                  chipCount: chips.length, sections: secs, chips: chips,
+                  detail: det ? {
+                    name: (det.querySelector('.dv-name') || {}).textContent || '',
+                    stars: (det.querySelector('.dv-stars') || {}).textContent || '',
+                    time: (det.querySelector('.dv-time') || {}).textContent || '',
+                    skill: (det.querySelector('.dv-skill') || {}).textContent || '',
+                    star: det.querySelector('.dvpoke') ? Number(det.querySelector('.dvpoke').dataset.star) : 0,
+                    art: (det.querySelector('.dvp-frame img') || {}).src || '',
+                    artOk: !!(det.querySelector('.dvp-frame img') && det.querySelector('.dvp-frame img').complete && det.querySelector('.dvp-frame img').naturalWidth > 0)
+                  } : null
+                };
+              })(),
               artList: C.DODGE.CARDS.map(function (c) { return C.dodgeArt(c.id); })
             };
           })()
@@ -6846,6 +7291,32 @@
         dodgeTick();
         return this.state();
       },
+      /* 검증용(v30): ⏱ 경기 타이머 — 시간 정하기 / ▶ 시작 / ⏸ 일시정지 / ↺ 초기화 */
+      dodgeMatchSet: function (sec) {
+        App.match = C.matchReset(App.match, matchNowMs());
+        setMatchDuration(Number(sec), { silent: true });
+        return this.state().dodge.match;
+      },
+      dodgeMatchStart: function () { startMatch(); return this.state().dodge.match; },
+      dodgeMatchPause: function () { pauseMatch(); return this.state().dodge.match; },
+      dodgeMatchReset: function () { resetMatch(); return this.state().dodge.match; },
+      /* 검증용(v30): 경기 남은 시간을 '지금부터 ms 뒤'로 당깁니다 (00:00 종료 경로 확인) */
+      dodgeMatchWarp: function (ms) {
+        var m = matchEnsure();
+        if (m.status !== 'running') return this.state().dodge.match;
+        var now = matchNowMs();
+        App.match = C.normalizeMatchTimer({
+          durationSec: m.durationSec, status: 'running',
+          endsAt: now + Math.max(0, Math.round(Number(ms) || 0)), at: m.at
+        });
+        renderDodgeMatch(true);
+        return this.state().dodge.match;
+      },
+      /* 검증용(v30): 📖 카드 설명(도감) 열기·카드 하나·목록·닫기 */
+      dodgeCatOpen: function () { openDodgeCatalog(); return this.state().dodge.catalog; },
+      dodgeCatPick: function (id) { showDodgeCatalogCard(id); return this.state().dodge.catalog; },
+      dodgeCatList: function () { Cat.id = ''; renderDodgeCatalog(); return this.state().dodge.catalog; },
+      dodgeCatClose: function () { closeDodgeCatalog(); return this.state().dodge.catalog; },
       seek: function (sec) {
         if (!Tab.timeline) tabataPrepare();
         var v = Math.max(0, Math.min(Tab.timeline.total, Number(sec) || 0));

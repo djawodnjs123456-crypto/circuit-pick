@@ -1466,6 +1466,80 @@
     }).vs.on, 0);
   })();
 
+  /* ---------------- v30: ⏱ 피구 경기 타이머 + 카드 일시정지/재개 ---------------- */
+  (function () {
+    /* 기본값 */
+    var d0 = C.normalizeMatchTimer(null);
+    eq('v30 경기 타이머: 기본 5분 · 대기', [d0.durationSec, d0.status, d0.endsAt, d0.pausedLeftMs], [300, 'idle', 0, 0]);
+    eq('v30 경기 타이머: 대기 중 남은 시간 = 제한시간', C.matchLeftMs(d0, 0), 300000);
+    eq('v30 경기 타이머: 0초·음수는 기본 5분으로', [C.matchClampSec(0), C.matchClampSec(-5)], [300, 300]);
+    eq('v30 경기 타이머: 60분이 최대', [C.matchClampSec(99999), C.matchClampSec(12.6)], [3600, 13]);
+    eq('v30 경기 타이머: 알 수 없는 상태는 대기', C.normalizeMatchTimer({ status: 'weird' }).status, 'idle');
+    eq('v30 경기 타이머: running 인데 endsAt 없으면 대기', C.normalizeMatchTimer({ status: 'running' }).status, 'idle');
+    eq('v30 시계: 300초 → 05:00 · 59.2초 → 01:00 · 0 → 00:00',
+      [C.matchClockText(300000), C.matchClockText(59200), C.matchClockText(0)], ['05:00', '01:00', '00:00']);
+    eq('v30 시계 입력: 3:30 · 90 · 12:00 → 초', [C.parseMatchClock('3:30'), C.parseMatchClock('90'), C.parseMatchClock('12:00')], [210, 90, 720]);
+
+    /* ▶ 시작 → 1분 경과 → ⏸ 일시정지 → 2분 뒤에도 그대로 → ▶ 계속 → 이어서 감소 */
+    var m = C.normalizeMatchTimer({ durationSec: 300 });
+    var s = C.matchStart(m, 1000);
+    eq('v30 시작: running · endsAt = 시작 + 제한시간', [s.status, s.endsAt], ['running', 301000]);
+    eq('v30 시작 1분 뒤 남은 4:00', C.matchLeftMs(s, 61000), 240000);
+    var pa = C.matchPause(s, 61000);
+    eq('v30 일시정지: status paused · 남은 시간 240초 보관', [pa.status, pa.pausedLeftMs, pa.endsAt], ['paused', 240000, 0]);
+    eq('v30 일시정지 2분 뒤에도 남은 시간 그대로', C.matchLeftMs(pa, 181000), 240000);
+    eq('v30 일시정지 중 또 일시정지해도 변화 없음', C.matchPause(pa, 200000).pausedLeftMs, 240000);
+    var rs = C.matchStart(pa, 200000);
+    eq('v30 계속: endsAt = 200000 + 240000', [rs.status, rs.endsAt], ['running', 440000]);
+    eq('v30 계속 1분 뒤 남은 3:00', C.matchLeftMs(rs, 260000), 180000);
+    eq('v30 00:00 전에는 running', C.matchTick(rs, 439999).status, 'running');
+    var en = C.matchTick(rs, 440000);
+    eq('v30 00:00 이 되면 ended', [en.status, C.matchLeftMs(en, 440001)], ['ended', 0]);
+    eq('v30 ended 에서 ▶ 시작은 제한시간 처음부터', [C.matchStart(en, 500000).endsAt, C.matchStart(en, 500000).status], [800000, 'running']);
+    eq('v30 ↺ 초기화: 제한시간 유지 · 대기', (function () {
+      var r = C.matchReset(rs, 900000);
+      return [r.status, r.durationSec, C.matchLeftMs(r, 900000)];
+    })(), ['idle', 300, 300000]);
+
+    /* 카드 얼리기 / 이어서 — 끝나는 시각(endsAt)만 옮기고 전체 길이는 그대로 */
+    var hand = C.normalizeDodgeHand([{ id: 'lefthand', used: 0, revealed: 1, startedAt: 1000, endsAt: 61000 }]);
+    eq('v30 카드: 처음엔 얼지 않음', [hand[0].paused, hand[0].pausedLeftMs], [0, 0]);
+    eq('v30 카드 30초 남았을 때 얼리기 → 1장', C.pauseDodgeHand(hand, 31000), 1);
+    eq('v30 카드: paused · 남은 30초 보관', [hand[0].paused, hand[0].pausedLeftMs], [1, 30000]);
+    eq('v30 얼린 카드: 5분이 지나도 30초 그대로 (자동 소각 안 됨)',
+      (function () { var l = C.dodgeLeft(hand[0], 61000 + 300000); return [l.leftMs, l.left, l.active, l.expired, l.paused]; })(),
+      [30000, 30, true, false, true]);
+    eq('v30 얼린 카드는 한 번 더 얼려도 그대로', C.pauseDodgeHand(hand, 999999), 0);
+    eq('v30 다시 시작 → paused 해제 · 1장', C.resumeDodgeHand(hand, 400000), 1);
+    eq('v30 이어서: endsAt = 400000 + 30000 · 전체 60초 유지',
+      [hand[0].paused, hand[0].pausedLeftMs, hand[0].endsAt, hand[0].endsAt - hand[0].startedAt], [0, 0, 430000, 60000]);
+    eq('v30 이어서 10초 뒤 남은 20초', C.dodgeLeft(hand[0], 410000).left, 20);
+    eq('v30 이어서 30초 뒤 자동 소각 대상', C.dodgeLeft(hand[0], 430001).expired, true);
+    /* 시트 전체(두 팀) 한 번에 — VS 보기 */
+    var sheets = [
+      { id: 'a', hand: [{ id: 'lefthand', used: 0, startedAt: 0, endsAt: 61000 }] },
+      { id: 'b', hand: [{ id: 'ice', used: 0, startedAt: 0, endsAt: 11000 }, { id: 'ball', used: 1, startedAt: 0, endsAt: 0 }] }
+    ];
+    eq('v30 두 팀 카드 함께 얼리기 (발동 2장)', C.pauseDodgeSheets(sheets, 1000), 2);
+    eq('v30 두 팀 모두 paused', C.dodgeAnyPaused(sheets), true);
+    eq('v30 두 팀 함께 이어서', [C.resumeDodgeSheets(sheets, 50000), C.dodgeAnyPaused(sheets)], [2, false]);
+    /* 스냅샷·저장값·폰↔PC */
+    var live = [{ id: 'king', used: 0, revealed: 1, startedAt: 1000, endsAt: 61000 }];
+    C.pauseDodgeHand(live, 31000);
+    var snap = C.dodgeSnapshot({ hand: live, sheets: [{ id: 'a', title: '청팀', hand: live }], matchTimer: pa });
+    eq('v30 연동: 스냅샷에 경기 타이머(일시정지) 포함',
+      [snap.matchTimer.status, snap.matchTimer.pausedLeftMs, snap.matchTimer.durationSec], ['paused', 240000, 300]);
+    eq('v30 연동: 스냅샷 손패에 얼린 값', [snap.hand[0].paused, snap.hand[0].pausedLeftMs], [1, 30000]);
+    var recv = C.normalizeSyncState(JSON.parse(JSON.stringify(C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
+      id: 'a', title: '청팀', hand: live, sheets: [{ id: 'a', title: '청팀', hand: live }], matchTimer: pa
+    } }, 'devA', 9))));
+    eq('v30 연동: 받은 쪽 경기 타이머도 일시정지', [recv.dodge.matchTimer.status, recv.dodge.matchTimer.pausedLeftMs], ['paused', 240000]);
+    eq('v30 연동: 받은 쪽 카드도 얼어 있음', [recv.dodge.hand[0].paused, recv.dodge.hand[0].pausedLeftMs], [1, 30000]);
+    var back2 = C.dodgeStoreFromSnapshot(recv.dodge);
+    eq('v30 연동: 저장값으로 받아도 얼린 카드 유지', [back2.sheets[0].hand[0].paused, back2.sheets[0].hand[0].pausedLeftMs], [1, 30000]);
+    eq('v30 연동: 옛 스냅샷(경기 타이머 없음)은 5분 대기', C.dodgeSnapshot({ hand: [] }).matchTimer.durationSec, 300);
+  })();
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

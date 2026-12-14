@@ -397,6 +397,33 @@
     noise(0.5, 0.05, 700, 0.62, 1.1, 'lowpass');
   }
 
+  /* ---------- ⏱ 피구 경기 타이머 (v30) ---------- */
+  /* ▶ 시작 — 휘슬 같은 두 마디 */
+  function matchStart() {
+    if (!ready()) return;
+    tone(880, 0.12, 0.12, 'square', 0);
+    tone(1320, 0.18, 0.10, 'triangle', 0.13);
+    noise(0.2, 0.05, 2600, 0, 1.4, 'highpass');
+  }
+
+  /* ⏸ 일시정지 — 내려앉는 두 음 */
+  function matchPause() {
+    if (!ready()) return;
+    tone(660, 0.12, 0.11, 'triangle', 0);
+    tone(440, 0.2, 0.09, 'triangle', 0.12);
+  }
+
+  /* 경기 종료 — 묵직한 버저 세 번 */
+  function matchEnd() {
+    if (!ready()) return;
+    [0, 0.34, 0.68].forEach(function (t) {
+      tone(220, 0.3, 0.20, 'square', t);
+      tone(330, 0.26, 0.10, 'sawtooth', t + 0.01);
+      tone(110, 0.34, 0.10, 'sine', t);
+    });
+    noise(0.5, 0.05, 700, 1.0, 1.0, 'lowpass');
+  }
+
   /* ---------- 미리 받아 둔 코치 목소리 (audio/*.wav → AudioBuffer) ----------
    * wav는 인코더 지연이 없어 디코딩한 오디오가 0.000초에서 바로 시작합니다.
    * 브라우저 TTS는 말이 시작되기까지 0.2~0.4초가 걸려, 띵 소리·화면 숫자보다
@@ -538,6 +565,9 @@
     dodgeBurn: dodgeBurn,
     dodgeStart: dodgeStart,
     dodgeEnd: dodgeEnd,
+    matchStart: matchStart,
+    matchPause: matchPause,
+    matchEnd: matchEnd,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

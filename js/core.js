@@ -1578,7 +1578,7 @@
        durationSec = 시간제 카드의 지속 시간(초) — 0 이면 누르는 즉시 소각.
        시간제 카드는 [사용]을 누르면 카드에 카운트다운이 돌고, 끝나면 종료음과 함께 자동 소각됩니다.
        2026-12-14 사용자 지시로 정한 19장 — '타임 스톱' 제외,
-       '얼음!'·'눈송이'·'데스매치'·'벽생성'·'회전목마'·'감옥'·'공 추가'·'압수'·'마술사'·'왕의 운명'·'침범'·'무력화'·'땅볼'·'포박'·'투핸드'·'역전의 찬스'·'곱빼기'·'폭탄'·'기회' 추가 — 총 28장 */
+       '얼음!'·'눈송이'·'데스매치'·'벽생성'·'회전목마'·'감옥'·'공 추가'·'압수'·'마술사'·'왕의 운명'·'침범'·'무력화'·'땅볼'·'포박'·'투핸드'·'역전의 찬스'·'곱빼기'·'폭탄'·'기회'·'오리걸음'·'침묵' 추가 — 최종 30장 */
     CARDS: [
       { id: 'lefthand', name: '왼손잡이', star: 1, durationSec: 60, skill: '지정한 상대팀 1명은 1분간 왼손으로만 던져야 한다.' },
       { id: 'magnet', name: '자석', star: 1, durationSec: 60, skill: '상대팀이 1분간 벽 뒤로 붙는다. 양옆으로만 움직일 수 있다.' },
@@ -1587,6 +1587,8 @@
       { id: 'ball', name: '공 추가', star: 1, durationSec: 0, skill: '공 한 개를 우리 팀에 추가함' },
       { id: 'bounce', name: '땅볼', star: 1, durationSec: 60, skill: '1분간 공이 땅에 튕기고 맞아도 아웃이 된다' },
       { id: 'twohand', name: '투핸드', star: 1, durationSec: 60, skill: '상대팀은 1분간 양손으로만 던져야 한다' },
+      { id: 'duckwalk', name: '오리걸음', star: 1, durationSec: 30, skill: '지정한 상대 1명, 30초간 오리걸음으로만 이동하기' },
+      { id: 'silence', name: '침묵', star: 1, durationSec: 60, skill: '상대팀 1분간 말·소리 금지 (어기면 말한 사람 아웃!)' },
       { id: 'shield', name: '절대방패', star: 2, durationSec: 60, skill: '1분간 방패를 사용할 수 있다.' },
       { id: 'rescue', name: '구원', star: 2, durationSec: 0, skill: '팀 한 명을 살린다.' },
       { id: 'doubleball', name: '더블 볼', star: 2, durationSec: 60, skill: '1분간 공 2개로 공격한다!' },
@@ -1676,6 +1678,22 @@
       hand.push({ id: c.id, used: 0 });
     }
     return hand;
+  }
+
+  /* 카드 한 장만 다시 뽑기 — 그 자리만 새 카드로 바꿉니다(뒷면 유지).
+     이미 소각한 카드·손패의 다른 카드는 나오지 않고, 성급 가중치는 그대로. */
+  function dodgeReplaceCard(hand, i, burned, opts) {
+    opts = (opts && typeof opts === 'object') ? opts : {};
+    var list = normalizeDodgeHand(hand);
+    var idx = Math.round(Number(i));
+    if (!(idx >= 0 && idx < list.length)) return null;
+    if (list[idx].used) return null;
+    var skip = normalizeDodgeBurned(burned);
+    list.forEach(function (h) { skip.push(h.id); });
+    var c = pickDodgeCard(opts.rng, skip);
+    if (!c) return null;
+    list[idx] = { id: c.id, used: 0, startedAt: 0, endsAt: 0 };
+    return { hand: list, card: c };
   }
 
   /* 시트 이름 — 빈 값이면 '🔵 청팀' · '🔴 홍팀' · '팀 3' */
@@ -2102,6 +2120,7 @@
     dodgeArt: dodgeArt,
     pickDodgeCard: pickDodgeCard,
     drawDodgeHand: drawDodgeHand,
+    dodgeReplaceCard: dodgeReplaceCard,
     normalizeDodgeTitle: normalizeDodgeTitle,
     normalizeDodgeHand: normalizeDodgeHand,
     normalizeDodgeBurned: normalizeDodgeBurned,

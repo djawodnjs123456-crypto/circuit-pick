@@ -1567,6 +1567,9 @@
               '<span class="dc-live">⏱ 발동 중</span>' +
             '</span>' : '') +
         '</span>' +
+        (st === 'ready' ?
+          '<span class="dc-re" data-re="' + i + '" role="button" tabindex="0"' +
+            ' aria-label="' + (i + 1) + '번 카드만 다시 뽑기" title="이 카드만 다시 뽑기">🔄</span>' : '') +
       '</span>' +
     '</button>';
   }
@@ -1883,6 +1886,38 @@
         's;--dx:' + dx + ';--dy:' + dy + '"></i>';
     }
     el.dodgeBurn.innerHTML = html;
+  }
+
+  /* 🔄 그 자리 카드 한 장만 다시 뽑기 (뒷면 상태 유지 · 소각·발동 중 카드는 제외) */
+  function rerollDodgeCard(i) {
+    var d = App.dodge;
+    var entry = (d.hand || [])[i];
+    if (!entry || entry.used) return false;
+    if (dodgeEntryState(entry) === 'active') {
+      toast('⏱ 발동 중인 카드는 바꿀 수 없어요', 1500);
+      return false;
+    }
+    var res = C.dodgeReplaceCard(d.hand, i, d.burned);
+    if (!res) {
+      toast('바꿀 카드가 없어요 — ♻️ 덱 되살리기로 카드를 되살려 주세요', 2000);
+      return false;
+    }
+    if (Dodge.open && Dodge.i === i) closeDodgeCard(true);
+    d.hand = res.hand;
+    Dodge.ev = { kind: 'reroll', i: i, at: Math.round(syncServerNow()) };
+    Dodge.lastEvAt = Dodge.ev.at;
+    saveDodge();
+    Dodge.gridSig = '';
+    renderDodgeGrid(true);
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    if (cell) {
+      cell.classList.add('just-rerolled');
+      setTimeout(function () { cell.classList.remove('just-rerolled'); }, 520);
+    }
+    Sfx.unlock();
+    Sfx.reroll();
+    publishNow();
+    return true;
   }
 
   function useDodgeCard() {
@@ -3879,6 +3914,16 @@
         setTimeout(function () { if (el.dodgeOv) el.dodgeOv.classList.add('charred'); }, 480);
         setTimeout(function () { closeDodgeCard(); }, 1150);
       }
+    } else if (ev.kind === 'reroll') {
+      Dodge.gridSig = '';
+      renderDodgeGrid(true);
+      var rcell = el.dodgeGrid && el.dodgeGrid.children[i];
+      if (rcell) {
+        rcell.classList.add('just-rerolled');
+        setTimeout(function () { rcell.classList.remove('just-rerolled'); }, 520);
+      }
+      Sfx.unlock();
+      Sfx.reroll();
     } else if (ev.kind === 'cancel') {
       if (Dodge.open) closeDodgeCard(true);
     }
@@ -4651,6 +4696,15 @@
     }
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('click', function (ev) {
+        /* 🔄 카드 한 장만 다시 뽑기 — 카드가 열리지 않게 먼저 처리합니다 */
+        var rb = ev.target && ev.target.closest ? ev.target.closest('.dc-re') : null;
+        if (rb) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          Sfx.unlock();
+          rerollDodgeCard(num(rb.dataset.re, 0));
+          return;
+        }
         var cell = ev.target && ev.target.closest ? ev.target.closest('.dodge-card') : null;
         if (!cell) return;
         Sfx.unlock();
@@ -4663,6 +4717,18 @@
         Dodge.ev = { kind: 'flip', i: i, at: Math.round(syncServerNow()) };
         Dodge.lastEvAt = Dodge.ev.at;
         publishNow();
+      });
+    }
+    if (el.dodgeGrid) {
+      el.dodgeGrid.addEventListener('keydown', function (ev) {
+        var rb = ev.target && ev.target.closest ? ev.target.closest('.dc-re') : null;
+        if (!rb) return;
+        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          Sfx.unlock();
+          rerollDodgeCard(num(rb.dataset.re, 0));
+        }
       });
     }
     if (el.dodgeUseBtn) el.dodgeUseBtn.addEventListener('click', function () { Sfx.unlock(); useDodgeCard(); });
@@ -5622,6 +5688,8 @@
                 w: Math.round(r.width * 10) / 10,
                 h: Math.round(r.height * 10) / 10,
                 name: (b.querySelector('.dc-name') || {}).textContent || '',
+                canReroll: !!b.querySelector('.dc-re'),
+                rerollTop: b.querySelector('.dc-re') ? b.querySelector('.dc-re').getBoundingClientRect().top : 0,
                 timer: tm ? tm.textContent : '',
                 bar: bar ? bar.style.width : '',
                 live: (b.querySelector('.dc-live') || {}).textContent || ''

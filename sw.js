@@ -60,7 +60,7 @@ const ASSETS = [
   './img/ex/sumo.webp',
   './img/ex/superman.webp',
   './img/ex/vup.webp',
-  /* ⚡ 초능력 피구 카드 28장 (v23) */
+  /* ⚡ 초능력 피구 카드 30장 (v23) */
   './img/dodge_lefthand.webp',
   './img/dodge_magnet.webp',
   './img/dodge_castle.webp',
@@ -86,6 +86,8 @@ const ASSETS = [
   './img/dodge_bomb.webp',
   './img/dodge_double.webp',
   './img/dodge_chance.webp',
+  './img/dodge_duckwalk.webp',
+  './img/dodge_silence.webp',
   './img/dodge_magician.webp',
   './img/dodge_seizure.webp',
   './img/dodge_ball.webp',

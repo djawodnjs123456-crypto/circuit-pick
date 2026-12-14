@@ -51,7 +51,7 @@ TEST_ROOM = str(random.randint(9500, 9899))
 
 CARD_ART = ["lefthand", "magnet", "castle", "snowflake", "ball", "shield", "rescue", "doubleball",
             "missile", "deathmatch", "wall", "carousel", "jail", "seizure", "magician", "invade", "nullify",
-            "bounce", "bind", "twohand", "comeback", "double", "chance", "divine", "ironbody", "ice", "king"]
+            "bounce", "bind", "twohand", "comeback", "double", "chance", "duckwalk", "silence", "divine", "ironbody", "ice", "king"]
 
 results = []
 T0 = time.time()
@@ -202,8 +202,6 @@ def main():
         phone.wait_for_timeout(250)
         st = state(phone)
         check("장수 4 선택", st["drawCount"] == 4, str(st["drawCount"]))
-        phone.wait_for_timeout(1800)  # 시트 전환 토스트가 사라진 뒤 깔끔하게 저장
-        phone.screenshot(path=os.path.join(SHOTS, "cp-v23-dodge-sheets.png"))
         phone.click("#dodgeDrawBtn")
         phone.wait_for_timeout(700)
         st = state(phone)
@@ -211,6 +209,8 @@ def main():
         check("뽑은 카드는 모두 뒷면", all(not c["open"] and not c["burned"] for c in st["cards"]))
         check("뽑은 카드는 서로 다름", len(set(st["handIds"])) == 4, str(st["handIds"]))
         check("손패 카드에 성급·이름이 있음", all(h["star"] in (1, 2, 3) and h["name"] for h in st["hand"]), str(st["hand"]))
+        phone.wait_for_timeout(900)  # 토스트가 사라진 뒤 깔끔하게 저장
+        phone.screenshot(path=os.path.join(SHOTS, "cp-v23-dodge-sheets.png"))
         check("카드 그림이 4장 다 로드됨",
               phone.evaluate("() => Array.from(document.querySelectorAll('#dodgeGrid .dc-art')).every(i => i.complete && i.naturalWidth > 0)"))
         # 다른 팀은 영향 없음
@@ -222,6 +222,22 @@ def main():
         phone.wait_for_timeout(350)
         st3 = state(phone)
         check("청팀으로 돌아오면 4장 그대로", st3["handIds"] == st["handIds"], str(st3["handIds"]))
+
+        section("4-b) 🔄 카드 한 장만 다시 뽑기")
+        st = state(phone)
+        check("뒷면 카드마다 🔄 버튼이 있음", all(c["canReroll"] for c in st["cards"]), str([c["canReroll"] for c in st["cards"]]))
+        before_ids = st["handIds"][:]
+        phone.click("#dodgeGrid .dodge-card[data-i='1'] .dc-re")
+        phone.wait_for_timeout(600)
+        st = state(phone)
+        after_ids = st["handIds"]
+        check("2번 자리 카드만 바뀜", after_ids[1] != before_ids[1] and
+              after_ids[0] == before_ids[0] and after_ids[2] == before_ids[2] and after_ids[3] == before_ids[3],
+              f'{before_ids} → {after_ids}')
+        check("바뀐 카드도 뒷면", not st["cards"][1]["open"] and not st["cards"][1]["burned"], str(st["cards"][1]))
+        check("🔄 를 눌러도 카드가 열리지 않음", not st["overlay"]["shown"])
+        check("바뀐 카드는 손패의 다른 카드와 안 겹침", len(set(after_ids)) == len(after_ids), str(after_ids))
+        check("🔄 는 오른쪽 위 모서리", st["cards"][1]["rerollTop"] < st["cards"][1]["h"] * 0.5 + 300, str(st["cards"][1]["rerollTop"]))
 
         # ---------------------------------------------------------------
         section("5) 카드 열기 · [🔥 사용]/[↩️ 취소] 세로 배치")
@@ -310,6 +326,7 @@ def main():
         st = state(phone)
         check("소각된 카드는 다시 안 열림", not st["overlay"]["shown"])
         check("소각된 카드 안내 문구", "소각" in phone.inner_text("#toast"), phone.inner_text("#toast"))
+        check("소각된 카드에는 🔄 없음", not state(phone)["cards"][idx]["canReroll"])
 
         section("7-b) 시간제 카드 — 사용하면 카운트다운, 끝나면 자동 소각")
         timed = [(k, h) for k, h in enumerate(state(phone)["hand"]) if h["durationSec"] > 0]
@@ -350,6 +367,8 @@ def main():
             check("카드마다 남은 시간이 따로 계산됨", st["cards"][k1]["left"] != st["cards"][k2]["left"],
                   f'{st["cards"][k1]["left"]} / {st["cards"][k2]["left"]}')
             check("요약에 '⏱ 발동' 표시", "발동" in st["sumText"], st["sumText"])
+            check("발동 중인 카드에는 🔄 없음", not st["cards"][k1]["canReroll"] and not st["cards"][k2]["canReroll"],
+                  str([(c["name"], c["canReroll"]) for c in st["cards"]]))
             phone.screenshot(path=os.path.join(SHOTS, "cp-v23-dodge-timer.png"))
 
         phone.click(f"#dodgeGrid .dodge-card[data-i='{k1}']")
@@ -455,6 +474,17 @@ def main():
         pc.wait_for_function("() => !CircuitPickTest.state().dodge.overlay.shown", timeout=15000)
         check("폰에서 취소하면 PC도 닫힘", True)
 
+        # 🔄 카드 한 장만 다시 뽑기도 폰↔PC 동기화
+        ph_ids = state(ph)["handIds"]
+        ph.click("#dodgeGrid .dodge-card[data-i='2'] .dc-re")
+        ph.wait_for_timeout(700)
+        new_ids = state(ph)["handIds"]
+        check("폰에서 🔄 로 3번 자리만 바뀜",
+              new_ids[2] != ph_ids[2] and new_ids[0] == ph_ids[0] and new_ids[1] == ph_ids[1],
+              f'{ph_ids} → {new_ids}')
+        pc.wait_for_function("(id) => CircuitPickTest.state().dodge.handIds[2] === id", arg=new_ids[2], timeout=20000)
+        check("바뀐 카드가 PC에도 그대로", state(pc)["handIds"] == new_ids, str(state(pc)["handIds"]))
+
         # 즉시 소각 카드로 폰→PC 소각 확인
         inst_i = None
         hs0 = state(ph)["hand"]
@@ -523,7 +553,7 @@ def main():
             check("시간이 끝나면 PC에서도 자동 소각", state(pc)["cards"][timed_i]["burned"])
 
         # ---------------------------------------------------------------
-        section("10) 그림 28장 · 콘솔 오류 · 가로 넘침")
+        section("10) 그림 30장 · 콘솔 오류 · 가로 넘침")
         bad = []
         for i in CARD_ART:
             url = base + f"img/dodge_{i}.webp"
@@ -536,9 +566,9 @@ def main():
                     bad.append((i, code, ln))
             except Exception as e:
                 bad.append((i, str(e)))
-        check("카드 그림 28장 HTTP 200", not bad, str(bad))
+        check("카드 그림 30장 HTTP 200", not bad, str(bad))
         loaded = phone.evaluate("""() => CircuitPickTest.state().dodge.artList.length""")
-        check("카드 그림 목록 28장", loaded == 28, str(loaded))
+        check("카드 그림 목록 30장", loaded == 30, str(loaded))
 
         open_i = next((k for k, hh in enumerate(state(pc)["hand"]) if not hh["used"]), 0)
         pc.click(f"#dodgeGrid .dodge-card[data-i='{open_i}']")

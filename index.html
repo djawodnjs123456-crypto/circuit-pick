@@ -1947,6 +1947,8 @@
     position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     border-radius:14px; overflow:hidden;
     backface-visibility:hidden; -webkit-backface-visibility:hidden; transform:translateZ(1px);
+    /* 3D 앞면이 🔄 버튼의 터치를 가로채지 않게 — 카드 자체(버튼)가 탭을 받습니다 */
+    pointer-events:none;
   }
   /* 뒷면: 남색 + 은색 테두리 + 번개 */
   .dodge-card .dcf.back{
@@ -1996,6 +1998,26 @@
   .dodge-card.burned .dc-art{filter:grayscale(1) brightness(.6) contrast(1.12); opacity:.82}
   .dodge-card.burned .dc-stars{filter:grayscale(1); opacity:.5}
   .dodge-card.burned .dc-name{color:#e8d8cd; opacity:.86}
+  /* 🔄 이 카드만 다시 뽑기 — 카드 오른쪽 위 모서리 */
+  .dodge-card .dc-re{
+    position:absolute; right:calc(var(--cw,110px) * .045); top:calc(var(--ch,152px) * .03);
+    z-index:3; display:inline-flex; align-items:center; justify-content:center;
+    width:calc(var(--ch,152px) * .17); height:calc(var(--ch,152px) * .17); min-width:26px; min-height:26px;
+    border-radius:999px; font-size:calc(var(--ch,152px) * .105); line-height:1;
+    color:#1e3a8a; background:rgba(255,255,255,.94); border:1px solid rgba(191,219,254,.95);
+    box-shadow:0 2px 8px rgba(2,6,23,.28); cursor:pointer; transition:.15s;
+    -webkit-user-select:none; user-select:none; pointer-events:auto;
+    /* 3D 앞면(translateZ 1px)보다 앞에 놓여 터치를 받습니다 */
+    transform:translateZ(6px);
+  }
+  .dodge-card .dc-re:hover{background:#fff; transform:translateZ(6px) scale(1.08)}
+  .dodge-card .dc-re:active{transform:translateZ(6px) scale(.94)}
+  .dodge-card.just-rerolled{animation:dodgeReroll .5s ease-out}
+  @keyframes dodgeReroll{
+    0%{transform:scale(.92) rotate(-4deg); filter:brightness(1.25)}
+    55%{transform:scale(1.04) rotate(2deg)}
+    100%{transform:scale(1) rotate(0); filter:none}
+  }
   /* 발동 중인 시간제 카드: 큰 남은 시간 + 진행 바 */
   .dodge-card .dc-timerbox{
     position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center;

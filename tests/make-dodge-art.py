@@ -49,6 +49,10 @@ PROMPTS = {
               "and light, sparks flying, low angle impact",
     "twohand": "two glowing hands cupping a blazing energy dodgeball between them, powerful light bursting through "
                "the fingers, dynamic both-hands throw pose",
+    "duckwalk": "a cute chibi wizard ducking low in a comic squat walk, glowing magical duck footprints trailing behind, "
+                "playful purple sparkles",
+    "silence": "a mysterious violet magic padlock sealing a pair of glowing lips, runes and purple mist swirling "
+               "around it, hush spell",
     # ⭐️⭐️ 2성
     "shield": "a massive radiant golden energy shield shaped like a hexagonal barrier, blue runes glowing on its face, "
               "a red dodgeball smashing into it with bright sparks and cracking light",

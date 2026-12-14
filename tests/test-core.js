@@ -1163,6 +1163,29 @@
     eq('피구 v24: 🔄로 바꾼 카드는 다시 뒷면',
       C.dodgeReplaceCard([{ id: 'king', used: 0, revealed: 1 }], 0, [], { rng: seeded(7) }).hand[0].revealed, 0);
   })();
+  /* v25: 첫 터치 = 깨끗한 앞면 · 두 번째 터치 = [사용]/[취소](acts) */
+  (function () {
+    var a = C.normalizeDodgeHand([{ id: 'king', revealed: 1, acts: 1 }])[0];
+    eq('피구 v25: 앞면에서 한 번 더 누른 카드는 acts 1', [a.revealed, a.acts], [1, 1]);
+    eq('피구 v25: 1번째 터치(펼치기만)는 acts 0',
+      C.normalizeDodgeHand([{ id: 'king', revealed: 1 }])[0].acts, 0);
+    eq('피구 v25: 뒷면 카드에는 acts가 남지 않음',
+      C.normalizeDodgeHand([{ id: 'king', acts: 1 }])[0].acts, 0);
+    eq('피구 v25: 소각된 카드에는 acts가 남지 않음',
+      C.normalizeDodgeHand([{ id: 'king', revealed: 1, acts: 1, used: 1 }])[0].acts, 0);
+    eq('피구 v25: 연동 스냅샷에 acts가 실림',
+      C.dodgeSnapshot({ id: 't1', title: '청팀', hand: [{ id: 'king', revealed: 1, acts: 1 }] }).hand[0].acts, 1);
+    var nA = C.normalizeSyncState(C.buildSyncState({
+      view: 'dice', tool: 'dodge',
+      dodge: { id: 't1', title: '청팀', hand: [{ id: 'king', revealed: 1, acts: 1 }], ev: { kind: 'actions', i: 0, at: 7 } }
+    }, 'devA', 9)).dodge;
+    eq('피구 v25: actions(사용/취소 열기) 연출 이벤트도 전달됨', [nA.ev.kind, nA.hand[0].acts], ['actions', 1]);
+    var nC = C.normalizeSyncState(C.buildSyncState({
+      view: 'dice', tool: 'dodge',
+      dodge: { id: 't1', title: '청팀', hand: [{ id: 'king', revealed: 1, acts: 0 }], ev: { kind: 'cancel', i: 0, at: 8 } }
+    }, 'devA', 10)).dodge;
+    eq('피구 v25: cancel(깨끗한 앞면으로) 이벤트·상태 전달', [nC.ev.kind, nC.hand[0].revealed, nC.hand[0].acts], ['cancel', 1, 0]);
+  })();
   eq('피구: 벽생성 설명', C.dodgeCard('wall').skill, '사각백 4개를 가져와 1분간 벽 생성 (위치 이동 가능, 들고 막기 금지)');
   eq('피구: 데스매치 설명', C.dodgeCard('deathmatch').skill, '상대팀 한 명을 지목해 우리 팀 한 명과 가위바위보를 해 진 사람 아웃');
   eq('피구: 얼음! = 10초간 상대팀 전체 얼음', C.dodgeCard('ice').skill, '10초간 상대팀 전체 얼음');

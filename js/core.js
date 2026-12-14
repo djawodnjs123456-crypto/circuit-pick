@@ -1564,7 +1564,7 @@
   }
 
   /* =========================================================
-   * 7-d. ⚡ 초능력 피구 (v23 · v24에서 카드 앞면·뒤집기 개편)
+   * 7-d. ⚡ 초능력 피구 (v23 · v24에서 카드 앞면·뒤집기 개편 · v25에서 사용/취소 2번째 터치)
    *   · 초능력 카드 9종 — 1성 3장 · 2성 4장 · 3성 2장
    *     (2026-12-14 사용자 지시: '타임 스톱'은 빼고 9장, '금강불괴'는 '30초간 우리 팀 무적')
    *   · 뽑기 가중치: 1성 50% · 2성 35% · 3성 15% (같은 성 안에서는 똑같은 확률)
@@ -1734,6 +1734,9 @@
         used: (raw && raw.used) ? 1 : 0,
         /* v24: 카드를 눌러 3D로 돌려 앞면을 펼친 상태(revealed)도 저장·연동합니다 */
         revealed: (raw && (raw.revealed || raw.open)) ? 1 : 0,
+        /* v25: 앞면을 한 번 더 눌러 [🔥 사용]/[↩️ 취소]를 띄운 상태(acts)
+           — 앞면이 공개된 카드에만 남습니다 (뒷면·소각 카드는 항상 0) */
+        acts: (raw && raw.acts && (raw.revealed || raw.open) && !raw.used) ? 1 : 0,
         startedAt: (isFinite(st) && st > 0) ? st : 0,
         endsAt: (isFinite(en) && en > 0) ? en : 0
       });
@@ -1894,7 +1897,7 @@
     var d = normalizeDodgeSheet(raw, 0);
     var ev = (raw.ev && typeof raw.ev === 'object') ? raw.ev : {};
     var kind = String(ev.kind || '');
-    if (['deal', 'flip', 'use', 'cancel', 'reveal', 'hide', 'start', 'burn', 'reroll'].indexOf(kind) < 0) kind = '';
+    if (['deal', 'flip', 'use', 'cancel', 'reveal', 'hide', 'actions', 'start', 'burn', 'reroll'].indexOf(kind) < 0) kind = '';
     var at = Number(ev.at);
     var idx = Math.round(Number(ev.i));
     d.sheetId = d.id;

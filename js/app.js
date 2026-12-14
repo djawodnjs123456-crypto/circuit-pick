@@ -1564,11 +1564,13 @@
     var open = !!(entry.revealed || entry.used || st === 'active');
     var cls = (open ? ' open' : '') + (st === 'used' ? ' burned' : (st === 'active' ? ' active' : ''));
     var tlabel = dodgeTimeLabel(C.dodgeDuration(c.id));
-    var showActs = open && st === 'ready';
+    /* v25: [🔥 사용]/[↩️ 취소]는 앞면을 한 번 더 눌렀을 때(acts)만 — 첫 터치엔 그림만 */
+    var showActs = open && st === 'ready' && !!entry.acts;
     var label = (i + 1) + '번 카드' +
       (st === 'used' ? ' · ' + esc(c.name) + ' · 소각됨'
         : (st === 'active' ? ' · ' + esc(c.name) + ' · ' + left.left + '초 남음'
-          : (open ? ' · ' + esc(c.name) + ' · 사용하거나 취소하세요' : ' · 눌러서 앞면 보기')));
+          : (showActs ? ' · ' + esc(c.name) + ' · 사용하거나 취소하세요'
+            : (open ? ' · ' + esc(c.name) + ' · 한 번 더 누르면 사용·취소' : ' · 눌러서 앞면 보기'))));
     return '<button type="button" class="dodge-card' + cls + '" data-i="' + i + '" data-star="' + c.star + '"' +
       ' style="--d:' + (i * 80) + 'ms"' +
       ' aria-label="' + label + '">' +
@@ -1640,7 +1642,7 @@
     var frame = cell.querySelector('.dp-frame');
     if (!frame) return;
     var entry2 = entry || {};
-    var show = !!entry2.revealed && !entry2.used && dodgeEntryState(entry2) === 'ready';
+    var show = !!entry2.revealed && !entry2.used && !!entry2.acts && dodgeEntryState(entry2) === 'ready';
     var acts = frame.querySelector('.dc-acts');
     if (show && !acts) {
       var tmp = document.createElement('span');
@@ -1721,15 +1723,22 @@
     if (cell) cell.classList.toggle('open', !!on);
   }
 
-  /* 뒷면 카드를 눌러 그 자리에서 3D로 돌려 앞면을 펼칩니다 */
+  /* 1번째 터치 — 뒷면 카드를 눌러 그 자리에서 3D로 돌려 앞면을 펼칩니다
+     (v25: 이때는 [🔥 사용]/[↩️ 취소]를 띄우지 않아 일러스트를 가리지 않습니다) */
   function revealDodgeCard(i, opts) {
     opts = opts || {};
     var entry = (App.dodge.hand || [])[i];
     if (!entry || entry.used || dodgeEntryState(entry) === 'active') return false;
+    var changed = false;
     if (!entry.revealed) {
       entry.revealed = 1;
-      saveDodge();
+      changed = true;
     }
+    if (entry.acts) {
+      entry.acts = 0;
+      changed = true;
+    }
+    if (changed) saveDodge();
     var cell = el.dodgeGrid && el.dodgeGrid.children[i];
     paintDodgeActions(cell, entry, i);
     if (!opts.silent) {
@@ -1743,7 +1752,51 @@
     return true;
   }
 
-  /* [↩️ 취소] — 카드가 다시 3D로 돌아 뒷면으로 (소각되지 않음) */
+  /* 2번째 터치 — 이미 앞면이 보이는 카드를 한 번 더 누르면 그때 [🔥 사용](위) / [↩️ 취소](아래) */
+  function showDodgeActions(i, opts) {
+    opts = opts || {};
+    var entry = (App.dodge.hand || [])[i];
+    if (!entry || entry.used || dodgeEntryState(entry) !== 'ready') return false;
+    if (entry.revealed && entry.acts) return false;
+    entry.revealed = 1;
+    entry.acts = 1;
+    saveDodge();
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    paintDodgeActions(cell, entry, i);
+    if (!opts.silent) {
+      Sfx.unlock();
+      Sfx.tap();
+    }
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'actions', i: i, at: at };
+    Dodge.lastEvAt = at;
+    if (!opts.quiet) publishNow();
+    return true;
+  }
+
+  /* [↩️ 취소] — 카드를 소각하지 않고 버튼만 닫아 가림 없는 깨끗한 앞면으로 (v25) */
+  function hideDodgeActions(i, opts) {
+    opts = opts || {};
+    var entry = (App.dodge.hand || [])[i];
+    if (!entry || entry.used) return false;
+    if (dodgeEntryState(entry) === 'active') return false;
+    if (!entry.acts) return false;
+    entry.acts = 0;
+    saveDodge();
+    var cell = el.dodgeGrid && el.dodgeGrid.children[i];
+    paintDodgeActions(cell, entry, i);
+    if (!opts.silent) {
+      Sfx.unlock();
+      Sfx.tap();
+    }
+    var at = Math.round(syncServerNow());
+    Dodge.ev = { kind: 'cancel', i: i, at: at };
+    Dodge.lastEvAt = at;
+    if (!opts.quiet) publishNow();
+    return true;
+  }
+
+  /* 카드를 다시 뒷면으로 돌립니다 (v24 이하의 [↩️ 취소] 동작 · 옛 연동 'hide'용) */
   function hideDodgeCard(i, opts) {
     opts = opts || {};
     var entry = (App.dodge.hand || [])[i];
@@ -1751,6 +1804,10 @@
     if (dodgeEntryState(entry) === 'active') return false;
     if (entry.revealed) {
       entry.revealed = 0;
+      saveDodge();
+    }
+    if (entry.acts) {
+      entry.acts = 0;
       saveDodge();
     }
     var cell = el.dodgeGrid && el.dodgeGrid.children[i];
@@ -2163,6 +2220,7 @@
     if (dur > 0) {
       var now = Math.round(syncServerNow());
       entry.revealed = 1;
+      entry.acts = 0;
       entry.startedAt = now;
       entry.endsAt = now + dur * 1000;
       Dodge.ev = { kind: 'start', i: i, at: now };
@@ -2205,6 +2263,7 @@
     var dur = C.dodgeDuration(entry.id);
     var now = Math.round(syncServerNow());
     entry.revealed = 1;
+    entry.acts = 0;
     if (dur > 0) {
       entry.startedAt = now;
       entry.endsAt = now + dur * 1000;
@@ -2351,17 +2410,17 @@
     var i = Dodge.i;
     var entry = (App.dodge.hand || [])[i];
     var at = Math.round(syncServerNow());
-    var hideBack = !!(entry && !entry.used && dodgeEntryState(entry) === 'ready' && entry.revealed);
+    /* v25: 큰 카드의 [↩️ 취소]도 카드를 뒤집지 않고 깨끗한 앞면으로 돌려놓습니다 */
+    var keepFront = !!(entry && !entry.used && dodgeEntryState(entry) === 'ready');
     closeDodgeCard();
-    if (hideBack) {
-      entry.revealed = 0;
+    if (keepFront) {
+      entry.revealed = 1;
+      entry.acts = 0;
       saveDodge();
       var cell = el.dodgeGrid && el.dodgeGrid.children[i];
       paintDodgeActions(cell, entry, i);
-      Dodge.ev = { kind: 'hide', i: i, at: at };
-    } else {
-      Dodge.ev = { kind: 'cancel', i: i, at: at };
     }
+    Dodge.ev = { kind: 'cancel', i: i, at: at };
     Dodge.lastEvAt = at;
     Sfx.tap();
     publishNow();
@@ -4153,9 +4212,13 @@
       var srcHand = d.hand || [];
       (App.dodge.hand || []).forEach(function (h, idx) {
         var src = srcHand[idx];
-        var want = (src && src.id === h.id && src.revealed) ? 1 : 0;
-        if (h.revealed === want) return;
+        var same = !!(src && src.id === h.id);
+        var want = (same && src.revealed) ? 1 : 0;
+        /* v25: 상대 기기에서 [사용]/[취소]를 열고 닫은 것도 그림 그대로 따라갑니다 */
+        var wantActs = (same && src.revealed && src.acts && !src.used) ? 1 : 0;
+        if (h.revealed === want && h.acts === wantActs) return;
         h.revealed = want;
+        h.acts = wantActs;
         saveDodge();
         var rc0 = el.dodgeGrid && el.dodgeGrid.children[idx];
         paintDodgeActions(rc0, h, idx);
@@ -4172,14 +4235,22 @@
       dealDodgeCards();
     } else if (ev.kind === 'reveal') {
       var re = (App.dodge.hand || [])[i];
-      if (re) re.revealed = 1;
+      if (re) { re.revealed = 1; re.acts = 0; }
       var rc = el.dodgeGrid && el.dodgeGrid.children[i];
       paintDodgeActions(rc, re, i);
       Sfx.unlock();
       Sfx.dodgeFlip();
+    } else if (ev.kind === 'actions') {
+      /* 다른 기기에서 앞면을 한 번 더 눌러 [사용]/[취소]가 뜸 */
+      var ae = (App.dodge.hand || [])[i];
+      if (ae && !ae.used && dodgeEntryState(ae) === 'ready') { ae.revealed = 1; ae.acts = 1; }
+      var ac = el.dodgeGrid && el.dodgeGrid.children[i];
+      paintDodgeActions(ac, ae, i);
+      Sfx.unlock();
+      Sfx.tap();
     } else if (ev.kind === 'hide') {
       var he = (App.dodge.hand || [])[i];
-      if (he && dodgeEntryState(he) !== 'active') he.revealed = 0;
+      if (he && dodgeEntryState(he) !== 'active') { he.revealed = 0; he.acts = 0; }
       var hc = el.dodgeGrid && el.dodgeGrid.children[i];
       paintDodgeActions(hc, he, i);
       if (Dodge.open) closeDodgeCard(true);
@@ -4229,6 +4300,12 @@
       Sfx.unlock();
       Sfx.reroll();
     } else if (ev.kind === 'cancel') {
+      var ce = (App.dodge.hand || [])[i];
+      if (ce && !ce.used && ce.acts) {
+        ce.acts = 0;
+        var ccell = el.dodgeGrid && el.dodgeGrid.children[i];
+        paintDodgeActions(ccell, ce, i);
+      }
       if (Dodge.open) closeDodgeCard(true);
     }
   }
@@ -5015,7 +5092,7 @@
         if (cb) {
           ev.preventDefault();
           ev.stopPropagation();
-          hideDodgeCard(num(cb.dataset.cancel, 0));
+          hideDodgeActions(num(cb.dataset.cancel, 0));
           return;
         }
         /* 🔄 카드 한 장만 다시 뽑기 — 카드가 열리지 않게 먼저 처리합니다 */
@@ -5043,9 +5120,15 @@
         var entry = App.dodge.hand[i];
         if (!entry) return;
         if (entry.used) { toast('🔥 이미 소각된 카드예요', 1500); return; }
-        /* 뒷면 → 그 자리에서 3D로 돌려 앞면 + [사용]/[취소] */
+        /* 1번째 터치: 뒷면 → 3D로 돌려 가림 없는 앞면(그림·효과)만 */
         if (!entry.revealed) { revealDodgeCard(i); return; }
-        /* 이미 펼쳐진 카드 → 크게 보기 */
+        /* 2번째 터치: 앞면 → [🔥 사용]/[↩️ 취소] · 한 번 더 누르면 다시 깨끗한 앞면 */
+        if (dodgeEntryState(entry) === 'ready') {
+          if (!entry.acts) showDodgeActions(i);
+          else hideDodgeActions(i);
+          return;
+        }
+        /* 발동 중인 카드 → 크게 보기 */
         openDodgeBig(i);
       });
     }
@@ -5063,7 +5146,7 @@
         ev.stopPropagation();
         Sfx.unlock();
         if (ub) useDodgeCardGrid(num(ub.dataset.use, 0));
-        else if (cb) hideDodgeCard(num(cb.dataset.cancel, 0));
+        else if (cb) hideDodgeActions(num(cb.dataset.cancel, 0));
         else if (zb) openDodgeBig(num(zb.dataset.zoom, 0));
         else rerollDodgeCard(num(rb.dataset.re, 0));
       });
@@ -6005,6 +6088,7 @@
               var lf = C.dodgeLeft(h, nowD);
               return {
                 id: h.id, name: c.name || '', star: c.star || 0, used: !!h.used,
+                revealed: !!h.revealed, acts: !!h.acts,
                 durationSec: C.dodgeDuration(h.id),
                 startedAt: h.startedAt || 0, endsAt: h.endsAt || 0,
                 state: dodgeEntryState(h, nowD),
@@ -6111,7 +6195,7 @@
       /* 검증용: 지정한 카드 id로 손패를 바꿉니다 (카드 모양·문구 확인) */
       dodgeSetHand: function (ids) {
         var hand = (ids || []).map(function (id) {
-          return { id: String(id), used: 0, revealed: 0, startedAt: 0, endsAt: 0 };
+          return { id: String(id), used: 0, revealed: 0, acts: 0, startedAt: 0, endsAt: 0 };
         });
         App.dodge.hand = C.normalizeDodgeHand(hand);
         App.dodge.drawCount = Math.max(1, Math.min(C.DODGE.HAND_MAX, App.dodge.hand.length));

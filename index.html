@@ -740,6 +740,28 @@
     font-variant-numeric:tabular-nums; white-space:nowrap;
   }
 
+  /* v40 — 타바타 진행 중 한 줄 조절 바 (상단 설정 바 안 · 음악 볼륨 + 노래 타이밍) */
+  .tab-live{
+    display:flex; align-items:center; gap:6px 14px; flex-wrap:wrap; width:100%; min-width:0;
+    padding:3px 2px 1px;
+  }
+  .tab-live[hidden]{display:none}
+  .tl-row{
+    display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 240px;
+    padding:0 8px; height:30px; border-radius:10px; background:#f8fafc; border:1px solid var(--line);
+    box-sizing:border-box;
+  }
+  .tl-row[hidden]{display:none}
+  .tl-ico{flex:0 0 auto; font-size:12px; line-height:1}
+  .tl-lab{flex:0 0 auto; font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap}
+  .tl-range{flex:1 1 auto; min-width:60px; height:20px; margin:0; accent-color:var(--gold); cursor:pointer}
+  .tl-val,.tl-time{
+    flex:0 0 auto; font-size:11px; font-weight:900; color:var(--ink2);
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .tl-val{min-width:34px; text-align:right}
+  .tl-time{min-width:70px; text-align:left}
+
   /* 무대: 큰 카운트다운 */
   .tab-display{
     position:relative; flex:1 1 auto; min-height:0; overflow:hidden;
@@ -2873,6 +2895,10 @@
 
     /* 타바타 모바일 */
     .tab-set{padding:7px 8px; gap:6px 8px; border-radius:14px}
+    .tab-live{gap:5px 8px; padding:2px 0 0}
+    .tl-row{flex:1 1 100%; height:28px; padding:0 7px}
+    .tl-lab{font-size:10.5px}
+    .tl-val,.tl-time{font-size:10.5px}
     .tab-grp{flex:0 1 auto; max-width:100%}
     .tab-grp .stepper{padding:3px}
     .tab-grp .stepper b{min-width:46px; font-size:14px}
@@ -3850,7 +3876,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.39 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.40 🔄</span>
     </div>
   </section>
 
@@ -3958,6 +3984,19 @@
           <button type="button" data-view="group" class="on" aria-pressed="true" title="한 동작씩 크게 보기 (V)">👤 다같이</button>
           <button type="button" data-view="stations" aria-pressed="false" title="1번~N번 고깔을 한눈에 (V)">🚩 구역별 전체</button>
         </div>
+      </div>
+      <!-- v40 — 타바타 진행 중 상단 흰색 바 안의 한 줄 조절 바 (음악 볼륨 · 노래 타이밍) -->
+      <div class="tab-live" id="tabLive" hidden>
+        <label class="tl-row tl-vol" for="tabLiveVol">
+          <span class="tl-ico" aria-hidden="true">🎵</span><span class="tl-lab">음악</span>
+          <input type="range" class="tl-range" id="tabLiveVol" min="0" max="100" step="5" value="70" aria-label="타바타 진행 중 음악 볼륨" />
+          <b class="tl-val" id="tabLiveVolVal">70%</b>
+        </label>
+        <span class="tl-row tl-seek" id="tabLiveSeekRow" hidden>
+          <span class="tl-ico" aria-hidden="true">⏩</span>
+          <b class="tl-time" id="tabLiveTime">0:00 / 0:00</b>
+          <input type="range" class="tl-range" id="tabLiveSeek" min="0" max="0" step="1" value="0" aria-label="타바타 진행 중 노래 재생 위치" />
+        </span>
       </div>
       <div class="tab-cfg" id="tabCfg">
       <div class="tab-grp">
@@ -4795,10 +4834,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=36"></script>
-<script src="js/core.js?v=39"></script>
-<script src="js/sfx.js?v=39"></script>
-<script src="js/bgm.js?v=39"></script>
-<script src="js/app.js?v=39"></script>
+<script src="js/word-art.js?v=40"></script>
+<script src="js/core.js?v=40"></script>
+<script src="js/sfx.js?v=40"></script>
+<script src="js/bgm.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>

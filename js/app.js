@@ -760,7 +760,7 @@
   }
 
   /* 주사위를 굴립니다. remoteValue/remoteAt 은 폰↔PC 연동으로 받은 결과 */
-  function rollDice(remoteValue, remoteAt) {
+  function rollDice(remoteValue, remoteAt, silent) {
     if (!el.diceCube || App.dice.rolling) return;
     var pip = dicePipMode();
     var val = diceClamp(remoteValue == null ? diceRandom() : remoteValue);
@@ -819,8 +819,10 @@
       }, Math.round(Dice.ROLL_MS * 0.62));
     }
 
-    Sfx.unlock();
-    Sfx.diceRoll(Dice.ROLL_MS);
+    if (!silent) {
+      Sfx.unlock();
+      Sfx.diceRoll(Dice.ROLL_MS);
+    }
     /* 폰↔PC: 같은 순간에 PC(TV)도 같이 굴러가도록 바로 보냅니다 */
     if (!remoteAt) publishNow();
 
@@ -828,7 +830,7 @@
       clearInterval(App.dice.tick);
       App.dice.tick = 0;
       el.viewDice.classList.add('landed');
-      Sfx.diceLand();
+      if (!silent) Sfx.diceLand();
     }, Dice.ROLL_MS);
 
     App.dice.t2 = setTimeout(function () {
@@ -839,7 +841,7 @@
       el.diceRollBtn.disabled = false;
       App.dice.rolling = false;
       App.dice.lastMs = Math.round(nowMs() - t0);
-      Sfx.diceResult();
+      if (!silent) Sfx.diceResult();
     }, Dice.ROLL_MS + Dice.SHOW_GAP);
   }
 
@@ -3855,6 +3857,7 @@
     /* 출발 전(또는 일시정지)에 고른 지점은 '시작 위치'로 기억 */
     if (remember) { Tab.startAt = x; publishSoon(); }
     renderMusicSeek();
+    renderTabataLive();
   }
 
   function renderMusicSeek() {
@@ -3873,6 +3876,46 @@
     var live = Tab.running && !Tab.paused;
     var txt = (live ? '' : '시작 ') + fmtTime(cur) + ' / ' + fmtTime(d);
     if (el.tabSeekTime.textContent !== txt) el.tabSeekTime.textContent = txt;
+  }
+
+  /* v40 — 타바타 진행 중 상단 흰색 설정 바 안의 한 줄 조절 바
+     · 🎵 음악 볼륨(0~100%) : 설정 화면의 #tabVol 과 같은 값(App.tabata.volume · 기기별 localStorage)
+     · ⏩ 노래 타이밍(시크바) : 진행·일시정지 중 모두 audio.currentTime 을 즉시 옮깁니다 */
+  function renderTabataLive() {
+    if (!el.tabLive) return;
+    var active = !!(Tab.running || Tab.paused);
+    if (el.tabLive.hidden === active) el.tabLive.hidden = !active;
+    if (!active) return;
+    var pct = Math.round(Math.max(0, Math.min(1, num(App.tabata.volume, 0.7))) * 100);
+    if (el.tabLiveVol && !Tab.liveVolDrag) {
+      var vp = String(pct);
+      if (el.tabLiveVol.value !== vp) el.tabLiveVol.value = vp;
+    }
+    if (el.tabLiveVolVal) {
+      var vt = pct + '%';
+      if (el.tabLiveVolVal.textContent !== vt) el.tabLiveVolVal.textContent = vt;
+    }
+    var d = musicDuration();
+    var on = !!Tab.fileName && d > 0;
+    if (el.tabLiveSeekRow) {
+      if (el.tabLiveSeekRow.hidden === on) el.tabLiveSeekRow.hidden = !on;
+    }
+    if (!on) return;
+    var max = String(Math.max(1, Math.round(d)));
+    if (el.tabLiveSeek.max !== max) el.tabLiveSeek.max = max;
+    var cur = Tab.liveSeekDrag ? num(el.tabLiveSeek.value, 0) : musicPos();
+    cur = Math.max(0, Math.min(d, cur));
+    if (!Tab.liveSeekDrag) {
+      var sv = String(Math.round(cur));
+      if (el.tabLiveSeek.value !== sv) el.tabLiveSeek.value = sv;
+    }
+    var txt = fmtTime(cur) + ' / ' + fmtTime(d);
+    if (el.tabLiveTime.textContent !== txt) el.tabLiveTime.textContent = txt;
+  }
+  function syncTabVolInputs() {
+    var v = String(Math.round(Math.max(0, Math.min(1, App.tabata.volume)) * 100));
+    if (el.tabVol && el.tabVol.value !== v) el.tabVol.value = v;
+    renderTabataLive();
   }
 
   function fadeVolume(level, ms) {
@@ -3917,6 +3960,7 @@
     App.tabata.volume = Math.max(0, Math.min(1, v));
     if (Tab.audio) Tab.audio.volume = App.tabata.volume;
     saveTabata();
+    syncTabVolInputs();
   }
 
   /* ---------- 영어 코치 (TTS) + 음악 더킹 ---------- */
@@ -4226,6 +4270,7 @@
     el.tabVol.value = String(Math.round(App.tabata.volume * 100));
     renderLapsChips();
     renderMusicSeek();
+    syncTabVolInputs();
   }
 
   /* ---------- 카드 → 타바타 이어하기 ---------- */
@@ -4333,6 +4378,7 @@
     /* 달리는 중 + 설정 접힘 = 무대를 크게 (구역 카드 그림·이름도 키움) */
     if (el.viewTabata) el.viewTabata.classList.toggle('run-big', !open && Tab.running && !Tab.paused);
     if (el.tabQueueBar) el.tabQueueBar.hidden = !queueBarShown();
+    renderTabataLive();
   }
 
   function tabataView() {
@@ -4536,6 +4582,7 @@
     markQueueActive(queueStateIndex(st));
     renderTabataStations(st);
     renderMusicSeek();
+    renderTabataLive();
   }
 
   /* =========================================================
@@ -4555,6 +4602,8 @@
     lastRemoteAt: 0, lastKey: '', applying: false, timer: 0,
     /* v39: 이 기기의 단조 증가 스냅샷 번호 · 마지막 로컬 조작 시각(서버 기준 ms) */
     seq: 0, lastLocalAt: 0,
+    /* v40: 원격 효과음 — 연결한 시각(서버 기준 ms). 이보다 오래된 스냅샷(최초 입장·옛 상태)은 조용히 건너뜁니다 */
+    sfxArmedAt: 0, sfxToken: 0,
     songs: [],        /* 방(songmeta)의 노래 목록 */
     local: [],        /* 이 기기(IndexedDB)의 노래 */
     idbPromise: null
@@ -4852,12 +4901,16 @@
     Sync.lastKey = '';
     Sync.lastLocalAt = 0;
     Sync.seq = 0;
+    Sync.sfxArmedAt = 0;
+    Sync.sfxToken++;
     Sync.applying = false;
     clearTimeout(Sync.timer);
     if (!keepRoom) Sync.room = '';
   }
 
   function syncConnect(rawRoom, auto) {
+    /* v40: 방 입장 버튼 클릭(사용자 제스처) 안에서 PC 브라우저의 오디오 잠금을 확실히 풉니다 */
+    try { Sfx.unlock(); } catch (e) {}
     var room = C.normalizeRoomCode(rawRoom == null ? '' : rawRoom);
     if (!String(rawRoom == null ? '' : rawRoom).replace(/[^0-9]/g, '')) {
       syncStatus('⚠ 방 번호 4자리를 넣어 주세요', 'err');
@@ -4900,6 +4953,9 @@
           Draw.lastEvAt = 0;
           Dodge.armedAt = syncServerNow();
           Dodge.lastEvAt = 0;
+          /* v40: 이 시각 이후에 만들어진 원격 변화만 수신 기기에서 효과음으로 재생 (최초 입장 스냅샷은 조용히) */
+          Sync.sfxArmedAt = syncServerNow();
+          Sync.sfxToken++;
           /* v39: 새 연결에서는 방의 기존 화면을 일단 그대로 따라갑니다 (내 화면 시각을 0으로) */
           Sync.lastRemoteAt = 0;
           Sync.lastLocalAt = 0;
@@ -5163,6 +5219,76 @@
   }
 
   /* 폰에서 굴린 주사위 결과를 이 화면(PC/TV)에서도 같은 숫자로 보여 줍니다 */
+  /* v40 — 원격 효과음: 방에 연결된 뒤 새로 만들어진 스냅샷인지 */
+  function remoteSfxFresh(n) {
+    var at = Number(n && n.updatedAt) || 0;
+    return at > (Sync.sfxArmedAt || 0);
+  }
+
+  /* 카드 딜링 소리: 촤라락 → 카드가 한 장씩 놓이는 소리 (수신 기기도 같은 박자로) */
+  function remoteSfxDeal(cards) {
+    var tok = ++Sync.sfxToken;
+    Sfx.unlock();
+    Sfx.riffle();
+    (cards || []).forEach(function (c, i) {
+      setTimeout(function () {
+        if (tok !== Sync.sfxToken) return;
+        Sfx.dealCard(i);
+      }, 240 + i * 90);
+    });
+  }
+
+  function flashBossRemote() {
+    if (!el.flash || App.view !== 'play') return;
+    el.flash.classList.remove('on');
+    void el.flash.offsetWidth;
+    el.flash.classList.add('on');
+    if (navigator.vibrate) { try { navigator.vibrate([30, 40, 70]); } catch (e) {} }
+  }
+
+  /* 원격에서 바뀐 카드 내용을 보고 알맞은 효과음을 고릅니다 (수신 기기의 음소거·볼륨 설정은 Sfx 가 그대로 따름) */
+  function playRemoteCardSfx(prev, next) {
+    var prevN = prev.length, nextN = next.length;
+    var shared = 0;
+    next.forEach(function (c) { prev.forEach(function (p) { if (p.id === c.id) shared++; }); });
+    /* 새로 뽑기(딜링): 카드가 없었다가 생겼거나, 구성이 절반 넘게 바뀜 */
+    var newDeal = prevN === 0 || prevN !== nextN || shared < Math.min(prevN, nextN) / 2;
+    if (newDeal) { remoteSfxDeal(next); return; }
+    var rerolled = 0, flips = [];
+    next.forEach(function (c, i) {
+      var p = prev[i];
+      if (!p) return;
+      if (p.id !== c.id) { rerolled++; return; }
+      if (!p.flipped && c.flipped) flips.push(i);
+    });
+    if (rerolled) { Sfx.unlock(); Sfx.reroll(); }
+    if (!flips.length) return;
+    if (flips.length === 1) {
+      var only = next[flips[0]];
+      Sfx.unlock();
+      Sfx.flip(only.boss);
+      if (only.boss) flashBossRemote();
+      return;
+    }
+    /* 여러 장 한꺼번에(전체 뒤집기) — 120ms 간격으로 짠! → 다 뒤집히면 팡파르 */
+    var tok = ++Sync.sfxToken;
+    flips.forEach(function (idx, k) {
+      setTimeout(function () {
+        if (tok !== Sync.sfxToken) return;
+        Sfx.unlock();
+        Sfx.flip(next[idx].boss);
+        if (next[idx].boss) flashBossRemote();
+      }, k * 120);
+    });
+    var allFlipped = next.every(function (c) { return c.flipped; });
+    if (allFlipped && flips.length >= 2) {
+      setTimeout(function () {
+        if (tok !== Sync.sfxToken) return;
+        Sfx.fanfare();
+      }, flips.length * 120 + 260);
+    }
+  }
+
   function applyRemoteDice(n) {
     var d = n.dice || {};
     /* 숫자 범위도 같이 맞춥니다 (폰에서 1~10으로 바꾸면 PC도 1~10) */
@@ -5181,13 +5307,16 @@
     if (at && App.dice.at && at <= App.dice.at) return;
     App.dice.at = at || App.dice.at;
     if (App.view !== 'dice') return;
-    rollDice(val, at || App.dice.at);
+    /* v40: 연결 직후 최초 스냅샷의 옛 굴림은 소리 없이 결과만 맞춥니다 */
+    var fresh = at > (Sync.sfxArmedAt || 0);
+    rollDice(val, at || App.dice.at, !fresh);
   }
 
   /* 폰에서 뽑은 칸·새 뽑기판·테마·시트를 이 화면(PC/TV)에도 그대로 */
   function applyRemoteDraw(n) {
     var d = n.draw;
     if (!d || typeof d !== 'object') return;
+    var sfxF = remoteSfxFresh(n);
     /* 예전 버전(v18 이하)이 보낸 스냅샷에는 draw 가 없습니다 — 이 기기의 뽑기판을 지우지 않습니다 */
     if (!n.raw || !n.raw.draw || typeof n.raw.draw !== 'object') return;
     var sheets = (d.sheets && d.sheets.length) ? d.sheets : null;
@@ -5233,6 +5362,8 @@
         App.draw.ev = d.ev;
       }
       saveDraw();
+      /* v40: 다른 기기에서 새 뽑기판을 만들면 수신 기기에서도 섞는 소리 */
+      if (sfxF && boardChanged && !sheetChanged) { Sfx.unlock(); Sfx.riffle(); }
       if (boardChanged || sheetChanged) {
         Draw.gridSig = '';
         /* 시트를 바꿔 온 경우 그 시트에 남아 있던 지난 당첨은 다시 띄우지 않습니다 */
@@ -5272,6 +5403,7 @@
   function applyRemoteDodge(n) {
     var d = n.dodge;
     if (!d || typeof d !== 'object') return;
+    var sfxF = remoteSfxFresh(n);
     /* 예전 버전이 보낸 스냅샷에는 dodge 가 없습니다 — 이 기기의 손패를 지우지 않습니다 */
     if (!n.raw || !n.raw.dodge || typeof n.raw.dodge !== 'object') return;
 
@@ -5346,8 +5478,17 @@
       var mountChanged = mt.at > lm.at;
       /* 경기 타이머가 멈추면서 함께 얼린 카드도 이 화면에 그대로 (손패의 paused · pausedLeftMs) */
       if (mountChanged) {
+        var prevMStatus = lm.status;
         App.match = mt;
         renderDodgeMatch(true);
+        /* v40: 다른 기기에서 시작/일시정지/종료/초기화한 경기 타이머 소리도 이 기기에서 */
+        if (sfxF && mt.status !== prevMStatus) {
+          Sfx.unlock();
+          if (mt.status === 'running') Sfx.matchStart();
+          else if (mt.status === 'paused') Sfx.matchPause();
+          else if (mt.status === 'ended') Sfx.matchEnd();
+          else if (mt.status === 'idle') Sfx.tap();
+        }
       }
     }
     /* 뒤집힘은 손패 신호에 넣지 않고 따로 맞춥니다 — 카드가 3D로 돌아가는 모습이 보이게
@@ -5385,6 +5526,9 @@
     if (ev.kind === 'deal') {
       Dodge.gridSig = '';
       renderDodgeGrid(true);
+      Sfx.unlock();
+      Sfx.riffle();
+      Sfx.dodgeDeal();
       dealDodgeCards(evSheet.id);
     } else if (ev.kind === 'reveal') {
       var re = (evSheet.hand || [])[i];
@@ -5412,6 +5556,8 @@
     } else if (ev.kind === 'flip') {
       Dodge.ctx = evCtx;
       showDodgeCard(i, true);
+      Sfx.unlock();
+      Sfx.dodgeFlip();
     } else if (ev.kind === 'start') {
       /* 다른 기기에서 시간제 카드를 발동 — 이 화면 카드에도 타이머가 돕니다 */
       if (Dodge.open && Dodge.i === i && dodgeCurSheet().id === evSheet.id) closeDodgeCard(true);
@@ -5434,10 +5580,10 @@
         setTimeout(function () { closeDodgeCard(); }, 700);
       }
     } else if (ev.kind === 'use') {
+      Sfx.unlock();
+      Sfx.dodgeBurn();
       if (Dodge.open && Dodge.i === i && dodgeCurSheet().id === evSheet.id) {
         Dodge.burning = true;
-        Sfx.unlock();
-        Sfx.dodgeBurn();
         if (el.dodgeOv) el.dodgeOv.classList.add('burning');
         spawnDodgeEmbers(48);
         setTimeout(function () { if (el.dodgeOv) el.dodgeOv.classList.add('charred'); }, 480);
@@ -5472,6 +5618,8 @@
         paintDodgeActions(ccell, ce, i);
       }
       if (Dodge.open) closeDodgeCard(true);
+      Sfx.unlock();
+      Sfx.tap();
     }
   }
 
@@ -5492,11 +5640,16 @@
     var cards = (n.cards || []).map(syncCardObj);
     var sig = cards.map(function (c) { return c.id + (c.flipped ? '*' : ''); }).join('|');
     if (sig === (App._syncCardSig || '')) return;
+    var prev = (App.cards || []).map(function (c) {
+      return { id: String(c.id || ''), boss: !!c.boss, flipped: !!c.flipped };
+    });
     App._syncCardSig = sig;
     App.drawToken++;
     App.flipToken++;
     App.cards = cards;
     App.phase = cards.length ? 'dealt' : 'idle';
+    /* v40: 연결된 뒤 원격에서 바뀐 카드만 수신 기기에서도 효과음 재생 (최초 스냅샷은 조용히) */
+    if (cards.length && remoteSfxFresh(n)) playRemoteCardSfx(prev, cards);
     if (App.mode !== 'tabata') {
       renderStage();
       requestAnimationFrame(layout);
@@ -7986,6 +8139,27 @@
       Tab.seekDrag = false;
       seekMusic(num(el.tabSeek.value, 0), !(Tab.running && !Tab.paused));
     });
+    /* v40: 타바타 진행 화면 한 줄 조절 바 — 음악 볼륨 · 노래 타이밍 */
+    if (el.tabLiveVol) {
+      el.tabLiveVol.addEventListener('input', function () {
+        Tab.liveVolDrag = true;
+        setVolume(num(el.tabLiveVol.value, 70) / 100);
+      });
+      el.tabLiveVol.addEventListener('change', function () {
+        Tab.liveVolDrag = false;
+        setVolume(num(el.tabLiveVol.value, 70) / 100);
+      });
+    }
+    if (el.tabLiveSeek) {
+      el.tabLiveSeek.addEventListener('input', function () {
+        Tab.liveSeekDrag = true;
+        seekMusic(num(el.tabLiveSeek.value, 0), !(Tab.running && !Tab.paused));
+      });
+      el.tabLiveSeek.addEventListener('change', function () {
+        Tab.liveSeekDrag = false;
+        seekMusic(num(el.tabLiveSeek.value, 0), !(Tab.running && !Tab.paused));
+      });
+    }
     el.tabStart.addEventListener('click', function () { tabataStart(); });
     el.tabCfgBtn.addEventListener('click', function () {
       Tab.cfgOpen = !tabCfgOpen();
@@ -8727,6 +8901,12 @@
     el.tabSeek = $('#tabSeek');
     el.tabSeekWrap = $('#tabSeekWrap');
     el.tabSeekTime = $('#tabSeekTime');
+    el.tabLive = $('#tabLive');
+    el.tabLiveVol = $('#tabLiveVol');
+    el.tabLiveVolVal = $('#tabLiveVolVal');
+    el.tabLiveSeekRow = $('#tabLiveSeekRow');
+    el.tabLiveSeek = $('#tabLiveSeek');
+    el.tabLiveTime = $('#tabLiveTime');
     el.tabBadge = $('#tabBadge');
     el.tabCount = $('#tabCount');
     el.tabRound = $('#tabRound');
@@ -8772,7 +8952,13 @@
     /* 코치 목소리 mp3는 첫 화면에서 미리 받아 둡니다
        (탭하기 전에도 받기 시작 → 시작 버튼에서 바로, 0ms로 재생) */
     preloadVoice();
-    document.addEventListener('pointerdown', function () { Sfx.unlock(); preloadVoice(); }, { once: true });
+    /* v40: PC(TV)가 한 번도 화면을 누르지 않은 채 실시간 연동만 보고 있어도
+       첫 사용자 제스처(터치·마우스·키)에서 AudioContext 잠금을 확실히 풀어 둡니다.
+       듣기 전용(수신) 중에도 같은 함수가 불리므로 {once} 없이 항상 깨워 둡니다. */
+    var wakeAudio = function () { Sfx.unlock(); preloadVoice(); };
+    document.addEventListener('pointerdown', wakeAudio, { capture: true, passive: true });
+    document.addEventListener('touchstart', wakeAudio, { capture: true, passive: true });
+    document.addEventListener('keydown', wakeAudio, true);
 
     el.fEmoji.innerHTML = C.PRESET_EMOJI.map(function (e) {
       return '<button type="button">' + e + '</button>';
@@ -8867,6 +9053,7 @@
         return {
           view: App.view,
           snd: sndState(),
+          audio: Sfx.audioState ? Sfx.audioState() : null,
           backLabel: backLabel(),
           tabataReturnTo: App.tabataReturnTo || '',
           mode: App.mode,
@@ -8927,7 +9114,15 @@
             volume: Tab.audio ? Tab.audio.volume : 0,
             duckLevel: DUCK_LEVEL,
             ducking: !!(Tab.audio && Tab.url && Tab.audio.volume <= DUCK_LEVEL * App.tabata.volume + 0.03),
-            time: Tab.audio ? Tab.audio.currentTime : 0
+            time: Tab.audio ? Tab.audio.currentTime : 0,
+            liveShown: !!(el.tabLive && !el.tabLive.hidden),
+            liveVol: el.tabLiveVol ? el.tabLiveVol.value : '',
+            liveVolLabel: el.tabLiveVolVal ? el.tabLiveVolVal.textContent : '',
+            liveSeek: el.tabLiveSeek ? el.tabLiveSeek.value : '',
+            liveSeekMax: el.tabLiveSeek ? el.tabLiveSeek.max : '',
+            liveSeekRow: !!(el.tabLiveSeekRow && !el.tabLiveSeekRow.hidden),
+            liveTime: el.tabLiveTime ? el.tabLiveTime.textContent : '',
+            settingsVol: el.tabVol ? el.tabVol.value : ''
           },
           voice: Sfx.voiceInfo ? Sfx.voiceInfo() : { gain: 1, limiter: false },
           spoken: Tab.spoken.slice(),
@@ -8952,6 +9147,7 @@
             lastLocalAt: Sync.lastLocalAt,
             offset: Sync.offset,
             seq: Sync.seq,
+            sfxArmedAt: Sync.sfxArmedAt,
             viewAt: App.viewAt,
             navAt: history.state && history.state.d,
             pill: el.syncPill ? el.syncPill.textContent : ''

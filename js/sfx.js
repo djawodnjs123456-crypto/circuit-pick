@@ -12,6 +12,7 @@
   var enabled = true;
   var volume = 1;        /* v37 — 스피커 팝업의 🔔 효과음 볼륨 (0~1, 마스터 게인에 곱해집니다) */
   var noiseBuf = null;
+  var primed = false;    /* v40 — 첫 제스처에서 무음 버퍼 1개 재생(iOS 사파리 잠금 해제) */
 
   /* ---------- 출력단 (v36: 도장 스피커·빔프로젝터에서도 또렷하게) ----------
    * 효과음마다 게인을 하나하나 올리면 큰 소리에서 찌그러지므로,
@@ -45,10 +46,37 @@
       lim.connect(ctx.destination);
       masterLimiter = lim;
     }
-    if (ctx.state === 'suspended' && ctx.resume) {
-      try { ctx.resume(); } catch (e) {}
+    /* v40 — PC(TV)가 한 번도 화면을 누르지 않았어도 첫 사용자 제스처 안에서 이 함수가 불리면
+       바로 깨어나도록: suspended·interrupted 모두 resume 하고(Ctrl+C 대비) promise 거부는 조용히 넘깁니다.
+       iOS 사파리는 제스처 안에서 무음 버퍼를 한 번 재생해 둬야 다음 재생이 막히지 않습니다. */
+    if (ctx.state !== 'running' && ctx.resume) {
+      try {
+        var pr = ctx.resume();
+        if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    }
+    if (!primed) {
+      primed = true;
+      try {
+        var sb = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+        var ss = ctx.createBufferSource();
+        ss.buffer = sb;
+        ss.connect(ctx.destination);
+        ss.start(0);
+      } catch (e) {}
     }
     return ctx;
+  }
+
+  /* 검증용: 오디오 잠금 상태 (수신 기기에서 실제로 소리가 날 수 있는 상태인지) */
+  function audioState() {
+    return {
+      created: !!ctx,
+      state: ctx ? ctx.state : 'none',
+      enabled: enabled,
+      volume: volume,
+      primed: primed
+    };
   }
 
   function ready() {
@@ -663,6 +691,7 @@
     wordEnd: wordEnd,
     setVolume: setVolume,
     getVolume: getVolume,
+    audioState: audioState,
     masterInfo: masterInfo,
     loadClips: loadClips,
     hasClip: hasClip,

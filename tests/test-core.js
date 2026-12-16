@@ -1704,39 +1704,40 @@
     eq('v33 스무고개: 받침 힌트 (사과 0개 · 강아지 1개)', [C.wordQuizHints(byWord['사과']).indexOf('이름에 받침이 있는 글자가 하나도 없어요') >= 0, C.wordQuizHints(byWord['강아지']).filter(function (s) { return s.indexOf('받침이 있는 글자가') >= 0; })[0]], [true, '이름에 받침이 있는 글자가 1개 있어요']);
   })();
 
-  /* ---------------- v33: 🖼️ 그림과 단어 1:1 ---------------- */
+  /* ---------------- v34: 🖼️ 그림과 단어 1:1 — 104개 3D 일러스트(WebP) ---------------- */
   (function () {
     var W = C.WORD_ITEMS;
-    var keyOf = function (x) { return x.svg ? 'svg:' + x.svg : 'emoji:' + x.emoji; };
+    var keyOf = function (x) { return x.art ? 'art:' + x.art : 'emoji:' + x.emoji; };
     var keys = {}, bad = [], dups = [], noPic = [];
     var artCount = 0;
     W.forEach(function (x) {
-      if (x.svg) artCount++;
-      if (!x.svg && !x.emoji) noPic.push(x.word);
+      if (x.art) {
+        artCount++;
+        if (x.art !== 'assets/word-art/' + x.word + '.webp') bad.push('경로 ' + x.word + '=' + x.art);
+        if (x.svg) bad.push('svg남음 ' + x.word);
+      }
+      if (!x.art && !x.emoji) noPic.push(x.word);
       var k = keyOf(x);
       if (keys[k]) dups.push(x.word + ' = ' + keys[k]);
       else keys[k] = x.word;
-      if (x.svg) {
-        if (x.svg.indexOf('<svg') !== 0) bad.push('svg형식 ' + x.word);
-        if (x.svg.indexOf('viewBox="0 0 100 100"') < 0) bad.push('viewBox ' + x.word);
-        if (x.svg.length < 120) bad.push('svg짧음 ' + x.word);
-        if (x.svg.indexOf('undefined') >= 0 || x.svg.indexOf('NaN') >= 0) bad.push('svg깨짐 ' + x.word);
-      }
     });
-    eq('v33 그림: 300개 모두 그림(이모지 또는 직접 그린 SVG)이 있음', noPic, []);
-    eq('v33 그림: 300개 시각 키가 모두 1:1 (같은 이모지·같은 그림 중복 0)', dups.slice(0, 6), []);
-    eq('v33 그림: 직접 그린 SVG 형식 검증 (viewBox·깨진 값 없음)', bad.slice(0, 6), []);
-    ok('v33 그림: 직접 그린 SVG ' + artCount + '개', artCount >= 100, String(artCount));
+    eq('v34 그림: 300개 모두 그림(이모지 또는 3D 일러스트 WebP)이 있음', noPic, []);
+    eq('v34 그림: 300개 시각 키가 모두 1:1 (같은 이모지·같은 그림 중복 0)', dups.slice(0, 6), []);
+    eq('v34 그림: 일러스트 경로 = assets/word-art/{단어}.webp · SVG 없음', bad.slice(0, 6), []);
+    eq('v34 그림: 3D 일러스트(WebP) 단어는 정확히 104개 · 이모지 1:1은 196개 그대로', [artCount, W.filter(function (x) { return !x.art; }).length], [104, 196]);
+    var map = (typeof window !== 'undefined' && window.WORD_ART) || {};
+    eq('v34 그림: WORD_ART 도감 키 104개 · 모두 경로 문자열', [Object.keys(map).length, Object.keys(map).filter(function (w) { return map[w] !== 'assets/word-art/' + w + '.webp'; })], [104, []]);
+    eq('v34 그림: WORD_ART 키는 모두 실제 단어와 연결', Object.keys(map).filter(function (w) { return !W.some(function (x) { return x.word === w && x.art === map[w]; }); }), []);
     /* 이모지가 겹치던 대표 단어들이 자기 그림을 갖는지 */
     var must = ['석류', '청포도', '감', '무화과', '구아바', '머루', '홍시', '두리안', '리치', '망고스틴', '모과', '대추', '유자', '라임', '자몽', '한라봉', '금귤', '탱자', '비파', '매실', '앵두', '오디', '산딸기', '복분자', '블랙베리', '크랜베리', '아로니아', '블랙커런트', '용과', '패션프루트', '람부탄', '롱안', '사포테', '체리모야', '잭프루트', '스타프루트', '카카오', '포멜로', '황도', '백도', '개복숭아', '돌배', '산사', '으름', '꾸지뽕', '곶감', '야자', '참외', '골드키위', '다래', '키위베리', '허니듀', '노니', '브레드프루트', '타마릴로', '페피노', '그라비올라', '살락', '랑삿', '아세롤라', '쿠푸아수', '아몬드', '은행', '대추야자', '호두', '도토리', '구스베리', '피스타치오', '아사이베리', '산수유', '오미자', '구기자',
       '두꺼비', '자라', '순록', '카멜레온', '라마', '불가사리',
       '저금통', '옷장', '냉장고', '세탁기', '전기밥솥', '전자레인지', '선풍기', '팽이', '훌라후프', '지우개', '필통', '도마', '물감', '계산기', '호루라기', '물병', '빨대', '치약', '단추'];
     var miss = must.filter(function (w) {
       var it = W.filter(function (x) { return x.word === w; })[0];
-      return !it || !it.svg;
+      return !it || !it.art;
     });
-    eq('v33 그림: 이모지가 없거나 겹치던 ' + must.length + '단어 모두 직접 그린 그림', miss, []);
-    eq('v33 그림: 난이도 표시는 easy·normal·hard 3가지', C.WORD_DIFFS.map(function (x) { return x.id; }), ['easy', 'normal', 'hard']);
+    eq('v34 그림: 이모지가 없거나 겹치던 ' + must.length + '단어 모두 3D 일러스트를 가짐', miss, []);
+    eq('v34 그림: 난이도 표시는 easy·normal·hard 3가지', C.WORD_DIFFS.map(function (x) { return x.id; }), ['easy', 'normal', 'hard']);
   })();
 
   /* ---------------- v33: 난이도 전수 재분류 ---------------- */

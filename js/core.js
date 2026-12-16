@@ -2536,7 +2536,7 @@
     });
     return out;
   }
-  /* 직접 그린 그림(js/word-art.js) — 이모지가 없거나 겹치는 단어용 */
+  /* 단어 그림(js/word-art.js → assets/word-art/{단어}.webp) — 이모지가 없거나 겹치던 단어용 */
   function WORD_ART_MAP(word) {
     var map = (typeof window !== 'undefined' && window.WORD_ART) ? window.WORD_ART : null;
     if (!map) return '';
@@ -2555,7 +2555,7 @@
           .replace(/\{수\}/g, (WORD_NUM_KO[ls.length] || String(ls.length)) + ' 글자');
       });
       var art = (typeof WORD_ART_MAP === 'function' ? WORD_ART_MAP(r[2]) : '');
-      return { id: key + '-' + seq[key], topic: r[0], diff: r[1], word: r[2], emoji: r[3], svg: art, hints: hints };
+      return { id: key + '-' + seq[key], topic: r[0], diff: r[1], word: r[2], emoji: r[3], art: art, hints: hints };
     });
   })();
 

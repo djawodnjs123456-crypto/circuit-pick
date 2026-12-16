@@ -2969,6 +2969,67 @@
   .wg-big-card b{font-size:clamp(18px,2.9vh,28px); font-weight:900; color:#0f172a; letter-spacing:-.01em}
   .wg-big-card small{font-size:clamp(10.5px,1.5vh,13.5px); font-weight:700; color:var(--dim); line-height:1.5}
   .wg-big-go{position:absolute; right:clamp(10px,1.2vw,16px); top:50%; transform:translateY(-50%); font-size:clamp(20px,2.8vh,28px); color:#cbd5e1; font-weight:900; line-height:1}
+  /* 📚 단어 종류 (300개 그림 보기) 버튼 */
+  .wg-catalog-btn{
+    flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:clamp(9px,1.5vh,14px) clamp(18px,2.4vw,30px); border-radius:999px;
+    border:2px solid #bae6fd; background:linear-gradient(180deg,#ffffff,#f0f9ff);
+    color:#0369a1; box-shadow:0 8px 20px rgba(14,165,233,.16), inset 0 1px 0 #fff;
+    transition:transform .15s, box-shadow .15s, border-color .15s; max-width:100%;
+  }
+  .wg-catalog-btn:hover{transform:translateY(-2px); border-color:#7dd3fc; box-shadow:0 14px 28px rgba(14,165,233,.22)}
+  .wg-catalog-btn:active{transform:translateY(0) scale(.99)}
+  .wg-catalog-btn b{font-size:clamp(14px,2vh,18px); font-weight:900; color:#0c4a6e; white-space:nowrap}
+  .wg-catalog-btn small{font-size:clamp(11px,1.5vh,13.5px); font-weight:800; color:#0284c7; white-space:nowrap}
+
+  /* ---------- 📚 단어 종류 (300개 그림 도감) ---------- */
+  .wg-catalog{gap:clamp(6px,1.1vh,10px); min-height:0}
+  .wg-cat-tabs{flex:0 0 auto; display:flex; gap:6px; flex-wrap:wrap}
+  .wg-cat-tab{
+    padding:clamp(7px,1.15vh,10px) clamp(12px,1.6vw,18px); border-radius:999px; border:1.5px solid var(--wg-line);
+    background:#fff; font-weight:900; font-size:clamp(12px,1.7vh,15px); color:var(--ink2); white-space:nowrap; transition:.14s;
+  }
+  .wg-cat-tab:hover{background:#f8fafc}
+  .wg-cat-tab.on{color:#fff; background:linear-gradient(180deg,#38bdf8,#0284c7); border-color:#0284c7; box-shadow:0 6px 14px rgba(2,132,199,.26)}
+  .wg-cat-diffs{flex:0 0 auto; display:flex; gap:5px; flex-wrap:wrap; align-items:center}
+  .wg-cat-diff-chip{
+    padding:4px 11px; border-radius:999px; border:1.5px solid var(--wg-line); background:#fff;
+    font-size:clamp(10.5px,1.4vh,12.5px); font-weight:900; color:var(--ink2); white-space:nowrap; transition:.14s;
+  }
+  .wg-cat-diff-chip.on{background:#e0f2fe; border-color:#7dd3fc; color:#0369a1}
+  .wg-cat-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; width:100%; padding:2px 2px 12px; -webkit-overflow-scrolling:touch}
+  .wg-cat-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:clamp(7px,1vw,12px); width:min(1180px,100%); margin:0 auto}
+  .wg-cat-card{
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 6px 7px; border-radius:16px;
+    background:#fff; border:1.5px solid var(--wg-line); box-shadow:0 4px 12px rgba(15,23,42,.05); min-width:0; text-align:center;
+  }
+  .wg-cat-pic{
+    width:100%; aspect-ratio:1/1; display:grid; place-items:center; border-radius:12px; overflow:hidden;
+    font-size:clamp(40px,7vh,58px); line-height:1; background:linear-gradient(180deg,#ffffff,#f5fbff);
+  }
+  .wg-cat-pic.has-art{padding:4px}
+  .wg-cat-pic .word-art-img{width:100%; height:100%; object-fit:contain; display:block; border-radius:12px; mix-blend-mode:multiply; -webkit-user-drag:none; user-select:none}
+  .wg-cat-word{font-size:clamp(12px,1.6vh,15px); font-weight:900; color:#0f172a; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wg-cat-diff{
+    display:inline-flex; align-items:center; gap:2px; padding:1px 7px; border-radius:999px;
+    font-size:clamp(9.5px,1.25vh,11.5px); font-weight:900; white-space:nowrap;
+  }
+  .wg-cat-diff.easy{color:#047857; background:#d1fae5; border:1px solid #6ee7b7}
+  .wg-cat-diff.normal{color:#b45309; background:#fef3c7; border:1px solid #fcd34d}
+  .wg-cat-diff.hard{color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5}
+  @media (max-width:560px){
+    .wg-cat-grid{grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px}
+    .wg-cat-card{padding:6px 4px 6px; border-radius:14px}
+    .wg-cat-word{font-size:12.5px}
+    .wg-cat-tab{padding:6px 10px; font-size:12px}
+    .wg-cat-diff-chip{padding:3px 9px; font-size:11px}
+  }
+  @media (max-height:560px){
+    .wg-catalog-btn{padding:6px 16px}
+    .wg-cat-grid{grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:6px}
+    .wg-cat-card{padding:5px 4px; gap:2px}
+    .wg-cat-pic{font-size:36px}
+  }
 
   /* ---------- 공통 상단 / 뒤로가기 ---------- */
   .wg-top, .wg-play-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap; flex:0 0 auto; min-width:0}
@@ -3144,7 +3205,7 @@
     border-radius:24px; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
     transform:translateZ(1px); pointer-events:none;
   }
-  .wg-back{
+  .wg-face.wg-back{
     opacity:1; transition:opacity 0s .18s; gap:8px;
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%239ca3af' stroke-width='.7' opacity='.42'%3E%3Cpath d='M20 0 40 20 20 40 0 20Z'/%3E%3Cpath d='M20 10 30 20 20 30 10 20Z'/%3E%3C/g%3E%3C/svg%3E") center / 74px 74px,
@@ -3182,8 +3243,11 @@
     filter:drop-shadow(0 8px 12px rgba(15,23,42,.14));
   }
   .wg-front-emoji.has-art{display:flex; align-items:center; justify-content:center}
-  .wg-front-emoji svg{width:1em; height:1em; display:block}
-  .wg-front-emoji.has-art svg{width:1.4em; height:1.4em}
+  .wg-front-emoji .word-art-img{
+    width:1.55em; height:1.55em; display:block; object-fit:contain; border-radius:18%;
+    mix-blend-mode:multiply; filter:drop-shadow(0 6px 10px rgba(15,23,42,.12));
+    -webkit-user-drag:none; user-select:none;
+  }
   .wg-card.open .wg-front-emoji{animation:wgPop .46s cubic-bezier(.2,.9,.3,1.2) .18s both}
   .wg-wheel{display:flex; justify-content:center; align-items:center; gap:calc(var(--cw) * .045); margin-top:calc(var(--cw) * .04); min-height:calc(var(--cw) * .18)}
   .wg-wheel span{
@@ -3275,7 +3339,10 @@
     .wg-cloud{width:clamp(104px, 22vw, 180px); padding:11px 8px 9px}
     .wg-cloud p{font-size:clamp(10.5px,1.9vh,14px)}
   }
-  #wgCharade .wg-card{--cw:clamp(224px, min(82vw, 52vh), 470px)}
+  #wgCharade .wg-card{--cw:clamp(110px, min(82vw, 48vh), 470px)}
+  #wgCharade .wg-stage{align-items:stretch}
+  #wgCharade .wg-card-wrap{height:100%; max-height:100%; justify-content:center; gap:clamp(4px,.9vh,8px)}
+  #wgCharade .wg-under.charade{flex:0 0 auto; margin-top:clamp(2px,.5vh,6px)}
 
   /* ---------- ❓ 스무고개 (v33: 도장 TV에서도 크게 읽히도록) ---------- */
   .wg-quiz-title{
@@ -3671,7 +3738,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.33 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.34 🔄</span>
     </div>
   </section>
 
@@ -4061,6 +4128,32 @@
             <small>힌트를 하나씩 열어 정답을 찾아요<br>힌트 20단계 · 카드 공개</small></span>
             <span class="wg-big-go">›</span>
           </button>
+        </div>
+        <button type="button" class="wg-catalog-btn" id="wgCatalogBtn">
+          <b>📚 단어 종류</b><small>(300개 그림 보기)</small>
+        </button>
+      </div>
+
+      <!-- 1-2) 📚 단어 종류 — 300개 그림 도감 (v34) -->
+      <div class="wg-screen wg-catalog" id="wgCatalog" hidden>
+        <div class="wg-top">
+          <button type="button" class="wg-back" id="wgCatalogBack">← 뒤로가기</button>
+          <span class="wg-step">📚 단어 종류</span>
+          <span class="wg-prog" id="wgCatalogCount">100개</span>
+        </div>
+        <div class="wg-cat-tabs" id="wgCatalogTabs" role="tablist" aria-label="단어 주제">
+          <button type="button" class="wg-cat-tab on" data-topic="fruit" role="tab" aria-selected="true">🍎 과일 (100)</button>
+          <button type="button" class="wg-cat-tab" data-topic="animal" role="tab" aria-selected="false">🐾 동물 (100)</button>
+          <button type="button" class="wg-cat-tab" data-topic="thing" role="tab" aria-selected="false">🎒 물건 (100)</button>
+        </div>
+        <div class="wg-cat-diffs" id="wgCatalogDiffs" role="group" aria-label="난이도">
+          <button type="button" class="wg-cat-diff-chip on" data-diff="all">전체</button>
+          <button type="button" class="wg-cat-diff-chip" data-diff="easy">🌱 쉬움</button>
+          <button type="button" class="wg-cat-diff-chip" data-diff="normal">⭐ 보통</button>
+          <button type="button" class="wg-cat-diff-chip" data-diff="hard">🔥 어려움</button>
+        </div>
+        <div class="wg-cat-scroll" id="wgCatScroll">
+          <div class="wg-cat-grid" id="wgCatalogGrid" aria-live="polite"></div>
         </div>
       </div>
 
@@ -4553,9 +4646,9 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=33"></script>
-<script src="js/core.js?v=33"></script>
-<script src="js/sfx.js?v=33"></script>
-<script src="js/app.js?v=33"></script>
+<script src="js/word-art.js?v=34"></script>
+<script src="js/core.js?v=34"></script>
+<script src="js/sfx.js?v=34"></script>
+<script src="js/app.js?v=34"></script>
 </body>
 </html>

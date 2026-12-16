@@ -5835,10 +5835,12 @@
     prevRanks: null,
     roundEnded: false,
     rankKind: '',
-    solved: 0
+    solved: 0,
+    catalogTopic: 'fruit',
+    catalogDiff: 'all'
   };
 
-  var WG_SCREENS = ['menu', 'topics', 'setup', 'guess', 'quiz', 'charpick', 'charade'];
+  var WG_SCREENS = ['menu', 'catalog', 'topics', 'setup', 'guess', 'quiz', 'charpick', 'charade'];
 
   function loadWord() {
     var raw = null;
@@ -5889,7 +5891,7 @@
   /* ---------- 화면 전환 ---------- */
   function wordSetScreen(name) {
     Wg.screen = name;
-    var map = { menu: el.wgMenu, topics: el.wgTopics, setup: el.wgSetup, guess: el.wgGuess, quiz: el.wgQuiz, charpick: el.wgCharPick, charade: el.wgCharade };
+    var map = { menu: el.wgMenu, catalog: el.wgCatalog, topics: el.wgTopics, setup: el.wgSetup, guess: el.wgGuess, quiz: el.wgQuiz, charpick: el.wgCharPick, charade: el.wgCharade };
     WG_SCREENS.forEach(function (k) { if (map[k]) map[k].hidden = (k !== name); });
     if (el.viewWord) el.viewWord.dataset.screen = name;
     renderWord();
@@ -5899,11 +5901,47 @@
     if (!el.viewWord) return;
     if (App.view !== 'dice' || App.tool !== 'word') return;
     if (Wg.screen === 'setup') renderWordSetup();
+    else if (Wg.screen === 'catalog') renderWordCatalog();
     else if (Wg.screen === 'topics') el.wgTopicsMode.textContent = wordModeLabel(App.word.mode);
     else if (Wg.screen === 'guess') renderWordGuess();
     else if (Wg.screen === 'quiz') renderWordQuiz();
     else if (Wg.screen === 'charpick') renderWordCharPick();
     else if (Wg.screen === 'charade') renderWordCharade();
+  }
+
+  /* ---------- 📚 단어 종류 (300개 그림 도감) ---------- */
+  function wordCatalogCard(item) {
+    var art = item.art || (C.wordArt ? C.wordArt(item.word) : '');
+    var d = C.wordDiff(item.diff) || { emoji: '', label: item.diff || '' };
+    var pic = art
+      ? '<img class="word-art-img wg-cat-art" src="' + esc(art) + '" alt="' + esc(item.word) + '" loading="lazy" decoding="async" draggable="false">'
+      : '<span class="wg-cat-emoji" role="img" aria-label="' + esc(item.word) + '">' + esc(item.emoji) + '</span>';
+    return '<div class="wg-cat-card" data-word="' + esc(item.word) + '" data-diff="' + esc(item.diff) + '">' +
+      '<span class="wg-cat-pic' + (art ? ' has-art' : '') + '">' + pic + '</span>' +
+      '<b class="wg-cat-word">' + esc(item.word) + '</b>' +
+      '<span class="wg-cat-diff ' + esc(item.diff) + '">' + esc(d.emoji + ' ' + d.label) + '</span>' +
+      '</div>';
+  }
+
+  function renderWordCatalog() {
+    if (!el.wgCatalog) return;
+    var topic = Wg.catalogTopic || 'fruit';
+    var diff = Wg.catalogDiff || 'all';
+    var all = C.WORD_ITEMS || [];
+    var list = all.filter(function (x) { return x.topic === topic && (diff === 'all' || x.diff === diff); });
+    $$('#wgCatalogTabs .wg-cat-tab').forEach(function (b) {
+      var on = b.dataset.topic === topic;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('#wgCatalogDiffs .wg-cat-diff-chip').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.diff === diff);
+    });
+    if (el.wgCatalogCount) el.wgCatalogCount.textContent = (diff === 'all' ? topicLabelCount(topic) + '개' : list.length + '개');
+    if (el.wgCatalogGrid) el.wgCatalogGrid.innerHTML = list.map(wordCatalogCard).join('');
+  }
+  function topicLabelCount(topic) {
+    return (C.WORD_ITEMS || []).filter(function (x) { return x.topic === topic; }).length;
   }
 
   function wordCancelCountdown() {
@@ -6126,15 +6164,27 @@
 
   /* ---------- 🔤 단어 맞추기 ---------- */
   /* 문제를 바꿀 때는 애니메이션 없이 바로 뒷면으로 (다음 단어가 절대 보이지 않게) */
-  /* 카드 앞면 그림 — 직접 그린 SVG가 있으면 그것을, 없으면 이모지를 씁니다 */
+  /* 카드 앞면 그림 — 3D 일러스트(assets/word-art/*.webp)가 있으면 이미지로, 없으면 이모지로 */
   function wordArtInto(node, q) {
     if (!node || !q) return;
-    var art = q.svg || (C.wordArt ? C.wordArt(q.word) : '');
-    if (art) { node.innerHTML = art; node.classList.add('has-art'); }
-    else { node.textContent = q.emoji; node.classList.remove('has-art'); }
-    if (node.firstChild && node.firstChild.setAttribute) {
-      node.firstChild.setAttribute('aria-label', q.word);
-      node.firstChild.setAttribute('role', 'img');
+    var art = q.art || (C.wordArt ? C.wordArt(q.word) : '');
+    if (art) {
+      if (node.getAttribute('data-art') !== art) {
+        node.innerHTML = '';
+        var img = document.createElement('img');
+        img.className = 'word-art-img';
+        img.src = art;
+        img.alt = q.word;
+        img.draggable = false;
+        img.decoding = 'async';
+        node.appendChild(img);
+        node.setAttribute('data-art', art);
+      }
+      node.classList.add('has-art');
+    } else {
+      node.textContent = q.emoji;
+      node.removeAttribute('data-art');
+      node.classList.remove('has-art');
     }
   }
 
@@ -6713,6 +6763,26 @@
   }
 
   /* ---------- 🤸 몸으로 말해요: 인게임 ---------- */
+  /* 카드 크기 — 무대의 남는 높이(무대 - 정답/패스 줄 - 간격)에 맞춰 줄입니다.
+     (1280×720 같은 낮은 노트북 화면에서 타이머·이전/다음 버튼과 절대 겹치지 않게) */
+  function wordFitCharadeCard() {
+    if (!el.wgCharCard || !el.wgCharStage || !el.wgCharade || el.wgCharade.hidden) return;
+    var stageH = el.wgCharStage.clientHeight;
+    if (!stageH) return;
+    var wrap = el.wgCharCard.parentElement;
+    var under = wrap ? wrap.querySelector('.wg-under') : null;
+    var extra = 9;
+    if (under) {
+      var cr = el.wgCharCard.getBoundingClientRect();
+      var ur = under.getBoundingClientRect();
+      extra = Math.max(0, ur.top - cr.bottom) + under.offsetHeight;
+    }
+    var avail = stageH - extra - 2;
+    var cw = Math.min(window.innerWidth * 0.82, el.wgCharStage.clientWidth * 0.9, avail / 1.2, 470);
+    cw = Math.max(96, Math.floor(cw));
+    el.wgCharCard.style.setProperty('--cw', cw + 'px');
+  }
+
   function renderWordCharade() {
     var q = wordCur(), st = wordCurState();
     if (!q || !st) return;
@@ -6739,6 +6809,7 @@
     el.wgCharNext.textContent = Wg.qi >= Wg.questions.length - 1 ? '라운드 끝 ▶' : '다음 ▶';
     el.viewWord.dataset.card = st.revealed ? 'open' : 'closed';
     wordTimerPaint();
+    wordFitCharadeCard();
   }
 
   function wordCharFlip() {
@@ -6818,6 +6889,31 @@
     if (!el.viewWord) return;
     $$('#wgMenu .wg-big-card').forEach(function (b) {
       b.addEventListener('click', function () { Sfx.unlock(); Sfx.tap(); wordPickMode(b.dataset.wordMode); });
+    });
+    /* 📚 단어 종류 (300개 그림 도감) */
+    if (el.wgCatalogBtn) el.wgCatalogBtn.addEventListener('click', function () {
+      Sfx.unlock(); Sfx.tap();
+      Wg.catalogTopic = ['fruit', 'animal', 'thing'].indexOf(App.word.topic) >= 0 ? App.word.topic : 'fruit';
+      Wg.catalogDiff = 'all';
+      wordSetScreen('catalog');
+      if (el.wgCatScroll) el.wgCatScroll.scrollTop = 0;
+    });
+    if (el.wgCatalogBack) el.wgCatalogBack.addEventListener('click', function () { Sfx.tap(); wordSetScreen('menu'); });
+    if (el.wgCatalogTabs) el.wgCatalogTabs.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wg-cat-tab');
+      if (!b) return;
+      Sfx.tap();
+      Wg.catalogTopic = b.dataset.topic;
+      renderWordCatalog();
+      if (el.wgCatScroll) el.wgCatScroll.scrollTop = 0;
+    });
+    if (el.wgCatalogDiffs) el.wgCatalogDiffs.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wg-cat-diff-chip');
+      if (!b) return;
+      Sfx.tap();
+      Wg.catalogDiff = b.dataset.diff;
+      renderWordCatalog();
+      if (el.wgCatScroll) el.wgCatScroll.scrollTop = 0;
     });
     if (el.wgTopicsBack) el.wgTopicsBack.addEventListener('click', function () { Sfx.tap(); wordSetScreen('menu'); });
     $$('#wgTopicGrid .wg-topic-card').forEach(function (b) {
@@ -7037,9 +7133,16 @@
       turnTeam: Wg.turnTeam, doneTeams: Wg.doneTeams.slice(), roundEnded: Wg.roundEnded,
       prevRanks: Wg.prevRanks,
       screens: {
-        menu: !!(el.wgMenu && !el.wgMenu.hidden), topics: !!(el.wgTopics && !el.wgTopics.hidden),
+        menu: !!(el.wgMenu && !el.wgMenu.hidden), catalog: !!(el.wgCatalog && !el.wgCatalog.hidden),
+        topics: !!(el.wgTopics && !el.wgTopics.hidden),
         setup: !!(el.wgSetup && !el.wgSetup.hidden), guess: !!(el.wgGuess && !el.wgGuess.hidden),
         charpick: !!(el.wgCharPick && !el.wgCharPick.hidden), charade: !!(el.wgCharade && !el.wgCharade.hidden)
+      },
+      catalog: {
+        topic: Wg.catalogTopic || 'fruit', diff: Wg.catalogDiff || 'all',
+        shown: el.wgCatalogGrid ? el.wgCatalogGrid.children.length : 0,
+        imgs: el.wgCatalogGrid ? $$('#wgCatalogGrid img.wg-cat-art').length : 0,
+        countText: el.wgCatalogCount ? el.wgCatalogCount.textContent : ''
       },
       screenAttr: el.viewWord ? (el.viewWord.dataset.screen || '') : ''
     };
@@ -7630,7 +7733,7 @@
 
     window.addEventListener('resize', function () {
       clearTimeout(App._rz);
-      App._rz = setTimeout(function () { layout(); applyTabataChrome(); }, 90);
+      App._rz = setTimeout(function () { layout(); applyTabataChrome(); wordFitCharadeCard(); }, 90);
     });
     if (window.ResizeObserver) {
       try {
@@ -7755,7 +7858,9 @@
     el.viewDodge = $('#viewDodge');
     /* v31: 📝 단어 게임 */
     el.viewWord = $('#viewWord');
-    el.wgMenu = $('#wgMenu'); el.wgTopics = $('#wgTopics'); el.wgSetup = $('#wgSetup');
+    el.wgMenu = $('#wgMenu'); el.wgCatalog = $('#wgCatalog'); el.wgTopics = $('#wgTopics'); el.wgSetup = $('#wgSetup');
+    el.wgCatalogBtn = $('#wgCatalogBtn'); el.wgCatalogBack = $('#wgCatalogBack'); el.wgCatalogTabs = $('#wgCatalogTabs');
+    el.wgCatalogDiffs = $('#wgCatalogDiffs'); el.wgCatalogGrid = $('#wgCatalogGrid'); el.wgCatalogCount = $('#wgCatalogCount'); el.wgCatScroll = $('#wgCatScroll');
     el.wgGuess = $('#wgGuess'); el.wgCharPick = $('#wgCharPick'); el.wgCharade = $('#wgCharade');
     el.wgTopicsBack = $('#wgTopicsBack'); el.wgTopicsMode = $('#wgTopicsMode'); el.wgTopicGrid = $('#wgTopicGrid');
     el.wgSetupBack = $('#wgSetupBack'); el.wgSetupInfo = $('#wgSetupInfo');

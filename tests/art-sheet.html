@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>서킷픽 v33 — 단어 게임 그림 도감 점검</title>
+<title>서킷픽 v34 — 단어 게임 그림 도감 점검</title>
 <style>
   body{margin:0;background:#f5f7fa;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#111827}
   h1{font-size:20px;margin:14px 18px 6px}
@@ -11,16 +11,17 @@
   .cell{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:6px 4px 4px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.05)}
   .pic{font-size:52px;line-height:1;height:56px;display:flex;align-items:center;justify-content:center}
   .pic svg{width:52px;height:52px;display:block}
+  .pic img{width:52px;height:52px;object-fit:contain;display:block;mix-blend-mode:multiply}
   .w{font-size:12px;font-weight:700;margin-top:2px}
   .d{font-size:10px;color:#9ca3af}
 </style>
 </head>
 <body>
-<h1>서킷픽 v33 — 단어 게임 그림 도감 (300개)</h1>
+<h1>서킷픽 v34 — 단어 게임 그림 도감 (300개 · 3D 일러스트 104)</h1>
 <p class="meta" id="meta"></p>
 <div class="grid" id="grid"></div>
-<script src="../js/word-art.js?v=33"></script>
-<script src="../js/core.js?v=33"></script>
+<script src="../js/word-art.js?v=34"></script>
+<script src="../js/core.js?v=34"></script>
 <script>
   (function () {
     var C = window.CircuitCore;
@@ -31,7 +32,7 @@
       cell.className = 'cell';
       var pic = document.createElement('div');
       pic.className = 'pic';
-      if (x.svg) { pic.innerHTML = x.svg; artWords++; }
+      if (x.art) { var im = document.createElement('img'); im.src = '../' + x.art; im.alt = x.word; pic.appendChild(im); artWords++; }
       else { pic.textContent = x.emoji; }
       var w = document.createElement('div');
       w.className = 'w';
@@ -42,7 +43,7 @@
       cell.appendChild(pic); cell.appendChild(w); cell.appendChild(d);
       grid.appendChild(cell);
     });
-    document.getElementById('meta').textContent = '총 ' + C.WORD_ITEMS.length + '개 · 직접 그린 그림 ' + artWords + '개 · 이모지 ' + (C.WORD_ITEMS.length - artWords) + '개';
+    document.getElementById('meta').textContent = '총 ' + C.WORD_ITEMS.length + '개 · 3D 일러스트 그림(WebP) ' + artWords + '개 · 이모지 ' + (C.WORD_ITEMS.length - artWords) + '개';
     window.__sheetReady = true;
   })();
 </script>

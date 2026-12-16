@@ -35,7 +35,8 @@
   (`큰 갈래` · `어디서/언제` · `쓰임·맛·소리` · `이야기` · `크기·감각` · `결정적`).
 - `wordQuizHints(item)` — 스무고개 20단계를 만듭니다. 순서는
   `① 나는 ○○이에요` → 퀴즈 팩 6개 → 기본 힌트 4개 → 글자 힌트(글자수 · 초성 · 모음 · 자음 · 받침 ·
-  첫소리/마지막 소리 · 거꾸로 · 두 번째 소리). 같은 문장은 한 번만, 최대 20개(한 글자 단어는 16개 안팎).
+  첫소리/마지막 소리 · 거꾸로 · 두 번째 소리). 같은 내용을 조금만 바꾼 힌트는 한 번만 넣고(문자 유사도로 확인),
+  최대 20개 — 한 글자 단어는 13~16개입니다.
 - `pickWordQuestions(topic, diff, count, rnd)` — `topic: 'random'`이면 세 주제를 섞어요. 같은 문제는 겹치지 않고, 문제 수가 풀보다 많으면 한 바퀴 더 섞어 채웁니다. `count`는 3~100.
 - `wordCharCount` / `wordCircles`(최대 3개) / `wordCircleMore`(4글자 이상이면 `…`).
 - `wordNormalizeTeams` / `wordAddTeam` / `wordRemoveTeam` / `wordRenameTeam` / `wordAddScore` — 1~8팀, 이름 12자, 점수 0~999.

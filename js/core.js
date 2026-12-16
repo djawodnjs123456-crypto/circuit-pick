@@ -2887,6 +2887,29 @@
   function wordQuizHints(item) {
     if (!item) return [];
     var out = [];
+    function wordSquash(t) {
+      return String(t || '').replace(/[\s.,!?"'~·…]/g, '').replace(/(이에요|예요|해요|했죠|죠|요|습니다|이다|이다)$/g, '');
+    }
+    function wordBigrams(t) {
+      var a = [], i;
+      for (i = 0; i < t.length - 1; i++) a.push(t.slice(i, i + 2));
+      return a;
+    }
+    /* 같은 내용을 조금만 바꾼 힌트(예: '전파로 익혀요' vs '삑 소리가 나고 전파로 익혀요')는 한 번만 */
+    function wordSameHint(a, b) {
+      var x = wordSquash(a), y = wordSquash(b);
+      if (!x || !y) return false;
+      if (x === y) return true;
+      if (x.length >= 3 && y.length >= 3 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)) return true;
+      var bx = wordBigrams(x), by = wordBigrams(y);
+      if (!bx.length || !by.length) return false;
+      var setB = {}, hit = 0;
+      by.forEach(function (g) { setB[g] = 1; });
+      var seen = {};
+      bx.forEach(function (g) { if (!seen[g]) { seen[g] = 1; if (setB[g]) hit++; } });
+      var union = Object.keys(setB).length + Object.keys(seen).length - hit;
+      return union > 0 && (hit / union) >= 0.5;
+    }
     function add(s) {
       s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       if (!s) return;
@@ -2896,7 +2919,7 @@
              .replace(/\{첫\}/g, ls2[0] || '')
              .replace(/\{수\}/g, (WORD_NUM_KO[ls2.length] || String(ls2.length)) + ' 글자');
       }
-      for (var i = 0; i < out.length; i++) if (out[i] === s) return;
+      for (var i = 0; i < out.length; i++) if (wordSameHint(out[i], s)) return;
       out.push(s);
     }
     var ls = wordSyllables(item.word);
@@ -2922,6 +2945,14 @@
       if (ls.slice().reverse().join('') !== ls.join('')) add('이름을 거꾸로 하면 "' + ls.slice().reverse().join('') + '"예요');
     }
     if (ls.length >= 3) add('두 번째 소리는 "' + ls[1] + '"예요');
+    /* 힌트가 적게 남는 단어는 글자 정보를 합친 힌트로 채웁니다 (16개까지) */
+    var topicLabel = wordTopicLabelOf(item.topic);
+    var diffLabel = (function () { for (var i = 0; i < WORD_DIFFS.length; i++) if (WORD_DIFFS[i].id === item.diff) return WORD_DIFFS[i].label; return ''; })();
+    var fillers = [
+      '이름은 ' + (WORD_NUM_KO[ls.length] || ls.length) + ' 글자이고 초성은 ' + wordChosung(item.word) + '이에요',
+      '주제는 ' + topicLabel + '이고 난이도는 ' + diffLabel + ' 단어예요'
+    ];
+    for (var fi = 0; fi < fillers.length && out.length < 16; fi++) add(fillers[fi]);
     return out.slice(0, 20);
   }
   function wordTopic(id) {

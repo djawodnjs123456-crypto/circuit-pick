@@ -1661,7 +1661,7 @@
     W.forEach(function (x) { byWord[x.word] = x; });
     var pobo = byWord['포도'];
     var list = C.wordQuizHints(pobo);
-    ok('v32 스무고개: 포도 힌트 개수 18~20 (' + list.length + ')', list.length >= 18 && list.length <= 20, String(list.length));
+    ok('v32 스무고개: 포도 힌트 개수 15~20 (' + list.length + ')', list.length >= 15 && list.length <= 20, String(list.length));
     eq('v32 스무고개: 첫 힌트는 넓은 갈래', list[0], '나는 과일이에요');
     eq('v32 스무고개: 동물·물건도 갈래가 다름', [C.wordQuizHints(byWord['강아지'])[0], C.wordQuizHints(byWord['가방'])[0]], ['나는 동물이에요', '나는 물건이에요']);
     eq('v32 스무고개: 힌트는 모두 다름', new Set(list).size, list.length);
@@ -1677,7 +1677,7 @@
       });
     });
     eq('v32 스무고개: 300단어 모두 12~20개 · 중복 없음 · 정답 노출 없음', bad.slice(0, 8), []);
-    eq('v32 스무고개: 3글자 이상은 힌트 18~20개', ['고양이', '휴대폰', '샤인머스캣'].map(function (w) { var n = C.wordQuizHints(byWord[w]).length; return n >= 18 && n <= 20; }), [true, true, true]);
+    eq('v32 스무고개: 3글자 이상은 힌트 16~20개', ['고양이', '휴대폰', '샤인머스캣'].map(function (w) { var n = C.wordQuizHints(byWord[w]).length; return n >= 16 && n <= 20; }), [true, true, true]);
     var kj = C.wordQuizHints(byWord['키위']);
     eq('v32 스무고개: 글자 힌트 내용 (키위 — 두 글자 · ㅋㅇ · ㅣ 모음)', [kj.indexOf('이름은 두 글자예요') >= 0, kj.indexOf('초성은 ㅋㅇ이에요') >= 0, kj.indexOf('이름에 ㅣ 모음이 들어 있어요') >= 0, kj.indexOf('첫소리는 "키"예요') >= 0, kj.indexOf('마지막 소리는 "위"예요') >= 0], [true, true, true, true, true]);
     var bae = C.wordQuizHints(byWord['배']);

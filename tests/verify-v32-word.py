@@ -366,7 +366,7 @@ with sync_playwright() as p:
           "뒤로가기" in ph.inner_text("#wgQuizBack") and "동물" in ph.inner_text("#wgQuizMeta") and ph.inner_text("#wgQuizProg") == "1 / 3", ph.inner_text("#wgQuizMeta"))
     check("가운데 제목 🤔 나는 무엇일까요?", "나는 무엇일까요" in ph.inner_text(".wg-quiz-title"))
     total = s["quiz"]["hintTotal"]
-    check(f"힌트 총 개수 14~20 ({total}) — 한 글자 단어는 글자 힌트가 적어요", 14 <= total <= 20, str(total))
+    check(f"힌트 총 개수 12~20 ({total}) — 한 글자 단어는 글자 힌트가 적어요", 12 <= total <= 20, str(total))
     seen = []
     for i in range(1, total + 1):
         ph.click("#wgQuizHintBtn")

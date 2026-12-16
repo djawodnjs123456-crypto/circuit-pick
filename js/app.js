@@ -43,6 +43,12 @@
     count: C.DEFAULT_COUNT,
     difficulty: C.DEFAULT_DIFFICULTY,
     sound: true,
+    /* v37 — 🔊 소리 설정: 효과음 볼륨 · 배경음악 ON/OFF·볼륨 (cp_settings_v1에 저장) */
+    sfxVolume: 1,
+    bgmOn: true,
+    bgmVolume: 0.30,
+    /* 지금 배경음악 볼륨을 맞춰 둔 모드 (모드가 바뀌면 그 모드의 최적값을 다시 넣습니다) */
+    bgmModeApplied: '',
     timerSec: 30,
     mix: { b: 0, i: 0, a: 0 },
     custom: { circuit: [], rope: [] },
@@ -160,6 +166,10 @@
       App.count = C.clampCount(s.count);
       App.difficulty = C.normalizeDifficulty(s.difficulty);
       App.sound = s.sound !== false;
+      /* v37 — 효과음 볼륨 · 배경음악 ON/OFF·볼륨 (없던 예전 저장값은 기본값으로) */
+      App.sfxVolume = Math.min(1, Math.max(0, num(s.sfxVolume, 1)));
+      App.bgmOn = s.bgmOn !== false;
+      App.bgmVolume = Math.min(1, Math.max(0, num(s.bgmVolume, 0.30)));
       var sec = num(s.timerSec, 30);
       App.timerSec = C.TIMER_PRESETS.indexOf(sec) >= 0 ? sec : 30;
       App.mix = C.normalizeMix(s.mix);
@@ -194,7 +204,8 @@
 
   function saveSettings() {
     safeSet(LS.settings, JSON.stringify({
-      mode: App.mode, count: App.count, difficulty: App.difficulty, sound: App.sound, timerSec: App.timerSec, mix: App.mix
+      mode: App.mode, count: App.count, difficulty: App.difficulty, sound: App.sound, timerSec: App.timerSec, mix: App.mix,
+      sfxVolume: App.sfxVolume, bgmOn: !!App.bgmOn, bgmVolume: App.bgmVolume
     }));
   }
   function saveCustom() { safeSet(LS.custom, JSON.stringify(App.custom)); }
@@ -243,8 +254,11 @@
       b.classList.toggle('on', b.dataset.mode === App.mode);
     });
     el.brandSub.textContent = App.view === 'dice' ? toolSub() : C.modeById(App.mode).sub;
-    el.soundBtn.textContent = App.sound ? '🔊' : '🔇';
-    el.soundBtn.classList.toggle('off', !App.sound);
+    /* 🔊 v37 — 스피커 버튼은 음소거가 아니라 '소리 설정' 팝업을 엽니다 (스마트킥과 같음) */
+    var bgmAvail = (typeof Bgm !== 'undefined') && Bgm.available();
+    var bgmOn = !!App.bgmOn && bgmAvail;
+    el.soundBtn.textContent = (!App.sound && !bgmOn) ? '🔇' : ((!App.sound || !bgmOn) ? '🔉' : '🔊');
+    el.soundBtn.classList.toggle('off', !App.sound && !bgmOn);
     if (App.mode === 'tabata') return;
 
     var n = poolSize();
@@ -534,6 +548,7 @@
   /* 뒤로가기 요청(탑-레프트 버튼 · 브랜드 · Esc) → history 기록으로 되돌아갑니다 */
   function goBack() {
     if (Cat.open) { closeDodgeCatalog(); return; }
+    if (el.sndModal && el.sndModal.classList.contains('show')) { closeSnd(); return; }
     if (el.wgScoreModal && !el.wgScoreModal.hidden) { wordScoreClose(); return; }
     if (el.mgrModal.classList.contains('show')) { closeManager(); return; }
     if (App.view === 'home') return;
@@ -4586,6 +4601,7 @@
   function auxModal(id) {
     if (id === 'sync') return el.syncModal;
     if (id === 'song') return el.songModal;
+    if (id === 'snd') return el.sndModal;
     if (id === 'drawcfg') return el.drawCfgModal;
     return null;
   }
@@ -4603,11 +4619,143 @@
     }
   }
   function closeAuxFromHistory() {
-    ['sync', 'song', 'drawcfg'].forEach(function (id) {
+    ['sync', 'song', 'snd', 'drawcfg'].forEach(function (id) {
       var m = auxModal(id);
       if (m && m.classList.contains('show')) m.classList.remove('show');
     });
     if (el.drawCfgBtn) el.drawCfgBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  /* =========================================================
+   * 🔊 소리 설정 팝업 (v37) — 스마트킥과 같은 모양의 팝업
+   *   · 🔔 효과음  : ON/OFF + 볼륨 슬라이더(Sfx 마스터 게인에 곱해집니다)
+   *   · 🎵 배경음악 : ON/OFF + 볼륨 슬라이더(단어 게임에서만 흐릅니다) + 지금 곡/다른 곡
+   *   · 설정은 cp_settings_v1(localStorage)에 저장 → 게임 중·재접속에도 그대로
+   * ======================================================= */
+  function sndPct(v) {
+    return Math.round(Math.min(1, Math.max(0, num(v, 0))) * 100);
+  }
+
+  /* ---------- 🎵 모드별 최적 볼륨 (v37.1) ----------
+   * \"각 항목별로 들어가면 자동으로 최적의 볼륨\" · \"취향이 있으니 최대까지\"
+   *   · 몸으로 말해요   40%  → 신나는 퀴즈쇼 분위기
+   *   · 단어 맞추기 25% · 스무고개 25% → 사범님 힌트·아이들 목소리가 묻히지 않게 은은하게
+   *   · 게임 안에서 슬라이더를 직접 움직이면 그 모드만 내 취향으로 기억합니다
+   *     (localStorage: cp_bgm_vol_charades · cp_bgm_vol_guess · cp_bgm_vol_quiz)
+   *   · 한 번도 만진 적 없는 모드는 들어갈 때마다 위 기본값이 자동으로 들어갑니다.
+   */
+  var BGM_MODE_DEFAULT = { charades: 0.40, guess: 0.25, quiz: 0.25 };
+  var BGM_MODE_LABEL = { charades: '🤸 몸으로 말해요', guess: '🔤 단어 맞추기', quiz: '❓ 스무고개' };
+
+  function bgmModeKey(mode) { return 'cp_bgm_vol_' + mode; }
+
+  /* 지금 화면이 단어 게임 '플레이' 중이면 그 모드, 아니면 '' */
+  function bgmScreenMode() {
+    if (Wg.screen === 'charade') return 'charades';
+    if (Wg.screen === 'quiz') return 'quiz';
+    if (Wg.screen === 'guess') return 'guess';
+    return '';
+  }
+  function bgmActiveMode() {
+    if (App.view !== 'dice' || App.tool !== 'word' || document.hidden) return '';
+    return bgmScreenMode();
+  }
+  /* 이 모드에 실제로 적용할 볼륨 — 내가 맞춘 적 있으면 그 값, 없으면 최적 기본값 */
+  function bgmModeVolume(mode) {
+    if (!mode) return Math.min(1, Math.max(0, num(App.bgmVolume, 0.25)));
+    var raw = safeGet(bgmModeKey(mode));
+    if (raw !== null && raw !== '' && isFinite(Number(raw))) {
+      return Math.min(1, Math.max(0, Number(raw)));
+    }
+    return BGM_MODE_DEFAULT[mode] == null ? 0.25 : BGM_MODE_DEFAULT[mode];
+  }
+  function bgmHasCustom(mode) {
+    if (!mode) return false;
+    var raw = safeGet(bgmModeKey(mode));
+    return !!(raw !== null && raw !== '' && isFinite(Number(raw)));
+  }
+  function bgmSaveModeVolume(mode, v) {
+    if (!mode) return;
+    safeSet(bgmModeKey(mode), String(Math.min(1, Math.max(0, v))));
+  }
+  function bgmClearModeVolume(mode) {
+    if (!mode) return;
+    try { localStorage.removeItem(bgmModeKey(mode)); } catch (e) {}
+  }
+
+  function sndRender() {
+    if (!el.sndModal) return;
+    var sfxOn = !!App.sound;
+    var bgmOn = !!App.bgmOn;
+
+    if (el.sndSfxSw) {
+      el.sndSfxSw.classList.toggle('on', sfxOn);
+      el.sndSfxSw.setAttribute('aria-checked', sfxOn ? 'true' : 'false');
+    }
+    if (el.sndSfxRow) el.sndSfxRow.classList.toggle('off', !sfxOn);
+    if (el.sndSfxVol) el.sndSfxVol.value = String(sndPct(App.sfxVolume));
+    if (el.sndSfxVal) el.sndSfxVal.textContent = sndPct(App.sfxVolume) + '%';
+
+    if (el.sndBgmSw) {
+      el.sndBgmSw.classList.toggle('on', bgmOn);
+      el.sndBgmSw.setAttribute('aria-checked', bgmOn ? 'true' : 'false');
+    }
+    if (el.sndBgmRow) el.sndBgmRow.classList.toggle('off', !bgmOn);
+    if (el.sndBgmVol) el.sndBgmVol.value = String(sndPct(App.bgmVolume));
+    if (el.sndBgmVal) el.sndBgmVal.textContent = sndPct(App.bgmVolume) + '%';
+
+    /* 지금 이 팝업이 어느 모드의 볼륨을 만지고 있는지 */
+    var mode = bgmActiveMode();
+    if (el.sndBgmModeTxt) {
+      if (mode) {
+        var custom = bgmHasCustom(mode);
+        el.sndBgmModeTxt.innerHTML = '🎮 지금 <b>' + BGM_MODE_LABEL[mode] + '</b> — ' +
+          (custom ? '내가 맞춘 <b>' + sndPct(App.bgmVolume) + '%</b>' : '최적 기본 <b>' + sndPct(BGM_MODE_DEFAULT[mode]) + '%</b>');
+      } else {
+        el.sndBgmModeTxt.innerHTML = '🎮 게임을 시작하면 모드별 <b>최적 볼륨</b>이 자동으로 맞춰져요' +
+          ' <span style="color:#94a3b8">(몸으로 말해요 40% · 단어 맞추기·스무고개 25%)</span>';
+      }
+    }
+    if (el.sndBgmReset) {
+      el.sndBgmReset.disabled = false;
+      el.sndBgmReset.title = mode
+        ? (BGM_MODE_LABEL[mode] + ' 최적 ' + sndPct(BGM_MODE_DEFAULT[mode]) + '% · 효과음 100%로 되돌리기')
+        : '효과음 100% · 배경음악 25%로 되돌리기';
+    }
+
+    if (el.sndBgmTrack) {
+      el.sndBgmTrack.textContent = (typeof Bgm !== 'undefined' && Bgm.trackNo())
+        ? (Bgm.trackName() + ' (' + Bgm.trackNo() + '/' + Bgm.state().trackCount + ')')
+        : '— 3곡 중 1곡';
+    }
+  }
+
+  function openSnd() {
+    Sfx.unlock();
+    sndRender();
+    el.sndModal.classList.add('show');
+    pushAux();
+  }
+  function closeSnd(fromHistory) { closeAux('snd', fromHistory); }
+
+  /* 검증용 — 소리 설정·배경음악 상태 */
+  function sndState() {
+    var mode = bgmActiveMode();
+    var mi = Sfx.masterInfo ? Sfx.masterInfo() : {};
+    return {
+      open: !!(el.sndModal && el.sndModal.classList.contains('show')),
+      sfxOn: !!App.sound,
+      sfxVolume: App.sfxVolume,
+      sfxGain: mi.effectiveGain,
+      sfxLiveGain: mi.liveGain,
+      bgmOn: !!App.bgmOn,
+      bgmVolume: App.bgmVolume,
+      bgmMode: mode,
+      bgmModeDefault: mode ? BGM_MODE_DEFAULT[mode] : null,
+      bgmCustom: mode ? bgmHasCustom(mode) : false,
+      applied: App.bgmModeApplied || '',
+      bgm: (typeof Bgm !== 'undefined') ? Bgm.state() : null
+    };
   }
 
   /* ---------- Firebase SDK (처음 연결할 때만 받아옵니다) ---------- */
@@ -5897,6 +6045,39 @@
     renderWord();
   }
 
+  /* =========================================================
+   * 🎵 단어 게임 배경음악 (v37)
+   *   · 흐르는 곳: 🔤 단어 맞추기 · ❓ 스무고개 · 🤸 몸으로 말해요 (도구 › 단어 게임)
+   *   · 멈추는 곳: 메뉴·주제 고르기·설정·팀 선택, 게임이 끝나 순위/완료 창이 뜰 때,
+   *              메인메뉴로 나갈 때, 바탕화면·다른 앱으로 전환할 때(즉시)
+   *   · 들어갈 때 그 모드의 '최적 볼륨'(몸으로 말해요 40% · 나머지 25%)을 자동으로 넣고,
+   *     내가 직접 맞춘 모드는 그 값을 그대로 씁니다.
+   *   · 자주 불러도 안전합니다(이미 흐르면 그대로).
+   * ======================================================= */
+  function wordBgmSync() {
+    if (typeof Bgm === 'undefined') return;
+    var mode = bgmActiveMode();
+    var modalOpen = (el.wgRankModal && !el.wgRankModal.hidden) || (el.wgScoreModal && !el.wgScoreModal.hidden);
+    var play = !!mode && !Wg.roundEnded && !modalOpen;
+    if (!play) {
+      App.bgmModeApplied = '';
+      Bgm.stop();
+      return;
+    }
+    if (App.bgmModeApplied !== mode) {
+      App.bgmModeApplied = mode;
+      App.bgmVolume = bgmModeVolume(mode);
+      Bgm.setVolume(App.bgmVolume);
+    }
+    Bgm.start();
+  }
+
+  /* 효과음·카운트다운·자명종·정답 소리 동안 배경음악만 잠깐 낮추기 (덕킹) */
+  function wordDuck(ms) {
+    if (typeof Bgm === 'undefined') return;
+    if (Bgm.state().playing) Bgm.duck(ms);
+  }
+
   function renderWord() {
     if (!el.viewWord) return;
     if (App.view !== 'dice' || App.tool !== 'word') return;
@@ -5907,6 +6088,7 @@
     else if (Wg.screen === 'quiz') renderWordQuiz();
     else if (Wg.screen === 'charpick') renderWordCharPick();
     else if (Wg.screen === 'charade') renderWordCharade();
+    wordBgmSync();
   }
 
   /* ---------- 📚 단어 종류 (300개 그림 도감) ---------- */
@@ -5962,6 +6144,9 @@
     clearTimeout(Wg.timer.loop);
     if (el.wgScoreModal) el.wgScoreModal.hidden = true;
     if (el.wgRankModal) el.wgRankModal.hidden = true;
+    /* 🎵 도구 화면을 떠나면 배경음악은 바로 끔니다 */
+    App.bgmModeApplied = '';
+    if (typeof Bgm !== 'undefined') Bgm.hardStop();
   }
 
   function wordGoMenu() {
@@ -6134,6 +6319,8 @@
     Wg.counting = true;
     el.wgCount.hidden = false;
     el.wgCount.classList.remove('go');
+    /* 배경음악은 카운트다운 동안 잠깐 작게 (시작! 소리와 겹치지 않게) */
+    wordDuck(2900);
     var seq = ['3', '2', '1', '시작!'];
     var hold = [700, 700, 700, 620];
     var i = 0;
@@ -6295,6 +6482,7 @@
     if (!st || !st.revealed || st.answer || Wg.counting) return;
     st.answer = true;
     Sfx.wordReveal();
+    wordDuck(1400);
     renderWordGuess();
   }
 
@@ -6450,6 +6638,7 @@
       s2.flip = true;
       el.wgQuizCard.classList.add('open');
       Sfx.wordReveal();
+      wordDuck(1500);
       wordConfetti(el.wgQuizStage);
       setTimeout(function () { if (Wg.screen === 'quiz' && Wg.qi === at) Sfx.wordCorrect(); }, 380);
     }, 240);
@@ -6569,6 +6758,7 @@
     el.wgRankHomeChar.hidden = false;
     el.wgRankHomeChar.textContent = '🏠 메인메뉴로';
     Sfx.wordEnd();
+    wordBgmSync();   /* 완료 = 게임 종료 → 배경음악 정지 */
   }
 
   /* ---------- 🏆 순위표 (최종 · 라운드 종료) ---------- */
@@ -6630,6 +6820,7 @@
         '<span class="wg-rk-score">' + r.score + '<small>점</small></span>' +
         '</div>';
     }).join('');
+    wordBgmSync();   /* 순위/라운드 종료 창이 뚴면 배경음악 정지 */
   }
 
   function wordRankClose() {
@@ -6729,6 +6920,7 @@
       Wg.timer.status = 'ended';
       wordTimerPaint();
       Sfx.wordAlarm();
+      wordDuck(1900);      /* 자명종이 울리는 동안 배경음악은 낮춥니다 */
       wordEndRound();
       return;
     }
@@ -6838,6 +7030,7 @@
 
   function wordCharCorrect() {
     if (Wg.counting || Wg.roundEnded) return;
+    wordDuck(700);
     if (wordTeamless()) {
       Wg.solved = (Wg.solved || 0) + 1;
       Sfx.wordCorrect();
@@ -6882,6 +7075,7 @@
     if (Wg.turnTeam && Wg.doneTeams.indexOf(Wg.turnTeam) < 0) Wg.doneTeams.push(Wg.turnTeam);
     renderWordCharade();
     wordTimerPaint();
+    wordBgmSync();   /* 라운드 종료 → 배경음악 멈춤 */
     if (wordTeamless()) wordShowDone('charade');
     else wordShowRank('charade');
   }
@@ -7582,15 +7776,90 @@
     });
 
     el.soundBtn.addEventListener('click', function () {
+      /* v37 — 음소거 대신 소리 설정 팝업 (배경음악·효과음 따로) */
+      openSnd();
+    });
+    el.fullBtn.addEventListener('click', toggleFull);
+
+    /* =========================================================
+     * 🔊 v37 — 소리 설정 팝업 (스마트킥과 같은 모양)
+     *   🔔 효과음 ON/OFF + 볼륨 · 🎵 배경음악 ON/OFF + 볼륨 + 지금 곡/다른 곡
+     * ======================================================= */
+    if (el.sndClose) el.sndClose.addEventListener('click', function () { closeSnd(); });
+    if (el.sndDone) el.sndDone.addEventListener('click', function () { closeSnd(); });
+    if (el.sndModal) el.sndModal.addEventListener('click', function (ev) { if (ev.target === el.sndModal) closeSnd(); });
+
+    if (el.sndSfxSw) el.sndSfxSw.addEventListener('click', function () {
       App.sound = !App.sound;
       Sfx.setEnabled(App.sound);
       if (Tab.audio) Tab.audio.muted = !App.sound;
-      if (!App.sound) cancelSpeech();
+      if (!App.sound) { voiceClear(); try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
       preloadVoice();
-      saveSettings(); updateHeader();
+      saveSettings(); updateHeader(); sndRender();
+      if (App.sound) { Sfx.unlock(); Sfx.tap(); }
+    });
+    if (el.sndSfxVol) {
+      el.sndSfxVol.addEventListener('input', function () {
+        App.sfxVolume = Math.min(1, Math.max(0, num(el.sndSfxVol.value, 100) / 100));
+        Sfx.unlock();
+        Sfx.setVolume(App.sfxVolume);
+        if (el.sndSfxVal) el.sndSfxVal.textContent = el.sndSfxVol.value + '%';
+      });
+      el.sndSfxVol.addEventListener('change', function () {
+        saveSettings(); sndRender();
+        if (App.sound) Sfx.tap();
+      });
+    }
+
+    if (el.sndBgmSw) el.sndBgmSw.addEventListener('click', function () {
+      App.bgmOn = !App.bgmOn;
+      if (typeof Bgm !== 'undefined') {
+        Bgm.setOn(App.bgmOn);
+        if (App.bgmOn) wordBgmSync();
+      }
+      saveSettings(); updateHeader(); sndRender();
       if (App.sound) Sfx.tap();
     });
-    el.fullBtn.addEventListener('click', toggleFull);
+    if (el.sndBgmVol) {
+      el.sndBgmVol.addEventListener('input', function () {
+        App.bgmVolume = Math.min(1, Math.max(0, num(el.sndBgmVol.value, 25) / 100));
+        /* 게임 안에서 직접 맞추면 그 모드만 '내 취향'으로 기억 */
+        var mode = bgmActiveMode();
+        if (mode) bgmSaveModeVolume(mode, App.bgmVolume);
+        if (typeof Bgm !== 'undefined') Bgm.setVolume(App.bgmVolume);
+        if (el.sndBgmVal) el.sndBgmVal.textContent = el.sndBgmVol.value + '%';
+      });
+      el.sndBgmVol.addEventListener('change', function () { saveSettings(); sndRender(); });
+    }
+    /* 🎯 적정 볼륨 — 지금 모드의 최적값(몸으로 말해요 40% · 나머지 25%) + 효과음 100%로 즉시 원상복구 */
+    if (el.sndBgmReset) el.sndBgmReset.addEventListener('click', function () {
+      var mode = bgmActiveMode();
+      if (mode) {
+        bgmClearModeVolume(mode);
+        App.bgmVolume = BGM_MODE_DEFAULT[mode];
+      } else {
+        ['charades', 'guess', 'quiz'].forEach(function (m) { bgmClearModeVolume(m); });
+        App.bgmVolume = 0.25;
+      }
+      App.sfxVolume = 1;
+      Sfx.setVolume(App.sfxVolume);
+      if (typeof Bgm !== 'undefined') Bgm.setVolume(App.bgmVolume);
+      App.bgmModeApplied = mode || '';
+      saveSettings(); sndRender(); updateHeader();
+      if (App.sound) { Sfx.unlock(); Sfx.tap(); }
+      toast('🎯 ' + (mode
+        ? (BGM_MODE_LABEL[mode] + ' 최적 ' + sndPct(App.bgmVolume) + '%')
+        : '효과음 100% · 배경음악 25%') + '로 맞췄어요');
+    });
+    /* 🎶 다른 곡 */
+    if (el.sndNextTrack) el.sndNextTrack.addEventListener('click', function () {
+      if (typeof Bgm === 'undefined') return;
+      var was = Bgm.state().playing;
+      Bgm.next();
+      if (!was) wordBgmSync();
+      sndRender(); updateHeader();
+      if (App.sound) Sfx.tap();
+    });
 
     /* 📡 TV/폰 연동 */
     el.syncBtn.addEventListener('click', openSync);
@@ -7805,7 +8074,7 @@
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault(); toggleFull();
         } else if (e.key === 's' || e.key === 'S') {
-          e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); if (Tab.audio) Tab.audio.muted = !App.sound; if (!App.sound) cancelSpeech(); preloadVoice(); saveSettings(); updateHeader();
+          e.preventDefault(); openSnd();
         }
         return;
       }
@@ -7823,7 +8092,7 @@
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault(); toggleFull();
       } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault(); App.sound = !App.sound; Sfx.setEnabled(App.sound); if (Tab.audio) Tab.audio.muted = !App.sound; if (!App.sound) cancelSpeech(); preloadVoice(); saveSettings(); updateHeader();
+        e.preventDefault(); openSnd();
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault(); openManager();
       } else if (/^[1-8]$/.test(e.key)) {
@@ -7832,10 +8101,16 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) return;
-      if (Timer.running && !Timer.paused) togglePause();
-      if (Tab.running && !Tab.paused) tabataPause();
-      if (Wg.timer.status === 'running') wordTimerToggle();
+      if (document.hidden) {
+        /* 🔊 v37 — 바탕화면·다른 앱·다른 탭으로 나가면 단어 게임 배경음악을 '즉시' 멈춥니다 */
+        if (typeof Bgm !== 'undefined') Bgm.hardStop();
+        if (Timer.running && !Timer.paused) togglePause();
+        if (Tab.running && !Tab.paused) tabataPause();
+        if (Wg.timer.status === 'running') wordTimerToggle();
+        return;
+      }
+      /* 돌아오면 단어 게임 중일 때만 다시 흐릅니다 */
+      wordBgmSync();
     });
   }
 
@@ -8028,6 +8303,22 @@
     el.mgrBtn = $('#mgrBtn');
     el.mgrBadge = $('#mgrBadge');
     el.soundBtn = $('#soundBtn');
+    /* 🔊 v37 — 소리 설정 팝업 */
+    el.sndModal = $('#sndModal');
+    el.sndClose = $('#sndClose');
+    el.sndDone = $('#sndDone');
+    el.sndSfxRow = $('#sndSfxRow');
+    el.sndSfxSw = $('#sndSfxSw');
+    el.sndSfxVol = $('#sndSfxVol');
+    el.sndSfxVal = $('#sndSfxVal');
+    el.sndBgmRow = $('#sndBgmRow');
+    el.sndBgmSw = $('#sndBgmSw');
+    el.sndBgmVol = $('#sndBgmVol');
+    el.sndBgmVal = $('#sndBgmVal');
+    el.sndBgmTrack = $('#sndBgmTrack');
+    el.sndBgmModeTxt = $('#sndBgmModeTxt');
+    el.sndBgmReset = $('#sndBgmReset');
+    el.sndNextTrack = $('#sndNextTrack');
     el.fullBtn = $('#fullBtn');
     el.cntMinus = $('#cntMinus');
     el.cntPlus = $('#cntPlus');
@@ -8150,6 +8441,12 @@
     loadWord();
     setInterval(dodgeTick, 250);
     Sfx.setEnabled(App.sound);
+    Sfx.setVolume(App.sfxVolume);
+    /* 🎵 v37 — 배경음악 설정 복원 (게임에 들어갈 때 모드별 최적 볼륨이 자동 적용됩니다) */
+    if (typeof Bgm !== 'undefined') {
+      Bgm.setOn(App.bgmOn);
+      Bgm.setVolume(App.bgmVolume);
+    }
     /* 코치 목소리 mp3는 첫 화면에서 미리 받아 둡니다
        (탭하기 전에도 받기 시작 → 시작 버튼에서 바로, 0ms로 재생) */
     preloadVoice();
@@ -8247,6 +8544,7 @@
         var st = Tab.timeline ? C.tabataStateAt(Tab.timeline, Tab.elapsed) : null;
         return {
           view: App.view,
+          snd: sndState(),
           backLabel: backLabel(),
           tabataReturnTo: App.tabataReturnTo || '',
           mode: App.mode,

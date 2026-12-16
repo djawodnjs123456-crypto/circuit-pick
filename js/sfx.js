@@ -10,6 +10,7 @@
   var master = null;
   var masterLimiter = null;
   var enabled = true;
+  var volume = 1;        /* v37 — 스피커 팝업의 🔔 효과음 볼륨 (0~1, 마스터 게인에 곱해집니다) */
   var noiseBuf = null;
 
   /* ---------- 출력단 (v36: 도장 스피커·빔프로젝터에서도 또렷하게) ----------
@@ -33,7 +34,7 @@
       ctx = AC();
       if (!ctx) return null;
       master = ctx.createGain();
-      master.gain.value = MASTER_GAIN;
+      master.gain.value = MASTER_GAIN * volume;
       var lim = ctx.createDynamicsCompressor();
       lim.threshold.value = LIMIT_THRESHOLD;
       lim.knee.value = 4;
@@ -543,17 +544,31 @@
 
   function setEnabled(v) {
     enabled = !!v;
-    if (!enabled && master) {
-      try { master.gain.value = 0; } catch (e) {}
-    } else if (master) {
-      try { master.gain.value = MASTER_GAIN; } catch (e) {}
+    if (master) {
+      try { master.gain.value = enabled ? MASTER_GAIN * volume : 0; } catch (e) {}
     }
   }
+
+  /* v37 — 🔊 스피커 팝업의 🔔 효과음 볼륨 슬라이더 (0~1)
+   * 마스터 게인(1.45)에 곱하기만 하고 리미터는 그대로 두어, 볼륨을 올려도 찢어지지 않습니다. */
+  function setVolume(v) {
+    var n = Number(v);
+    if (!isFinite(n)) n = 1;
+    volume = Math.min(1, Math.max(0, n));
+    if (master) {
+      try { master.gain.value = enabled ? MASTER_GAIN * volume : 0; } catch (e) {}
+    }
+  }
+
+  function getVolume() { return volume; }
 
   /* 검증용: 마스터 게인과 리미터 설정(찢어짐 방지) */
   function masterInfo() {
     return {
       gain: MASTER_GAIN,
+      volume: volume,
+      effectiveGain: MASTER_GAIN * volume,
+      liveGain: master ? master.gain.value : null,
       limiter: !!masterLimiter,
       threshold: masterLimiter ? masterLimiter.threshold.value : null,
       ratio: masterLimiter ? masterLimiter.ratio.value : null
@@ -646,6 +661,8 @@
     wordUrgent: wordUrgent,
     wordAlarm: wordAlarm,
     wordEnd: wordEnd,
+    setVolume: setVolume,
+    getVolume: getVolume,
     masterInfo: masterInfo,
     loadClips: loadClips,
     hasClip: hasClip,

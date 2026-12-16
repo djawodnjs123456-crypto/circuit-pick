@@ -1137,6 +1137,57 @@
   }
 
   .mcard.sm{width:min(560px,100%)}
+
+  /* ================= 🔊 소리 설정 팝업 (v37 · 스마트킥과 같은 모양) ================= */
+  .snd-card{width:min(560px,100%); display:flex; flex-direction:column; gap:clamp(7px,1.3vh,12px)}
+  .snd-row{
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto; align-items:center;
+    gap:clamp(7px,1.2vw,13px); padding:clamp(8px,1.4vh,14px) clamp(9px,1.4vw,15px);
+    border-radius:16px; border:1px solid var(--line); background:#f8fafc
+  }
+  .snd-row.off{opacity:.55}
+  .snd-name{display:flex; align-items:center; gap:9px; font-size:clamp(12px,1.8vh,16px); font-weight:900; white-space:nowrap; min-width:0; color:var(--ink)}
+  .snd-sw{
+    position:relative; flex:0 0 auto; width:48px; height:26px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line2); background:#e2e8f0; padding:0
+  }
+  .snd-sw::after{content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#94a3b8; transition:.16s}
+  .snd-sw.on{background:linear-gradient(90deg,#34d399,#10b981); border-color:transparent}
+  .snd-sw.on::after{left:25px; background:#fff}
+  .snd-range{-webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:999px; outline:none; background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .snd-range::-webkit-slider-thumb{-webkit-appearance:none; width:21px; height:21px; border-radius:50%; background:#fff; border:2px solid var(--gold); box-shadow:0 2px 8px rgba(15,23,42,.25)}
+  .snd-range::-moz-range-thumb{width:19px; height:19px; border-radius:50%; background:#fff; border:2px solid var(--gold)}
+  .snd-val{font-size:clamp(11px,1.6vh,15px); font-weight:900; color:var(--ink2); min-width:3.2em; text-align:right; font-variant-numeric:tabular-nums}
+  .snd-note{margin:0; font-size:clamp(10px,1.35vh,12.5px); font-weight:800; color:var(--dim); line-height:1.6; word-break:keep-all}
+  .snd-note b{color:var(--gold2)}
+  .snd-track{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:8px 11px; border-radius:12px; border:1px dashed var(--line2); background:#fffbeb
+  }
+  .snd-track p{margin:0; flex:1 1 130px; min-width:0; font-size:clamp(10.5px,1.4vh,13px); font-weight:900; color:var(--ink2)}
+  .snd-track p b{color:var(--gold2)}
+  .snd-next{
+    flex:0 0 auto; padding:6px 13px; border-radius:999px; border:1px solid #f6cf72; background:#fffdf5;
+    font-size:clamp(10.5px,1.35vh,12.5px); font-weight:900; color:#92400e
+  }
+  .snd-next:hover{background:#fef3c7}
+  .snd-mode{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:8px 11px; border-radius:12px; border:1px solid var(--line); background:#f8fafc
+  }
+  .snd-mode p{margin:0; flex:1 1 150px; min-width:0; font-size:clamp(10.5px,1.4vh,12.5px); font-weight:800; color:var(--dim); line-height:1.5; word-break:keep-all}
+  .snd-mode p b{color:var(--gold2)}
+  .snd-reset{
+    flex:0 0 auto; padding:6px 12px; border-radius:999px; border:1px solid var(--line2); background:#fff;
+    font-size:clamp(10.5px,1.3vh,12px); font-weight:900; color:var(--ink2)
+  }
+  .snd-reset:hover{background:#f1f5f9; border-color:#94a3b8}
+  .snd-close{
+    align-self:center; margin-top:2px; padding:10px 30px; border-radius:999px; border:1px solid var(--line2);
+    background:#fff; color:var(--ink2); font:inherit; font-weight:900; font-size:clamp(12px,1.7vh,15px)
+  }
+  .snd-close:hover{background:#f1f5f9; color:var(--ink)}
+
   .room-row{display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin:14px 0 10px}
   .room-fld{display:flex; flex-direction:column; gap:5px; flex:1 1 150px; min-width:132px}
   .room-fld > span{font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--dim)}
@@ -3726,7 +3777,7 @@
       <span class="sp-ico">📡</span><span class="sp-txt">연동</span><span class="sp-state" id="syncPill">⚪ 단독</span>
     </button>
     <button class="tool" id="mgrBtn" title="종목 관리 (E)"><span class="tool-ico">📝</span><span class="tool-txt">종목 관리</span><i id="mgrBadge">37</i></button>
-    <button class="icon-btn" id="soundBtn" title="소리 켜기/끄기 (S)">🔊</button>
+    <button class="icon-btn" id="soundBtn" title="소리 설정 — 배경음악·효과음 (S)">🔊</button>
     <button class="icon-btn" id="fullBtn" title="전체화면 (F)">⛶</button>
   </div>
 </header>
@@ -3762,7 +3813,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.36 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.37 🔄</span>
     </div>
   </section>
 
@@ -4670,9 +4721,42 @@
   </div>
 </div>
 
+<!-- 🔊 소리 설정 — 배경음악(BGM)과 효과음(SFX)을 따로 (v37 · 스마트킥과 같은 팝업) -->
+<div class="modal" id="sndModal" role="dialog" aria-modal="true" aria-labelledby="sndTitle">
+  <div class="mcard sm snd-card">
+    <button class="mx" id="sndClose" aria-label="닫기">✕</button>
+    <h3 id="sndTitle">🔊 소리 설정</h3>
+    <p class="mdesc">배경음악과 효과음을 따로 맞출 수 있어요. (게임 중에도 그대로 유지됩니다)</p>
+    <!-- 🔔 효과음 (SFX) -->
+    <div class="snd-row" id="sndSfxRow">
+      <div class="snd-name"><button type="button" class="snd-sw on" id="sndSfxSw" role="switch" aria-checked="true" aria-label="효과음 켜기/끄기"></button><span>🔔 효과음</span></div>
+      <input type="range" class="snd-range" id="sndSfxVol" min="0" max="100" step="5" value="100" aria-label="효과음 볼륨" />
+      <b class="snd-val" id="sndSfxVal">100%</b>
+    </div>
+    <!-- 🎵 배경음악 (BGM) -->
+    <div class="snd-row" id="sndBgmRow">
+      <div class="snd-name"><button type="button" class="snd-sw on" id="sndBgmSw" role="switch" aria-checked="true" aria-label="배경음악 켜기/끄기"></button><span>🎵 배경음악</span></div>
+      <input type="range" class="snd-range" id="sndBgmVol" min="0" max="100" step="5" value="25" aria-label="배경음악 볼륨" />
+      <b class="snd-val" id="sndBgmVal">25%</b>
+    </div>
+    <!-- 모드별 자동 볼륨 : 들어가면 최적값, 직접 만지면 내 취향으로 기억 -->
+    <div class="snd-mode">
+      <p id="sndBgmModeTxt">🎮 게임을 시작하면 모드별 <b>최적 볼륨</b>이 자동으로 맞춰져요</p>
+      <button type="button" class="snd-reset" id="sndBgmReset" title="지금 모드의 최적 볼륨으로 되돌리기">🎯 적정 볼륨</button>
+    </div>
+    <p class="snd-note" id="sndBgmNote">🎵 <b>단어 게임</b>(단어 맞추기·몸으로 말해요·스무고개)을 시작하면 <b>퀴즈쇼 배경음악 3곡 중 1곡</b>이 흐르고, 게임이 끝나거나 메인으로 나가면 멈춥니다. 기본은 <b>몸으로 말해요 40% · 단어 맞추기·스무고개 25%</b>이고, 슬라이더로 <b>0~100%</b>까지 자유롭게 바꿀 수 있어요(모드별로 기억). 카운트다운·자명종·정답 소리 동안은 잠깐 더 작아집니다.</p>
+    <div class="snd-track">
+      <p>🎶 지금 곡 <b id="sndBgmTrack">—</b></p>
+      <button type="button" class="snd-next" id="sndNextTrack">다른 곡 ▶</button>
+    </div>
+    <button type="button" class="snd-close" id="sndDone">닫기</button>
+  </div>
+</div>
+
 <script src="js/word-art.js?v=36"></script>
 <script src="js/core.js?v=36"></script>
-<script src="js/sfx.js?v=36"></script>
-<script src="js/app.js?v=36"></script>
+<script src="js/sfx.js?v=37"></script>
+<script src="js/bgm.js?v=37"></script>
+<script src="js/app.js?v=37"></script>
 </body>
 </html>

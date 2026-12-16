@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v36';
+const CACHE = 'circuitpick-v37';
 const ASSETS = [
   './',
   './index.html',
@@ -12,8 +12,9 @@ const ASSETS = [
   './icon-512.png',
   './js/word-art.js?v=36',
   './js/core.js?v=36',
-  './js/sfx.js?v=36',
-  './js/app.js?v=36',
+  './js/sfx.js?v=37',
+  './js/bgm.js?v=37',
+  './js/app.js?v=37',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -26,6 +27,10 @@ const ASSETS = [
   './audio/done.wav',
   './audio/halfway.wav',
   './audio/complete.wav',
+  /* 🎵 v37 — 단어 게임 퀴즈쇼 배경음악 3곡 (오프라인에서도 흐름) */
+  './audio/quiz_bgm_1.mp3',
+  './audio/quiz_bgm_2.mp3',
+  './audio/quiz_bgm_3.mp3',
   './img/ex/bicycle.webp',
   './img/ex/bridge.webp',
   './img/ex/burpee.webp',

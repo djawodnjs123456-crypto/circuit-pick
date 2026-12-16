@@ -1809,6 +1809,49 @@
     ok('v36 효과음: 음소거 해제 뒤에도 마스터 게인 유지', S.masterInfo().gain >= 1.4, String(S.masterInfo().gain));
   })();
 
+  /* ---------------- ✏️ v38: 종목 이름 바꾸기 ---------------- */
+  eq('이름 검사: 빈 이름은 거부', C.checkExerciseName('   ').ok, false);
+  eq('이름 검사: 앞뒤·중복 공백 정리', C.checkExerciseName('  팔벌려   높이뛰기 ').name, '팔벌려 높이뛰기');
+  eq('이름 검사: 16자는 통과', C.checkExerciseName('가나다라마바사아자차카타파하가나').ok, true);
+  eq('이름 검사: 17자는 거부', C.checkExerciseName('가나다라마바사아자차카타파하가나다').ok, false);
+  eq('이름 검사: 넘친 이름 안내', C.checkExerciseName(new Array(C.NAME_MAX + 2).join('가')).error, '이름은 16자까지 쓸 수 있어요');
+
+  eq('이름 저장값: 배열이면 빈 값', C.normalizeNameMap([{ id: 'jog', name: 'x' }]), {});
+  eq('이름 저장값: null·글자도 빈 값', [C.normalizeNameMap(null), C.normalizeNameMap('jog')], [{}, {}]);
+  eq('이름 저장값: 정상 값은 공백 정리해 보관',
+    C.normalizeNameMap({ jog: '  가볍게   달리기 ', plank: '버티기' }), { jog: '가볍게 달리기', plank: '버티기' });
+  eq('이름 저장값: 빈 이름·16자 초과·빈 id는 버림',
+    C.normalizeNameMap({ jog: '', plank: '   ', crunch: new Array(C.NAME_MAX + 2).join('가'), '': '이름' }), {});
+  eq('이름 저장값: __proto__ 키는 받지 않음', Object.keys(C.normalizeNameMap(JSON.parse('{"__proto__":"오염"}'))), []);
+  eq('이름 저장값: 개수 세기', C.nameMapSize({ jog: '가볍게 달리기', plank: '버티기' }), 2);
+
+  var namedDeck = C.applyNames(C.baseDeck('circuit'), { jog: '가볍게 달리기', 없는id: '유령' });
+  var namedJog = namedDeck.filter(function (e) { return e.id === 'jog'; })[0];
+  var plainJog = C.baseDeck('circuit').filter(function (e) { return e.id === 'jog'; })[0];
+  eq('이름 적용: 기본 종목 이름 바뀜', namedJog.name, '가볍게 달리기');
+  eq('이름 적용: 그림·난이도·목표는 그대로', [namedJog.emoji, namedJog.cat, namedJog.t], [plainJog.emoji, plainJog.cat, plainJog.t]);
+  eq('이름 적용: 원본 덱은 그대로', plainJog.name, '제자리 달리기');
+  eq('이름 적용: 없는 id는 무시', namedDeck.length, C.baseDeck('circuit').length);
+  eq('이름 적용: 목록이 없으면 빈 목록', C.applyNames(null, { jog: 'x' }), []);
+
+  var ddeck = C.buildDeck({ mode: 'circuit', names: { jog: '가볍게 달리기' } });
+  var djog = ddeck.filter(function (e) { return e.id === 'jog'; })[0];
+  eq('덱 만들기: 바꾼 이름이 덱에 들어감', djog && djog.name, '가볍게 달리기');
+  var ddeckOff = C.buildDeck({ mode: 'circuit', disabled: ['jog'], names: { jog: '가볍게 달리기' } });
+  eq('덱 만들기: 끈 종목은 이름을 바꿔도 빠짐', ddeckOff.filter(function (e) { return e.id === 'jog'; }).length, 0);
+  /* 모든 종목 이름을 'id 이름'으로 바꿔 두면 뽑힌 카드마다 그 이름이 실려야 합니다 */
+  var allNames = {};
+  C.DECK.concat(C.ROPE_DECK || []).forEach(function (e) { allNames[e.id] = e.id + ' 이름'; });
+  var namedDraw = C.draw({ count: 6, difficulty: 'beginner', deck: C.buildDeck({ mode: 'circuit', names: allNames }), rng: seeded(7) });
+  eq('뽑기: 뽑힌 카드 ' + namedDraw.length + '장 모두 바꾼 이름',
+    namedDraw.filter(function (c) { return c.name !== c.id + ' 이름'; }).map(function (c) { return c.id + ':' + c.name; }), []);
+  eq('줄넘기: 바꾼 이름도 적용', C.applyNames(C.baseDeck('rope'), { rope_moa: '모아서 뛰기' }).filter(function (e) { return e.id === 'rope_moa'; })[0].name, '모아서 뛰기');
+
+  var nameSnap = C.buildSyncState({ names: { jog: '  가볍게 달리기 ', plank: '' }, view: 'play' }, 'devA', 1000);
+  eq('연동: 바꾼 이름이 스냅샷에 실림', nameSnap.names, { jog: '가볍게 달리기' });
+  eq('연동: 받은 스냅샷의 이름도 정리됨', C.normalizeSyncState({ names: { jog: '가볍게 달리기', plank: '' }, senderId: 's', updatedAt: 5 }).names, { jog: '가볍게 달리기' });
+  eq('연동: 이름이 없던 옛 스냅샷도 안전', C.normalizeSyncState({ senderId: 's', updatedAt: 5 }).names, {});
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

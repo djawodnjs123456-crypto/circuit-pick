@@ -1115,6 +1115,40 @@
     letter-spacing:.08em; color:var(--ink2); border-bottom:1px solid #eef2f7;
   }
 
+  /* ================= ✏️ 종목 이름 바꾸기 (v38) ================= */
+  .mrow .pen{
+    flex:0 0 auto; padding:6px 8px; border-radius:9px; font-size:11.5px; line-height:1;
+    border:1px solid var(--line2); background:#f8fafc; color:#475569;
+  }
+  .mrow .pen:hover{background:#eef2f7; border-color:#cbd5e1}
+  .rnmark{font-style:normal; font-size:.82em; opacity:.75}
+  .mrow.editing{background:#fffbeb}
+  .rmain.editing{display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0}
+  .rmain.editing .rname{
+    flex:1 1 auto; min-width:0; padding:7px 10px; border-radius:9px;
+    font-size:13px; font-weight:800; color:var(--ink); outline:none;
+    border:1px solid #f0b429; background:#fff; box-shadow:0 0 0 3px rgba(245,158,11,.16);
+  }
+  .redit{display:flex; align-items:center; gap:4px; flex:0 0 auto}
+  .rbtn{
+    width:30px; height:30px; border-radius:9px; font-size:13px; font-weight:900; line-height:1;
+    border:1px solid var(--line); background:#f1f5f9; color:var(--ink2);
+  }
+  .rbtn.ok{background:#ecfdf5; border-color:#6ee7b7; color:#047857}
+  .rbtn.undo{background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8}
+  .renamed-bar{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px;
+    padding:8px 11px; border-radius:11px; background:#fffbeb; border:1px solid #f3dda6;
+    font-size:12px; font-weight:900; color:#8a5a06;
+  }
+  .renamed-bar[hidden]{display:none !important}
+  .renamed-bar b{color:#b45309; font-variant-numeric:tabular-nums}
+  .renamed-bar button{
+    margin-left:auto; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:900;
+    border:1px solid #e9c97a; background:#fff; color:#8a5a06;
+  }
+  .renamed-bar button:hover{background:#fff7e0}
+
   /* ================= 📡 연동 · 🎵 노래 목록 ================= */
   .sync-pill{
     display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:999px;
@@ -2831,6 +2865,9 @@
     .tb-clock{font-size:30px; min-width:56px}
     .tb-acts{flex:1 1 auto; justify-content:flex-end}
     .mcard{max-height:94dvh; padding:12px}
+    .mrow{gap:7px; padding:8px 9px}
+    .mrow .pen{padding:6px 7px}
+    .rbtn{width:28px; height:28px}
     .addgrid{grid-template-columns:1fr 1fr}
     .fld.wide{grid-column:1 / -1}
 
@@ -3813,7 +3850,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.37 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.38 🔄</span>
     </div>
   </section>
 
@@ -4626,7 +4663,7 @@
   <div class="mcard">
     <button class="mx" id="mgrClose" aria-label="닫기">✕</button>
     <h3 id="mgrTitle">📝 종목 관리</h3>
-    <p class="mdesc">도장에 맞는 운동을 직접 추가하거나, 쓰지 않는 기본 종목을 꺼 두거나 지울 수 있어요. 바꾼 내용은 이 기기에 자동 저장되고 다음 뽑기부터 바로 반영됩니다.</p>
+    <p class="mdesc">도장에 맞는 운동을 직접 추가하거나, 쓰지 않는 기본 종목을 꺼 두거나 지울 수 있어요. <b>✏️</b>를 누르면 이름만 내 도장에 맞게 바꿀 수 있어요 (그림은 그대로). 바꾼 내용은 이 기기에 자동 저장되고 다음 뽑기부터 바로 반영됩니다.</p>
 
     <div class="mstats">
       <span class="mode-note" id="mgrMode">🏋️ 서킷 트레이닝</span>
@@ -4635,6 +4672,11 @@
       <span>꺼 둔 기본 종목 <b id="mOffCount">0</b></span>
       <span>지운 기본 종목 <b id="mHiddenCount">0</b></span>
       <span>기본 종목 전체 <b id="mBuiltinTotal">35</b></span>
+    </div>
+
+    <div class="renamed-bar" id="renamedBar" hidden>
+      <span>✏️ 이름을 바꾼 종목 <b id="renamedCount">0</b></span>
+      <button type="button" id="namesReset">↺ 모두 원래대로</button>
     </div>
 
     <div class="addbox">
@@ -4754,9 +4796,9 @@
 </div>
 
 <script src="js/word-art.js?v=36"></script>
-<script src="js/core.js?v=36"></script>
-<script src="js/sfx.js?v=37"></script>
-<script src="js/bgm.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/core.js?v=38"></script>
+<script src="js/sfx.js?v=38"></script>
+<script src="js/bgm.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 </body>
 </html>

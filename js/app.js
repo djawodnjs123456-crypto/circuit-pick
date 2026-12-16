@@ -25,6 +25,7 @@
     custom: 'cp_custom_v2',
     disabled: 'cp_disabled_v2',
     hidden: 'cp_hidden_v1',
+    names: 'cp_custom_exercise_names_v1',
     customV1: 'cp_custom_v1',
     disabledV1: 'cp_disabled_v1',
     settings: 'cp_settings_v1',
@@ -54,6 +55,10 @@
     custom: { circuit: [], rope: [] },
     disabled: { circuit: [], rope: [] },
     hidden: { circuit: [], rope: [] },
+    /* ✏️ 종목 이름 바꾸기 (v38): { 종목 id: '바꾼 이름' } — cp_custom_exercise_names_v1 */
+    names: {},
+    /* 지금 이름을 고치는 중인 종목 id ('' = 없음) */
+    editId: '',
     tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7, display: 'group' },
     tabataQueue: [],
     /* 타바타에서 뒤로 나올 때 돌아갈 카드 모드 ('circuit'/'rope', 홈에서 들어왔으면 '') */
@@ -183,7 +188,14 @@
     App.hidden = readModeMap(LS.hidden, '', function (x) { return typeof x === 'string'; });
     App.hidden.circuit = App.hidden.circuit.map(String);
     App.hidden.rope = App.hidden.rope.map(String);
+    App.names = loadNames();
   }
+
+  /* ✏️ 바꾼 종목 이름 불러오기·저장 (잘못된 값은 core가 걸러 냅니다) */
+  function loadNames() {
+    try { return C.normalizeNameMap(JSON.parse(safeGet(LS.names) || '{}')); } catch (e) { return {}; }
+  }
+  function saveNames() { safeSet(LS.names, JSON.stringify(App.names)); }
 
   function readModeMap(key, legacyKey, keep) {
     var out = { circuit: [], rope: [] };
@@ -242,7 +254,7 @@
    * 덱
    * ======================================================= */
   function activeDeck() {
-    return C.buildDeck({ mode: App.mode, custom: myCustom(), disabled: myDisabled(), hidden: myHidden() });
+    return C.buildDeck({ mode: App.mode, custom: myCustom(), disabled: myDisabled(), hidden: myHidden(), names: App.names });
   }
   function poolSize(diff) {
     return C.deckFor(diff || App.difficulty, activeDeck()).length;
@@ -4900,6 +4912,8 @@
       },
       dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling },
       tool: App.tool,
+      /* ✏️ v38: 바꾼 종목 이름 — 같은 방의 폰·PC가 같은 이름을 봅니다 */
+      names: App.names,
       /* 지금 시트의 판 + 시트 목록 전체 (PC/TV에서도 시트를 바꿀 수 있게) */
       draw: drawSyncPayload(),
       /* ⚡ 초능력 피구: 지금 팀의 손패·소각 + 팀 시트 목록 + 마지막 연출 */
@@ -4960,6 +4974,7 @@
     Sync.lastRemoteAt = Math.max(Sync.lastRemoteAt, n.updatedAt || 0);
     Sync.applying = true;
     try {
+      applyRemoteNames(n);
       applyRemoteSettings(n);
       applyRemoteView(n);
       applyRemoteCards(n);
@@ -4971,6 +4986,22 @@
     } finally {
       Sync.applying = false;
     }
+  }
+
+  /* ✏️ v38: 방에서 받은 바꾼 이름을 이 기기에도 반영 (다르면 저장 + 화면 갱신) */
+  function applyRemoteNames(n) {
+    var names = C.normalizeNameMap(n && n.names);
+    if (namesSig(names) === namesSig(App.names)) return;
+    App.names = names;
+    saveNames();
+    App.editId = '';
+    refreshVisibleNames();
+    if (el.mgrModal && el.mgrModal.classList.contains('show')) renderManager();
+  }
+
+  function namesSig(names) {
+    var o = names || {};
+    return Object.keys(o).sort().map(function (k) { return k + '=' + o[k]; }).join('|');
   }
 
   function applyRemoteSettings(n) {
@@ -5816,11 +5847,45 @@
     }).join('  ');
   }
 
+  /* ✏️ v38 — 종목 이름 바꾸기 도우미 */
+  function nameOf(id, base) {
+    var n = App.names[String(id)];
+    return n || base;
+  }
+  function isRenamed(id) { return !!App.names[String(id)]; }
+
+  /* 이름 고치는 줄: 줄 전체를 입력칸으로 바꿔 좁은 화면에서도 안 넘칩니다 */
+  function editingRowHTML(id, name, attr) {
+    return '<div class="mrow editing" ' + attr + '>' +
+      '<div class="rmain editing">' +
+        '<input class="rname" type="text" maxlength="' + C.NAME_MAX + '" value="' + esc(name) + '"' +
+          ' placeholder="' + esc(name) + '" aria-label="종목 이름 수정" autocomplete="off" enterkeyhint="done" spellcheck="false">' +
+        '<div class="redit">' +
+          '<button class="rbtn ok" data-nsave="' + esc(id) + '" title="저장 (Enter)" aria-label="이름 저장">✔</button>' +
+          '<button class="rbtn" data-ncancel="' + esc(id) + '" title="취소 (Esc)" aria-label="이름 수정 취소">✕</button>' +
+          (isRenamed(id) ? '<button class="rbtn undo" data-nrestore="' + esc(id) + '" title="원래 이름으로" aria-label="원래 이름으로">↺</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* 평소 줄의 이름 칸 (바꾼 이름이면 ✏️ 표시) */
+  function nameMain(id, name, small) {
+    return '<div class="rmain"><b>' + esc(name) +
+      (isRenamed(id) ? ' <i class="rnmark" title="이름을 바꿨습니다">✏️</i>' : '') +
+      '</b>' + small + '</div>';
+  }
+
+  function penBtn(id, name) {
+    return '<button class="pen" data-edit="' + esc(id) + '" title="이름 수정" aria-label="' + esc(name) + ' 이름 수정">✏️</button>';
+  }
+
   function renderManager() {
     var myC = myCustom();
     var off = myDisabled();
     var hid = myHidden();
-    var base = C.baseDeck(App.mode);
+    /* 기본 종목도 바꾼 이름으로 보여 줍니다 (그림·난이도는 그대로) */
+    var base = C.applyNames(C.baseDeck(App.mode), App.names);
     el.mgrMode.textContent = C.modeById(App.mode).emoji + ' ' + C.modeById(App.mode).label;
     el.mgrMode.dataset.mode = App.mode;
     el.fEmojiField.style.display = App.mode === 'rope' ? 'none' : '';
@@ -5832,6 +5897,7 @@
     if (el.mHiddenCount) el.mHiddenCount.textContent = hid.length;
     el.mBuiltinTotal.textContent = base.length;
     el.mBuiltinHint.textContent = (base.length - off.length - hid.length) + ' / ' + base.length;
+    renderRenamedBar();
     renderFormChips();
     markForm();
 
@@ -5841,10 +5907,12 @@
     } else {
       el.customList.innerHTML = myC.map(function (c) {
         var cat = C.categoryById(c.cat);
+        var name = nameOf(c.id, c.name);
+        if (App.editId === String(c.id)) return editingRowHTML(c.id, name, 'data-cid="' + esc(c.id) + '"');
         return '<div class="mrow" data-cid="' + esc(c.id) + '">' +
           (App.mode === 'rope' ? '' : '<span class="remoji">' + esc(c.emoji || '🥋') + '</span>') +
-          '<div class="rmain"><b>' + esc(c.name) + '</b>' +
-          '<small>' + (c.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + cat.icon + ' ' + cat.label + ' · ' + esc(c.target) + (c.scale ? ' (난이도 자동 조정)' : '') + ' · ' + tierLine(c) + '</small></div>' +
+          nameMain(c.id, name, '<small>' + (c.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + cat.icon + ' ' + cat.label + ' · ' + esc(c.target) + (c.scale ? ' (난이도 자동 조정)' : '') + ' · ' + tierLine(c) + '</small>') +
+          penBtn(c.id, name) +
           '<button class="del" data-del="' + esc(c.id) + '">🗑️ 삭제</button>' +
           '</div>';
       }).join('');
@@ -5873,16 +5941,148 @@
       html += '<div class="cat-head">' + g.label + '</div>';
       list.forEach(function (e) {
         var on = off.indexOf(e.id) < 0;
+        if (App.editId === String(e.id)) { html += editingRowHTML(e.id, e.name, 'data-bid="' + e.id + '"'); return; }
         html += '<div class="mrow" data-bid="' + e.id + '">' +
           (App.mode === 'rope' ? '' : '<span class="remoji">' + e.emoji + '</span>') +
-          '<div class="rmain"><b>' + esc(e.name) + '</b>' +
-          '<small>' + (e.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + builtinLine(e) + '</small></div>' +
+          nameMain(e.id, e.name, '<small>' + (e.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + builtinLine(e) + '</small>') +
+          penBtn(e.id, e.name) +
           '<button class="toggle' + (on ? ' on' : '') + '" data-toggle="' + e.id + '">' + (on ? '사용 중' : '꺼짐') + '</button>' +
           '<button class="del ico" data-bdel="' + e.id + '" title="목록에서 지우기" aria-label="' + esc(e.name) + ' 목록에서 지우기">🗑️</button>' +
           '</div>';
       });
     });
     el.builtinList.innerHTML = html || '<div class="mrow"><div class="rmain"><small>검색 결과가 없어요</small></div></div>';
+  }
+
+  /* ✏️ v38 — 이름 바꾸기: 요약 줄 · 편집 시작/저장/취소/원래대로 */
+  function renderRenamedBar() {
+    if (!el.renamedBar) return;
+    var n = C.nameMapSize(App.names);
+    el.renamedBar.hidden = !n;
+    if (el.renamedCount) el.renamedCount.textContent = n;
+  }
+
+  function startEditName(id) {
+    App.editId = String(id);
+    App.armDel = null;
+    renderManager();
+    var inp = el.mgrModal ? el.mgrModal.querySelector('.mrow.editing .rname') : null;
+    if (inp) { try { inp.focus(); inp.select(); } catch (e) {} }
+    Sfx.tap();
+  }
+
+  function stopEditName() {
+    if (!App.editId) return;
+    App.editId = '';
+    renderManager();
+  }
+
+  /* 종목 id의 원래 이름 (기본 종목은 둘 다 뒤져 봅니다 · 내 종목 포함) */
+  function originalNameOf(id) {
+    id = String(id);
+    var modes = ['circuit', 'rope'];
+    for (var i = 0; i < modes.length; i++) {
+      var b = C.baseDeck(modes[i]).filter(function (e) { return String(e.id) === id; })[0];
+      if (b) return b.name;
+      var c = (App.custom[modes[i]] || []).filter(function (x) { return String(x.id) === id; })[0];
+      if (c) return c.name;
+    }
+    return '';
+  }
+
+  /* 저장 — 원래 이름과 같아지면 저장값을 지워 '바꿈 없음'으로 돌립니다 */
+  function saveName(id) {
+    id = String(id);
+    var inp = el.mgrModal ? el.mgrModal.querySelector('.mrow.editing .rname') : null;
+    var res = C.checkExerciseName(inp ? inp.value : '');
+    var orig = originalNameOf(id);
+    if (!res.ok) {
+      toast('⚠ ' + res.error);
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    if (!orig) { App.editId = ''; renderManager(); return; }
+    if (res.name === orig) delete App.names[id];
+    else App.names[id] = res.name;
+    App.editId = '';
+    saveNames();
+    renderManager();
+    refreshVisibleNames();
+    updateHeader();
+    toast(res.name === orig ? '↩️ "' + orig + '" 원래 이름으로 돌아왔어요' : '✏️ 이름을 바꿨어요 — ' + res.name, 2400);
+    Sfx.tap();
+  }
+
+  function restoreName(id) {
+    id = String(id);
+    delete App.names[id];
+    App.editId = '';
+    saveNames();
+    renderManager();
+    refreshVisibleNames();
+    updateHeader();
+    Sfx.tap();
+    toast('↩️ 원래 이름으로 돌아왔어요');
+  }
+
+  function restoreAllNames() {
+    if (!C.nameMapSize(App.names)) return;
+    App.names = {};
+    App.editId = '';
+    saveNames();
+    renderManager();
+    refreshVisibleNames();
+    updateHeader();
+    Sfx.tap();
+    toast('↩️ 종목 이름을 모두 원래대로 돌렸어요', 2400);
+  }
+
+  /* 지금 화면에 떠 있는 카드·타바타 이름도 바로 바꿉니다 (그림은 id 그대로) */
+  function deckNameMap() {
+    var map = {};
+    ['circuit', 'rope'].forEach(function (m) {
+      C.applyNames(C.baseDeck(m), App.names).forEach(function (e) { map[e.id] = e.name; });
+      (App.custom[m] || []).forEach(function (c) { map[c.id] = nameOf(c.id, c.name); });
+    });
+    return map;
+  }
+  function refreshVisibleNames() {
+    var map = deckNameMap();
+    (App.cards || []).forEach(function (c) { if (c && map[c.id]) c.name = map[c.id]; });
+    var q = App.tabataQueue || [];
+    var qChanged = false;
+    q.forEach(function (e) {
+      if (e && map[e.id] && e.name !== map[e.id]) { e.name = map[e.id]; qChanged = true; }
+    });
+    if (App.phase === 'dealt' || App.phase === 'dealing') {
+      renderStage();
+      requestAnimationFrame(function () { layout(); });
+    }
+    if (qChanged) {
+      Tab.stationsSig = '';
+      if (el.tabExArt) el.tabExArt.dataset.ex = '';
+      renderTabataQueue();
+      if (App.view === 'tabata') renderTabataDisplay();
+    }
+  }
+
+  /* 목록 안의 ✏️·✔·✕·↺ 클릭 (내 종목·기본 종목 공통) */
+  function managerNameClick(e) {
+    var t = e.target;
+    if (!t || !t.closest) return false;
+    var ed = t.closest('[data-edit]');
+    if (ed) { startEditName(ed.getAttribute('data-edit')); return true; }
+    var sv = t.closest('[data-nsave]');
+    if (sv) { saveName(sv.getAttribute('data-nsave')); return true; }
+    if (t.closest('[data-ncancel]')) { stopEditName(); return true; }
+    var rs = t.closest('[data-nrestore]');
+    if (rs) { restoreName(rs.getAttribute('data-nrestore')); return true; }
+    return false;
+  }
+
+  function managerNameKey(e) {
+    if (!App.editId) return;
+    if (e.key === 'Enter') { e.preventDefault(); saveName(App.editId); }
   }
 
   function builtinLine(e) {
@@ -5918,6 +6118,7 @@
     var wasOpen = el.mgrModal.classList.contains('show');
     el.mgrModal.classList.remove('show');
     App.armDel = null;
+    App.editId = '';
     /* 모달을 열 때 쌓아 둔 history 기록을 정리 → 안드로이드 뒤로가기가 한 번에 홈으로 */
     if (!wasOpen || fromHistory) return;
     try {
@@ -7927,6 +8128,7 @@
     el.fTarget.addEventListener('keydown', function (e) { if (e.key === 'Enter') addCustom(); });
 
     el.customList.addEventListener('click', function (e) {
+      if (managerNameClick(e)) return;
       var b = e.target.closest ? e.target.closest('[data-del]') : null;
       if (!b) return;
       var id = b.getAttribute('data-del');
@@ -7942,12 +8144,17 @@
         return;
       }
       App.custom[App.mode] = myCustom().filter(function (c) { return c.id !== id; });
+      /* 지운 종목의 바꾼 이름도 같이 지웁니다 (같은 id가 되살아나도 이름이 붙지 않게) */
+      if (App.names[id]) { delete App.names[id]; saveNames(); renderRenamedBar(); }
       App.armDel = null;
       saveCustom(); renderManager(); updateHeader();
       toast('🗑️ 종목을 삭제했어요');
     });
 
+    el.customList.addEventListener('keydown', managerNameKey);
+
     el.builtinList.addEventListener('click', function (e) {
+      if (managerNameClick(e)) return;
       var del = e.target.closest ? e.target.closest('[data-bdel]') : null;
       if (del) {
         var bid = del.getAttribute('data-bdel');
@@ -7985,7 +8192,10 @@
       Sfx.tap();
     });
 
+    el.builtinList.addEventListener('keydown', managerNameKey);
+
     el.mSearch.addEventListener('input', renderManager);
+    if (el.namesReset) el.namesReset.addEventListener('click', restoreAllNames);
     el.allOn.addEventListener('click', function () {
       App.disabled[App.mode] = [];
       App.hidden[App.mode] = [];
@@ -8024,6 +8234,8 @@
       var tag = (e.target && e.target.tagName || '').toLowerCase();
       var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
+        /* ✏️ 이름 고치는 중이면 그 칸만 닫기 (관리 창은 그대로) */
+        if (App.editId) { stopEditName(); e.preventDefault(); return; }
         if (Cat.open) { closeDodgeCatalog(); e.preventDefault(); }
         else if (drawPrizeOpen()) { closeDrawPrize(); e.preventDefault(); }
         else if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
@@ -8356,6 +8568,9 @@
     el.builtinList = $('#builtinList');
     el.mSearch = $('#mSearch');
     el.allOn = $('#allOn');
+    el.renamedBar = $('#renamedBar');
+    el.renamedCount = $('#renamedCount');
+    el.namesReset = $('#namesReset');
     el.fEmoji = $('#fEmoji');
     el.fName = $('#fName');
     el.fTarget = $('#fTarget');
@@ -8551,6 +8766,12 @@
           backLabel: backLabel(),
           tabataReturnTo: App.tabataReturnTo || '',
           mode: App.mode,
+          /* ✏️ v38 — 이름 바꾸기: 저장된 이름 · 지금 덱 · 화면의 카드 */
+          names: (function () { var o = {}; Object.keys(App.names).forEach(function (k) { o[k] = App.names[k]; }); return o; })(),
+          editId: App.editId || '',
+          deck: activeDeck().map(function (e) { return { id: e.id, name: e.name, art: EX_ART[e.id] || '' }; }),
+          cards: (App.cards || []).map(function (c) { return { id: c.id, name: c.name, flipped: !!c.flipped }; }),
+          renamedBar: (el.renamedBar && !el.renamedBar.hidden) ? (el.renamedCount ? el.renamedCount.textContent : '') : '',
           running: Tab.running,
           paused: Tab.paused,
           done: Tab.done,

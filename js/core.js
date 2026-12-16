@@ -670,6 +670,63 @@
     };
   }
 
+  /* =========================================================
+   * 5-2. 종목 이름 바꾸기 (v38)
+   *   · 기본 종목·내 종목 모두 id로 '이름만' 덮어씁니다.
+   *     그림(일러스트)·난이도·목표·분류는 손대지 않습니다.
+   *   · 저장 모양 { id: '새 이름' } — cp_custom_exercise_names_v1
+   *   · 저장값이 이상해도(빈 이름·16자 초과·배열) 조용히 건너뜁니다.
+   * ======================================================= */
+  var NAME_MAX = 16;
+
+  function normalizeExerciseName(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  }
+
+  /* 이름 하나 검사 → { ok, name, error } */
+  function checkExerciseName(v) {
+    var name = normalizeExerciseName(v);
+    if (!name) return { ok: false, name: '', error: '이름을 입력해 주세요' };
+    if (name.length > NAME_MAX) return { ok: false, name: name, error: '이름은 ' + NAME_MAX + '자까지 쓸 수 있어요' };
+    return { ok: true, name: name, error: '' };
+  }
+
+  /* 저장값 → { id: 이름 } (잘못된 값은 버림) */
+  function normalizeNameMap(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach(function (id) {
+      var key = String(id == null ? '' : id).trim();
+      /* 저장값에서 온 이름이라 __proto__ 같은 키는 받지 않습니다 */
+      if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+      var res = checkExerciseName(raw[id]);
+      if (!res.ok) return;
+      out[key] = res.name;
+    });
+    return out;
+  }
+
+  /* 덱(또는 카드·큐)의 이름만 바꾼 새 목록 — 원본 객체는 건드리지 않습니다 */
+  function applyNames(list, names) {
+    if (!list || !list.length) return list || [];
+    var map = names || {};
+    return list.map(function (e) {
+      if (!e) return e;
+      var n = map[String(e.id)];
+      if (!n || n === e.name) return e;
+      var copy = {};
+      Object.keys(e).forEach(function (k) { copy[k] = e[k]; });
+      copy.name = n;
+      copy.renamed = true;
+      return copy;
+    });
+  }
+
+  /* 바뀐 이름 개수 (0이면 '원래대로' 버튼을 숨깁니다) */
+  function nameMapSize(names) {
+    return Object.keys(names || {}).length;
+  }
+
   /* 기본 종목(끄기 반영) + 내 종목을 합친 실제 뽑기 덱 */
   function buildDeck(opts) {
     opts = opts || {};
@@ -712,7 +769,8 @@
       out.push(ex);
     });
 
-    return out;
+    /* v38: 바꾼 이름이 있으면 이름만 덮어쓴 덱을 돌려줍니다 (그림·목표는 그대로) */
+    return opts.names ? applyNames(out, opts.names) : out;
   }
 
   /* =========================================================
@@ -2162,6 +2220,8 @@
       draw: drawSnapshot(src.draw),
       /* ⚡ 초능력 피구: 지금 팀 시트의 손패 + 시트 목록 전체 + 마지막 연출(ev) */
       dodge: dodgeSnapshot(src.dodge),
+      /* ✏️ v38: 바꾼 종목 이름 { id: '새 이름' } — 같은 방의 폰·PC가 같은 이름을 씁니다 */
+      names: normalizeNameMap(src.names),
       senderId: String(senderId || ''),
       updatedAt: Math.max(0, Math.round(Number(ts) || 0))
     };
@@ -2181,7 +2241,8 @@
       dice: raw.dice || {},
       tool: raw.tool,
       draw: raw.draw || {},
-      dodge: raw.dodge || {}
+      dodge: raw.dodge || {},
+      names: raw.names || {}
     }, raw.senderId, raw.updatedAt);
     b.raw = raw;
     return b;
@@ -3369,6 +3430,12 @@
     targetLabel: targetLabel,
     makeCustomExercise: makeCustomExercise,
     buildDeck: buildDeck,
+    NAME_MAX: NAME_MAX,
+    normalizeExerciseName: normalizeExerciseName,
+    checkExerciseName: checkExerciseName,
+    normalizeNameMap: normalizeNameMap,
+    applyNames: applyNames,
+    nameMapSize: nameMapSize,
     buildTimerStations: buildTimerStations,
     formatClock: formatClock,
     shuffle: shuffle,

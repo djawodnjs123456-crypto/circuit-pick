@@ -837,6 +837,18 @@
   eq('연동: 다른 기기 것은 반영', C.shouldApplyRemote(syncSnap, 'devB', 0), true);
   eq('연동: 이미 반영한 옛 상태는 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000500), false);
   eq('연동: 더 새로운 상태는 반영', C.shouldApplyRemote(syncSnap, 'devB', 1699999999000), true);
+  /* v39: 200ms 관용 제거 — 같은 시각·150ms 이전 스냅샷도 절대 적용하지 않음 */
+  eq('연동 v39: 같은 시각 스냅샷은 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000000), false);
+  eq('연동 v39: 200ms 안쪽 옛 스냅샷도 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000150), false);
+  eq('연동 v39: 내 로컬 조작보다 먼저 만든 스냅샷은 무시(같은 시각)', C.shouldApplyRemote(syncSnap, 'devB', 0, 1700000000000), false);
+  eq('연동 v39: 내 로컬 조작보다 먼저 만든 스냅샷은 무시(직전)', C.shouldApplyRemote(syncSnap, 'devB', 0, 1700000000001), false);
+  eq('연동 v39: 내 조작보다 나중에 만든 스냅샷은 반영', C.shouldApplyRemote(syncSnap, 'devB', 0, 1699999999999), true);
+  eq('연동 v39: 이미 반영한 것보다 나중이고 내 조작보다도 나중이면 반영', C.shouldApplyRemote(syncSnap, 'devB', 1699999999000, 1699999999500), true);
+  var seqSnap = C.buildSyncState({ view: 'play', navAt: 1700000000123, seq: 7 }, 'devC', 1700000000500);
+  eq('연동 v39: 기기 번호(seq)·내비게이션 시각(navAt) 저장', [seqSnap.seq, seqSnap.navAt], [7, 1700000000123]);
+  var seqBack = C.normalizeSyncState(JSON.parse(JSON.stringify(seqSnap)));
+  eq('연동 v39: 받은 쪽도 seq·navAt 유지', [seqBack.seq, seqBack.navAt, seqBack.senderId, seqBack.updatedAt], [7, 1700000000123, 'devC', 1700000000500]);
+  eq('연동 v39: seq·navAt 없는 옛 스냅샷도 0', [C.normalizeSyncState({ view: 'home', senderId: 's', updatedAt: 5 }).seq, C.normalizeSyncState({ view: 'home', senderId: 's', updatedAt: 5 }).navAt], [0, 0]);
 
   /* ---------------- 🎲 주사위 (v15 4번째 메뉴) ---------------- */
   var diceSnap = C.buildSyncState({

@@ -40,6 +40,9 @@
 
   var App = {
     view: 'home',
+    /* v39: 지금 화면(보기·모드·도구)을 바꾼 마지막 내비게이션 시각(서버 기준 ms).
+       다른 기기의 내용 변경 스냅샷이 이 화면을 되돌리지 않게 합니다 */
+    viewAt: 0,
     mode: C.DEFAULT_MODE,
     count: C.DEFAULT_COUNT,
     difficulty: C.DEFAULT_DIFFICULTY,
@@ -361,9 +364,17 @@
    * ======================================================= */
   var Nav = { lock: false, skipNext: false };
 
+  /* history 기록이 홈(0)에서 몇 칸 위인지 — v39: 원격으로 따라온 화면도 기록에 쌓아
+     뒤로가기 한 번에 홈으로 돌아가게 합니다 */
+  function stateDepth() {
+    var hs = null;
+    try { hs = history.state; } catch (e) {}
+    return (hs && typeof hs.d === 'number' && hs.d >= 0) ? hs.d : 0;
+  }
+
   /* 지금 화면의 history 상태 — m 은 되돌아왔을 때 복원할 카드 모드 */
   function navState(view) {
-    var st = { cp: 1, v: view, m: '', mgr: 0 };
+    var st = { cp: 1, v: view, m: '', mgr: 0, d: stateDepth() };
     if (view === 'play') {
       st.m = App.mode === 'tabata' ? (App.tabataReturnMode || 'circuit') : App.mode;
       st.mgr = (el.mgrModal && el.mgrModal.classList.contains('show')) ? 1 : 0;
@@ -376,7 +387,11 @@
   }
 
   function pushNav(view) {
-    try { history.pushState(navState(view), ''); } catch (e) {}
+    try {
+      var st = navState(view);
+      st.d = stateDepth() + 1;
+      history.pushState(st, '');
+    } catch (e) {}
   }
 
   /* 뒤로가기 버튼 문구: 카드에서 넘어온 타바타는 '이전'(카드로), 그 외 '홈' */
@@ -411,7 +426,7 @@
       Nav.skipNext = false;
       return;
     }
-    if (!st || !st.cp) st = { v: 'home' };
+    if (!st || !st.cp) st = { v: 'home', cp: 1, d: 0 };
     /* 연동·노래 모달은 뒤로가기 한 번에 닫힙니다 */
     if (!st.md) closeAuxFromHistory();
     var v = (st.v === 'tabata' || st.v === 'play' || st.v === 'dice') ? st.v : 'home';
@@ -428,6 +443,8 @@
       updateBackLabel();
       return;
     }
+    /* v39: 이 기기에서 화면을 옮긴 시각을 기록 (뒤로가기·모드 버튼이 원격 스냅샷에 되돌려지지 않게) */
+    markNav();
 
     if (v === 'tabata') {
       stopTimer();
@@ -509,6 +526,8 @@
     }
     /* 도구 화면을 떠나면 굴리던 주사위 애니메이션을 정리 */
     if (!toolsOpen) { diceCancel(); closeDrawPrize(true); closeDodgeCard(true); closeDodgeCatalog(); wordHush(); }
+    /* v39: 로컬 화면 전환이면 내비게이션 시각을 갱신 (원격 적용 중에는 applyRemoteView 가 정합니다) */
+    if (!Sync.applying) markNav();
     publishSoon();
   }
 
@@ -564,6 +583,8 @@
     if (el.wgScoreModal && !el.wgScoreModal.hidden) { wordScoreClose(); return; }
     if (el.mgrModal.classList.contains('show')) { closeManager(); return; }
     if (App.view === 'home') return;
+    /* v39: 뒤로가기 클릭 즉시 내 조작 시각을 찍어 — popstate 가 오기 전에 도착한 옛 원격 스냅샷이 화면을 되돌리지 않게 */
+    markLocalAction();
     if (!Nav.lock) {
       try {
         Nav.lock = true;
@@ -1270,6 +1291,8 @@
     renderToolPanes();
     if (!quiet) {
       Sfx.tap();
+      /* v39: 도구 서브 탭 이동도 내비게이션 — 원격 내용 스냅샷이 탭을 되돌리지 않게 */
+      if (!Sync.applying) markNav();
       updateHeader();
       publishSoon();
     }
@@ -4530,12 +4553,27 @@
     room: '', connected: false, online: false, loading: false,
     senderId: '', db: null, stateRef: null, metaRef: null, offset: 0,
     lastRemoteAt: 0, lastKey: '', applying: false, timer: 0,
+    /* v39: 이 기기의 단조 증가 스냅샷 번호 · 마지막 로컬 조작 시각(서버 기준 ms) */
+    seq: 0, lastLocalAt: 0,
     songs: [],        /* 방(songmeta)의 노래 목록 */
     local: [],        /* 이 기기(IndexedDB)의 노래 */
     idbPromise: null
   };
 
   function syncServerNow() { return Date.now() + (Sync.offset || 0); }
+
+  /* v39: 이 기기에서 조작한 시각을 기록 — 이보다 먼저 만들어진 원격 스냅샷은 적용하지 않습니다 */
+  function markLocalAction() {
+    var now = syncServerNow();
+    if (now > (Sync.lastLocalAt || 0)) Sync.lastLocalAt = now;
+    return now;
+  }
+  /* v39: 화면·모드·도구를 옮긴 시각 (내비게이션 보호) */
+  function markNav() {
+    var now = markLocalAction();
+    App.viewAt = now;
+    return now;
+  }
 
   function readSyncSaved() {
     var room = C.SYNC.DEFAULT_ROOM, on = false;
@@ -4607,6 +4645,7 @@
     try {
       var st = navState(App.view);
       st.md = 1;
+      st.d = stateDepth() + 1;
       history.pushState(st, '');
     } catch (e) {}
   }
@@ -4811,6 +4850,8 @@
     Sync.songs = [];
     Sync.lastRemoteAt = 0;
     Sync.lastKey = '';
+    Sync.lastLocalAt = 0;
+    Sync.seq = 0;
     Sync.applying = false;
     clearTimeout(Sync.timer);
     if (!keepRoom) Sync.room = '';
@@ -4859,8 +4900,14 @@
           Draw.lastEvAt = 0;
           Dodge.armedAt = syncServerNow();
           Dodge.lastEvAt = 0;
-          if (st && C.shouldApplyRemote(st, Sync.senderId, 0)) applyRemoteState(st);
-          else publishNow();
+          /* v39: 새 연결에서는 방의 기존 화면을 일단 그대로 따라갑니다 (내 화면 시각을 0으로) */
+          Sync.lastRemoteAt = 0;
+          Sync.lastLocalAt = 0;
+          Sync.lastKey = '';
+          if (st && C.shouldApplyRemote(st, Sync.senderId, 0)) {
+            App.viewAt = 0;
+            applyRemoteState(st);
+          } else publishNow();
           stateRef.on('value', function (s2) { applyRemoteState(s2.val()); }, function () {});
           metaRef.on('value', function (s3) { applyRemoteSongMeta(s3.val()); }, function () {});
           syncPill();
@@ -4917,7 +4964,10 @@
       /* 지금 시트의 판 + 시트 목록 전체 (PC/TV에서도 시트를 바꿀 수 있게) */
       draw: drawSyncPayload(),
       /* ⚡ 초능력 피구: 지금 팀의 손패·소각 + 팀 시트 목록 + 마지막 연출 */
-      dodge: dodgeSyncPayload()
+      dodge: dodgeSyncPayload(),
+      /* v39: 단조 증가 번호 + 마지막 화면 이동 시각 */
+      seq: ++Sync.seq,
+      navAt: App.viewAt || 0
     }, Sync.senderId, syncServerNow());
   }
 
@@ -4931,10 +4981,14 @@
 
   function publishNow() {
     if (!Sync.connected || !Sync.stateRef) return;
+    /* v39: 내가 지금 상태를 보냈으니, 이 시각보다 먼저 만들어진 원격 스냅샷은 무시 */
+    if (!Sync.applying) markLocalAction();
     try { Sync.stateRef.set(syncSnapshot()); } catch (e) {}
   }
   function publishSoon() {
     if (!Sync.connected || Sync.applying || !Sync.stateRef) return;
+    /* v39: 디바운스로 늦게 보내더라도 '누른 시각'을 남겨 둡니다 */
+    markLocalAction();
     clearTimeout(Sync.timer);
     Sync.timer = setTimeout(function () {
       Sync.timer = 0;
@@ -4964,7 +5018,8 @@
 
   function applyRemoteState(raw) {
     if (!Sync.db || !Sync.room) return;
-    if (!C.shouldApplyRemote(raw, Sync.senderId, Sync.lastRemoteAt)) return;
+    /* v39: 내가 방금 누른 시각(또는 이미 반영한 시각)보다 오래된 스냅샷은 절대 적용하지 않습니다 */
+    if (!C.shouldApplyRemote(raw, Sync.senderId, Sync.lastRemoteAt, Sync.lastLocalAt)) return;
     var n = C.normalizeSyncState(raw);
     if (!n) return;
     /* 같은 스냅샷이 두 번(once + on 첫 전달) 와도 화면을 두 번 바꾸지 않음 */
@@ -4972,6 +5027,9 @@
     if (key === Sync.lastKey) return;
     Sync.lastKey = key;
     Sync.lastRemoteAt = Math.max(Sync.lastRemoteAt, n.updatedAt || 0);
+    /* 더 새로운 원격 상태를 받았으니, 남아 있던 내 발행 예약은 취소 (옛 내 화면으로 되돌려 보내지 않게) */
+    clearTimeout(Sync.timer);
+    Sync.timer = 0;
     Sync.applying = true;
     try {
       applyRemoteNames(n);
@@ -5020,13 +5078,56 @@
     renderTabataSettings();
   }
 
+  /* v39: 원격으로 따라간 화면을 이 기기의 뒤로가기 기록에도 반영합니다.
+     · 다른 화면으로 따라가면 기록을 하나 쌓아 → 뒤로가기 한 번에 직전 화면(홈)으로
+     · 원격이 홈으로 돌아가면 쌓인 기록만큼 한 번에 뒤로 → 홈에서 뒤로가기는 평소처럼 앱을 나감
+     (예전에는 replaceState 라서 따라온 기기에서 뒤로가기가 앱을 벗어나거나 씹혔습니다) */
+  function syncHistoryToView(wantView) {
+    var cur = null;
+    try { cur = history.state; } catch (e) {}
+    var curView = (cur && cur.cp && cur.v) ? cur.v : null;
+    var curD = (cur && typeof cur.d === 'number' && cur.d >= 0) ? cur.d : 0;
+    if (wantView === 'home') {
+      if (curView === 'home' && curD <= 0) return;
+      if (curD > 0) {
+        try { history.go(-curD); }
+        catch (e) { try { history.replaceState(navState('home'), ''); } catch (e2) {} }
+      } else {
+        try { history.replaceState(navState('home'), ''); } catch (e) {}
+      }
+      return;
+    }
+    if (curView === wantView) {
+      /* 같은 화면(모드·도구만 바뀐 경우) — 지금 기록의 화면 정보만 맞춥니다 */
+      try {
+        var same = navState(wantView);
+        if (cur && cur.md) same.md = cur.md;
+        history.replaceState(same, '');
+      } catch (e) {}
+      return;
+    }
+    try {
+      var st = navState(wantView);
+      st.d = curD + 1;
+      history.pushState(st, '');
+    } catch (e) {}
+  }
+
   function applyRemoteView(n) {
     var wantView = n.view === 'tabata' ? 'tabata' : (n.view === 'play' ? 'play' : (n.view === 'dice' ? 'dice' : 'home'));
     var wantMode = n.mode === 'rope' ? 'rope' : 'circuit';
+    var wantTool = normalizeTool(n.tool);
+    /* v39: 화면·모드·도구는 '더 새로운 내비게이션'만 따릅니다.
+       다른 기기가 카드만 뒤집거나 난이도만 바꾼 스냅샷은 예전 navAt 을 그대로 싣고 오므로
+       내가 방금 누른 뒤로가기·모드 버튼·탭 이동을 되돌리지 못합니다 */
+    var rNav = Number(n.navAt) || 0;
+    if (!rNav) rNav = Number(n.updatedAt) || 0;   /* navAt 이 없던 v38 이하 스냅샷 */
+    if (App.viewAt && rNav && rNav <= App.viewAt) return;
+    App.viewAt = rNav || App.viewAt;
     var changed = (App.view !== wantView) || (App.mode !== (wantView === 'tabata' ? 'tabata' : wantMode));
     /* 🧰 도구: 폰에서 열어 둔 도구(주사위/뽑기)도 같이 따라갑니다 */
-    if (wantView === 'dice' && normalizeTool(n.tool) !== App.tool) {
-      App.tool = normalizeTool(n.tool);
+    if (wantView === 'dice' && wantTool !== App.tool) {
+      App.tool = wantTool;
       saveTool();
       changed = true;
     }
@@ -5040,7 +5141,10 @@
       App.tabataReturnTo = '';
     }
     App.view = wantView;
-    if (!changed) return;
+    if (!changed) {
+      syncHistoryToView(wantView);
+      return;
+    }
     if (wantView !== 'tabata') stopRemoteTabataSound();
     saveSettings();
     applyView();
@@ -5055,7 +5159,7 @@
       requestAnimationFrame(drawLayout);
       requestAnimationFrame(dodgeLayout);
     }
-    try { history.replaceState(navState(wantView), ''); } catch (e) {}
+    syncHistoryToView(wantView);
   }
 
   /* 폰에서 굴린 주사위 결과를 이 화면(PC/TV)에서도 같은 숫자로 보여 줍니다 */
@@ -8678,7 +8782,7 @@
     renderFormChips();
     bind();
     /* 앱은 항상 홈에서 시작 — 하드웨어 뒤로가기가 헛돌지 않게 현재 기록을 홈으로 */
-    try { history.replaceState({ cp: 1, v: 'home', m: '', mgr: 0 }, ''); } catch (e) {}
+    try { history.replaceState({ cp: 1, v: 'home', m: '', mgr: 0, d: 0 }, ''); } catch (e) {}
     updateHeader();
     tabataPrepare();
     renderTabataView();
@@ -8845,6 +8949,11 @@
             loading: !!Sync.loading,
             senderId: Sync.senderId,
             lastRemoteAt: Sync.lastRemoteAt,
+            lastLocalAt: Sync.lastLocalAt,
+            offset: Sync.offset,
+            seq: Sync.seq,
+            viewAt: App.viewAt,
+            navAt: history.state && history.state.d,
             pill: el.syncPill ? el.syncPill.textContent : ''
           },
           dice: {

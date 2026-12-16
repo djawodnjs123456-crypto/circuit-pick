@@ -2223,7 +2223,11 @@
       /* ✏️ v38: 바꾼 종목 이름 { id: '새 이름' } — 같은 방의 폰·PC가 같은 이름을 씁니다 */
       names: normalizeNameMap(src.names),
       senderId: String(senderId || ''),
-      updatedAt: Math.max(0, Math.round(Number(ts) || 0))
+      updatedAt: Math.max(0, Math.round(Number(ts) || 0)),
+      /* v39: 보낸 기기의 단조 증가 번호와 '마지막 화면 이동 시각' —
+         카드 뒤집기 같은 내용 변경 스냅샷이 다른 기기의 뒤로가기·모드 버튼을 되돌리지 않게 구분합니다 */
+      seq: Math.max(0, Math.round(Number(src.seq) || 0)),
+      navAt: Math.max(0, Math.round(Number(src.navAt) || 0))
     };
   }
 
@@ -2242,19 +2246,27 @@
       tool: raw.tool,
       draw: raw.draw || {},
       dodge: raw.dodge || {},
-      names: raw.names || {}
+      names: raw.names || {},
+      seq: raw.seq,
+      navAt: raw.navAt
     }, raw.senderId, raw.updatedAt);
     b.raw = raw;
     return b;
   }
 
-  /* 내가 보낸 것이 돌아온 메아리(echo)인지 · 이미 반영한 옛 상태인지 */
-  function shouldApplyRemote(remote, senderId, lastAt) {
+  /* 내가 보낸 것이 돌아온 메아리(echo)인지 · 이미 반영한 옛 상태인지
+     · lastAt: 이미 반영한 원격 스냅샷의 가장 최근 updatedAt
+     · lastLocalAt: 이 기기에서 마지막으로 조작(뒤로가기·모드/탭 전환·카드 뒤집기 등)한 시각
+     v39: 200ms 관용을 없애고, 동시각 이전(<=) 스냅샷은 절대 적용하지 않습니다.
+     내가 방금 누른 동작보다 먼저 만들어진 스냅샷이 늦게 도착해 화면을 되돌리는 것을 막습니다. */
+  function shouldApplyRemote(remote, senderId, lastAt, lastLocalAt) {
     if (!remote || typeof remote !== 'object') return false;
     if (senderId && remote.senderId && String(remote.senderId) === String(senderId)) return false;
     var ts = Number(remote.updatedAt) || 0;
     var last = Number(lastAt) || 0;
-    if (ts && last && ts < last - 200) return false;
+    if (last && ts <= last) return false;
+    var localAt = Number(lastLocalAt) || 0;
+    if (localAt && ts <= localAt) return false;
     return true;
   }
 

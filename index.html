@@ -747,20 +747,67 @@
   }
   .tab-live[hidden]{display:none}
   .tl-row{
-    display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 240px;
+    display:flex; align-items:center; gap:6px; min-width:0; flex:0 1 auto;
     padding:0 8px; height:30px; border-radius:10px; background:#f8fafc; border:1px solid var(--line);
     box-sizing:border-box;
   }
+  /* v41 보정 — PC 1280 에서 슬라이더가 화면 끝까지 늘어나지 않게 아담한 길이로 (볼륨 ~120px · 시크 ~220px) */
+  .tl-row.tl-vol{flex:0 1 244px; max-width:244px}
+  .tl-row.tl-seek{flex:0 1 364px; max-width:364px}
   .tl-row[hidden]{display:none}
   .tl-ico{flex:0 0 auto; font-size:12px; line-height:1}
   .tl-lab{flex:0 0 auto; font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap}
   .tl-range{flex:1 1 auto; min-width:60px; height:20px; margin:0; accent-color:var(--gold); cursor:pointer}
+  .tl-vol .tl-range{flex:1 1 120px; min-width:96px; max-width:128px}
+  .tl-seek .tl-range{flex:1 1 220px; min-width:150px; max-width:236px}
   .tl-val,.tl-time{
     flex:0 0 auto; font-size:11px; font-weight:900; color:var(--ink2);
     font-variant-numeric:tabular-nums; white-space:nowrap;
   }
   .tl-val{min-width:34px; text-align:right}
   .tl-time{min-width:70px; text-align:left}
+
+  /* v41 — 🔗 유튜브 링크 입력 · 안내 문구 · 작은 미리보기 플레이어 */
+  .tab-yt{display:flex; align-items:center; gap:6px; flex:1 1 100%; min-width:0; flex-wrap:wrap}
+  .tab-yt-lab{flex:0 0 auto; font-size:11.5px; font-weight:900; color:var(--ink2); white-space:nowrap}
+  .tab-yt-in{
+    flex:1 1 200px; min-width:0; width:100%; height:30px; padding:0 9px; box-sizing:border-box;
+    border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink);
+    font-size:12px; font-weight:700; font-family:inherit;
+  }
+  .tab-yt-in:focus{outline:2px solid rgba(212,175,55,.45); outline-offset:1px; border-color:var(--gold)}
+  .tab-yt-apply{padding:7px 11px; font-size:11.5px; border-radius:9px; white-space:nowrap}
+  .tab-yt-clear{
+    height:30px; padding:0 10px; border-radius:9px; border:1px solid var(--line); background:#fff;
+    color:var(--dim); font-size:11.5px; font-weight:900; white-space:nowrap; cursor:pointer;
+  }
+  .tab-yt-clear:hover:not(:disabled){background:#fef2f2; color:#b91c1c; border-color:#fecaca}
+  .tab-yt-clear:disabled{opacity:.35; cursor:not-allowed}
+  .tab-yt-note{
+    flex:1 1 100%; margin:0; font-size:10.5px; line-height:1.45; font-weight:700;
+    color:var(--dim); word-break:keep-all; overflow-wrap:anywhere;
+  }
+  .tab-yt-msg{flex:1 1 100%; margin:0; font-size:11px; line-height:1.4; font-weight:800; color:#047857}
+  .tab-yt-msg.err{color:#b91c1c}
+  .tab-yt-msg[hidden]{display:none}
+  /* 작은 미리보기 — 평소엔 접어 두고, 펼치면 16:9 영상이 보임 (소리는 접어도 계속) */
+  .tab-yt-box{
+    position:fixed; right:12px; bottom:72px; z-index:60; width:172px; padding:6px; box-sizing:border-box;
+    border-radius:12px; border:1px solid var(--line); background:#fff;
+    box-shadow:0 8px 24px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:4px;
+  }
+  .tab-yt-box[hidden]{display:none}
+  .tyb-head{display:flex; align-items:center; gap:4px; min-width:0}
+  .tyb-title{flex:1 1 auto; min-width:0; font-size:10px; font-weight:900; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tyb-toggle{
+    flex:0 0 auto; padding:2px 7px; border-radius:7px; border:1px solid var(--line); background:#f8fafc;
+    font-size:9.5px; font-weight:900; color:var(--dim); cursor:pointer;
+  }
+  .tyb-toggle:hover{background:#eef2f7; color:var(--ink2)}
+  .tyb-frame{position:relative; width:100%; aspect-ratio:16 / 9; border-radius:8px; overflow:hidden; background:#0f172a}
+  .tyb-frame #tabYtMount, .tyb-frame iframe{width:100%; height:100%; border:0; display:block}
+  .tab-yt-box.collapsed{width:auto; padding:4px 6px}
+  .tab-yt-box.collapsed .tyb-frame{position:absolute; left:0; top:0; width:2px; height:2px; opacity:.01; overflow:hidden; pointer-events:none}
 
   /* 무대: 큰 카운트다운 */
   .tab-display{
@@ -2897,6 +2944,8 @@
     .tab-set{padding:7px 8px; gap:6px 8px; border-radius:14px}
     .tab-live{gap:5px 8px; padding:2px 0 0}
     .tl-row{flex:1 1 100%; height:28px; padding:0 7px}
+    .tl-row.tl-vol, .tl-row.tl-seek{flex:1 1 100%; max-width:none}
+    .tl-vol .tl-range, .tl-seek .tl-range{flex:1 1 auto; min-width:60px; max-width:none}
     .tl-lab{font-size:10.5px}
     .tl-val,.tl-time{font-size:10.5px}
     .tab-grp{flex:0 1 auto; max-width:100%}
@@ -2907,6 +2956,13 @@
     .tab-music{flex:1 1 100%; order:9; margin-left:0}
     .tab-file{max-width:46vw}
     .tab-seek-wrap{flex:1 1 100%; order:10}
+    .tab-yt{gap:5px}
+    .tab-yt-lab{flex:1 1 100%; font-size:10.5px}
+    .tab-yt-in{flex:1 1 150px; height:34px; font-size:12px}
+    .tab-yt-apply{height:34px; padding:0 12px}
+    .tab-yt-clear{height:34px; padding:0 10px}
+    .tab-yt-note{font-size:10px; line-height:1.45}
+    .tab-yt-box{right:8px; bottom:78px; width:150px}
     .tab-display{border-radius:18px; gap:6px}
     .tab-count{font-size:clamp(58px, min(24vh, 34vw), 260px)}
     .tab-btn{flex:1 1 0; min-width:0; padding:12px 8px; font-size:14px}
@@ -3876,7 +3932,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.40 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.41 🔄</span>
     </div>
   </section>
 
@@ -4043,6 +4099,15 @@
           <input type="range" class="tab-seek" id="tabSeek" min="0" max="0" step="1" value="0" aria-label="노래 시작 위치" title="이 위치부터 노래가 나옵니다" />
           <b class="tab-seek-time" id="tabSeekTime">0:00 / 0:00</b>
         </span>
+        <!-- v41 — 🔗 유튜브 링크로 틀기 (링크를 넣을 때만 YouTube IFrame API 를 불러옵니다) -->
+        <div class="tab-yt" id="tabYtRow">
+          <label class="tab-yt-lab" for="tabYtUrl">🔗 유튜브 링크로 틀기</label>
+          <input type="url" class="tab-yt-in" id="tabYtUrl" placeholder="https://youtu.be/... 또는 youtube.com/watch?v=..." autocomplete="off" spellcheck="false" aria-label="유튜브 링크" />
+          <button type="button" class="bbtn tab-yt-apply" id="tabYtApply">적용</button>
+          <button type="button" class="tab-yt-clear" id="tabYtClear" disabled>✕ 해제</button>
+        </div>
+        <p class="tab-yt-note" id="tabYtNote">💡 MP3 파일을 올리거나, 유튜브 프리미엄 계정이 로그인돼 있다면 유튜브 링크만 복사해서 붙여넣어도 바로 재생돼요. (프리미엄이 아니면 광고 때문에 재생이 원활하지 않을 수 있어요)</p>
+        <p class="tab-yt-msg" id="tabYtMsg" hidden></p>
       </div>
       </div>
     </div>
@@ -4079,6 +4144,14 @@
       <button class="tab-btn go" id="tabStart">▶ 시작</button>
       <button class="tab-btn" id="tabPause" disabled>⏸ 일시정지</button>
       <button class="tab-btn stop" id="tabReset" disabled>⏹ 초기화</button>
+    </div>
+    <!-- v41 — 🔗 유튜브 작은 미리보기 플레이어 (접어도 소리는 계속 · playsinline=1) -->
+    <div class="tab-yt-box" id="tabYtBox" hidden>
+      <div class="tyb-head">
+        <span class="tyb-title" id="tabYtTitle">🎬 유튜브 재생</span>
+        <button type="button" class="tyb-toggle" id="tabYtToggle" aria-expanded="false" title="미리보기 펼치기 / 접기">펼치기</button>
+      </div>
+      <div class="tyb-frame" id="tabYtFrame"><div id="tabYtMount"></div></div>
     </div>
   </section>
 
@@ -4834,10 +4907,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=40"></script>
-<script src="js/core.js?v=40"></script>
-<script src="js/sfx.js?v=40"></script>
-<script src="js/bgm.js?v=40"></script>
-<script src="js/app.js?v=40"></script>
+<script src="js/word-art.js?v=41"></script>
+<script src="js/core.js?v=41"></script>
+<script src="js/sfx.js?v=41"></script>
+<script src="js/bgm.js?v=41"></script>
+<script src="js/app.js?v=41"></script>
 </body>
 </html>

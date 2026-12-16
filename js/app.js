@@ -3780,6 +3780,17 @@
     /* 고른 노래 (우리 도장 노래 목록) */
     songId: '',
     songDuration: 0,
+    /* 🔗 v41 — 유튜브 링크 재생 (YouTube IFrame Player API · 링크를 넣을 때만 지연 로드) */
+    yt: {
+      videoId: '', player: null, ready: false, creating: false, createdId: '',
+      apiLoading: false, apiWaiters: [], duration: 0, time: 0, vol: 0.7, muted: false,
+      error: '', errorCode: 0, pendingPlay: false, pendingSeek: null,
+      seekTarget: null, seekAt: 0, playerState: -1,
+      calls: { play: 0, pause: 0, seek: 0, lastSeek: -1, vol: 0, lastVol: -1, mute: 0, lastMute: false, cue: 0, lastCue: '' }
+    },
+    /* 마지막 재생 위치 이동 (초 · 서버 시각) — 폰↔PC 같은 영상의 같은 위치 */
+    ytSeek: { pos: 0, at: 0 },
+    ytSeekAt: 0,
     duckTok: 0,
     /* 노래 시작 위치(초) — 처음 시작·초기화 때 이 지점부터 */
     startAt: 0,
@@ -3823,7 +3834,18 @@
   }
 
   /* ---------- 노래 시작·이동 슬라이더 ---------- */
+  /* 배경음악 소스는 하나만 — MP3/도장 노래 또는 🔗 유튜브 */
+  function musicKind() {
+    if (Tab.yt.videoId) return 'yt';
+    return (Tab.url && Tab.fileName) ? 'mp3' : '';
+  }
   function musicDuration() {
+    if (Tab.yt.videoId) {
+      var y = Tab.yt, yd = 0;
+      if (y.ready && y.player && y.player.getDuration) { try { yd = Number(y.player.getDuration()) || 0; } catch (e) {} }
+      if (!(isFinite(yd) && yd > 0.5)) yd = Number(y.duration) || 0;
+      return (isFinite(yd) && yd > 0.5) ? yd : 0;
+    }
     var a = Tab.audio;
     if (!a || !Tab.url) return 0;
     var d = Number(a.duration);
@@ -3837,11 +3859,33 @@
     return m + ':' + (r < 10 ? '0' : '') + r;
   }
 
+  function ytRawTime() {
+    var y = Tab.yt;
+    if (y.ready && y.player && y.player.getCurrentTime) {
+      try { var t = Number(y.player.getCurrentTime()); if (isFinite(t) && t >= 0) return t; } catch (e) {}
+    }
+    return Number(y.time) || 0;
+  }
+
   function musicPos() {
+    var y = Tab.yt;
+    if (y.videoId) {
+      var t = ytRawTime();
+      /* 유튜브 seekTo 는 비동기라, 실제 위치가 따라올 때까지 옮긴 위치를 바로 보여 줍니다 */
+      if (y.seekTarget != null) {
+        if (Math.abs(t - y.seekTarget) < 0.9 || (Date.now() - (y.seekAt || 0)) > 1400) {
+          y.seekTarget = null;
+          t = ytRawTime();
+        } else {
+          t = y.seekTarget;
+        }
+      }
+      return (isFinite(t) && t > 0) ? t : 0;
+    }
     var a = Tab.audio;
     if (!a) return 0;
-    var t = Number(a.currentTime);
-    return (isFinite(t) && t > 0) ? t : 0;
+    var tt = Number(a.currentTime);
+    return (isFinite(tt) && tt > 0) ? tt : 0;
   }
 
   function musicSeekValue() {
@@ -3852,7 +3896,23 @@
 
   function seekMusic(v, remember) {
     var d = musicDuration();
-    var x = Math.max(0, Math.min(d, Number(v) || 0));
+    var x = Math.max(0, Number(v) || 0);
+    if (d > 0) x = Math.min(d, x);
+    if (Tab.yt.videoId) {
+      ytSeekTo(x);
+      if (remember) {
+        Tab.startAt = x;
+        publishSoon();
+      } else {
+        /* 달리는 중 위치 이동도 다른 기기에 전달 */
+        Tab.ytSeek = { pos: Math.round(x * 10) / 10, at: Math.round(syncServerNow()) };
+        Tab.ytSeekAt = Tab.ytSeek.at;
+        publishSoon();
+      }
+      renderMusicSeek();
+      renderTabataLive();
+      return;
+    }
     if (Tab.audio) { try { Tab.audio.currentTime = x; } catch (e) {} }
     /* 출발 전(또는 일시정지)에 고른 지점은 '시작 위치'로 기억 */
     if (remember) { Tab.startAt = x; publishSoon(); }
@@ -3863,7 +3923,7 @@
   function renderMusicSeek() {
     if (!el.tabSeekWrap || !el.tabSeek) return;
     var d = musicDuration();
-    var on = !!Tab.fileName && d > 0;
+    var on = !!musicKind() && d > 0;
     if (el.tabSeekWrap.hidden === on) el.tabSeekWrap.hidden = !on;
     if (!on) return;
     var max = String(Math.max(1, Math.round(d)));
@@ -3896,7 +3956,7 @@
       if (el.tabLiveVolVal.textContent !== vt) el.tabLiveVolVal.textContent = vt;
     }
     var d = musicDuration();
-    var on = !!Tab.fileName && d > 0;
+    var on = !!musicKind() && d > 0;
     if (el.tabLiveSeekRow) {
       if (el.tabLiveSeekRow.hidden === on) el.tabLiveSeekRow.hidden = !on;
     }
@@ -3918,23 +3978,60 @@
     renderTabataLive();
   }
 
+  function ytSetOutVolume(v) {
+    v = Math.max(0, Math.min(1, Number(v) || 0));
+    var y = Tab.yt;
+    y.vol = v;
+    if (y.ready && y.player && y.player.setVolume) {
+      var n = Math.round(v * 100);
+      try { y.player.setVolume(n); y.calls.vol++; y.calls.lastVol = n; } catch (e) {}
+    }
+  }
+  function ytSetMuted(m) {
+    var y = Tab.yt;
+    y.muted = !!m;
+    if (y.ready && y.player) {
+      try { if (m) y.player.mute(); else y.player.unMute(); y.calls.mute++; y.calls.lastMute = !!m; } catch (e) {}
+    }
+  }
+
   function fadeVolume(level, ms) {
-    var a = Tab.audio;
-    if (!a || !Tab.url) return;
+    var kind = musicKind();
+    if (!kind) return;
     var target = Math.max(0, Math.min(1, App.tabata.volume * level));
     clearInterval(Tab.volTimer);
-    var from = a.volume;
+    var from = kind === 'yt' ? Tab.yt.vol : (Tab.audio ? Tab.audio.volume : target);
     var dur = ms == null ? 170 : ms;
-    if (dur <= 0 || Math.abs(target - from) < 0.008) { a.volume = target; return; }
+    if (dur <= 0 || Math.abs(target - from) < 0.008) {
+      if (kind === 'yt') ytSetOutVolume(target);
+      else if (Tab.audio) Tab.audio.volume = target;
+      return;
+    }
     var t0 = Date.now();
     Tab.volTimer = setInterval(function () {
       var k = Math.min(1, (Date.now() - t0) / dur);
-      a.volume = from + (target - from) * k;
+      var v = from + (target - from) * k;
+      if (kind === 'yt') ytSetOutVolume(v);
+      else if (Tab.audio) Tab.audio.volume = v;
       if (k >= 1) clearInterval(Tab.volTimer);
     }, 28);
   }
 
   function playMusic() {
+    if (Tab.yt.videoId) {
+      var y = Tab.yt;
+      if (y.error) return;
+      y.pendingPlay = true;
+      if (y.ready && y.player && y.player.playVideo) {
+        y.pendingPlay = false;
+        ytSetOutVolume(App.tabata.volume);
+        ytSetMuted(!App.sound);
+        try { y.player.playVideo(); y.calls.play++; } catch (e) {}
+      } else {
+        ytEnsurePlayer();
+      }
+      return;
+    }
     if (!Tab.url) return;
     var a = ensureAudio();
     a.volume = App.tabata.volume;
@@ -3945,6 +4042,15 @@
   }
 
   function stopMusic(rewind) {
+    if (Tab.yt.videoId) {
+      var y = Tab.yt;
+      fadeVolume(1, 0);
+      y.pendingPlay = false;
+      if (y.ready && y.player && y.player.pauseVideo) { try { y.player.pauseVideo(); y.calls.pause++; } catch (e) {} }
+      try { if (y.ready && y.player && y.player.getCurrentTime) y.time = Number(y.player.getCurrentTime()) || y.time; } catch (e) {}
+      if (rewind) ytSeekTo(Tab.startAt || 0);
+      return;
+    }
     if (!Tab.audio) return;
     fadeVolume(1, 0);
     try { Tab.audio.pause(); } catch (e) {}
@@ -3959,8 +4065,370 @@
   function setVolume(v) {
     App.tabata.volume = Math.max(0, Math.min(1, v));
     if (Tab.audio) Tab.audio.volume = App.tabata.volume;
+    if (Tab.yt.videoId) ytSetOutVolume(App.tabata.volume);
     saveTabata();
     syncTabVolInputs();
+  }
+
+  /* =========================================================
+   * 🔗 v41 — 유튜브 링크 재생 (YouTube IFrame Player API)
+   *   · 링크를 적용할 때만 iframe_api 를 지연 로드 (안 쓰면 요청 0)
+   *   · 작은 미리보기 플레이어(playsinline=1)로 재생 · 볼륨 · 시크 · 더킹
+   * ======================================================= */
+  var YT_EMBED_ERR = '외부 재생이 막힌 영상이라 다른 유튜브 링크나 MP3를 써 주세요';
+
+  function ytStatus(msg, isErr) {
+    if (!el.tabYtMsg) return;
+    if (!msg) {
+      el.tabYtMsg.hidden = true;
+      el.tabYtMsg.textContent = '';
+      el.tabYtMsg.classList.remove('err');
+      return;
+    }
+    el.tabYtMsg.hidden = false;
+    el.tabYtMsg.textContent = msg;
+    el.tabYtMsg.classList.toggle('err', !!isErr);
+  }
+
+  function ytFlushApi() {
+    var y = Tab.yt;
+    if (!(window.YT && window.YT.Player)) return;
+    y.apiLoading = false;
+    var w = y.apiWaiters || [];
+    y.apiWaiters = [];
+    w.forEach(function (fn) { try { fn(null); } catch (e) {} });
+  }
+
+  function ytLoadApi(cb) {
+    var y = Tab.yt;
+    if (window.YT && window.YT.Player) { cb(null); return; }
+    y.apiWaiters.push(cb);
+    if (y.apiLoading) return;
+    y.apiLoading = true;
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (typeof prev === 'function') { try { prev(); } catch (e) {} }
+      ytFlushApi();
+    };
+    var failAll = function () {
+      if (!y.apiLoading) return;
+      y.apiLoading = false;
+      var w = y.apiWaiters || [];
+      y.apiWaiters = [];
+      w.forEach(function (fn) { try { fn(new Error('yt api load failed')); } catch (e) {} });
+    };
+    var s = document.createElement('script');
+    s.id = 'ytIframeApi';
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = failAll;
+    document.head.appendChild(s);
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (window.YT && window.YT.Player) { clearInterval(iv); ytFlushApi(); }
+      else if (tries > 120) { clearInterval(iv); failAll(); }
+    }, 100);
+  }
+
+  function ytDestroy() {
+    var y = Tab.yt;
+    try { if (y.player && y.player.destroy) y.player.destroy(); } catch (e) {}
+    y.player = null;
+    y.ready = false;
+    y.creating = false;
+    y.createdId = '';
+    y.playerState = -1;
+  }
+
+  function ytEnsurePlayer() {
+    var y = Tab.yt;
+    if (!y.videoId || y.player || y.creating) return;
+    y.creating = true;
+    ytLoadApi(function (err) {
+      if (err || !(window.YT && window.YT.Player)) {
+        y.creating = false;
+        ytFail('유튜브를 불러오지 못했어요 — 인터넷 연결을 확인하거나 MP3를 써 주세요');
+        return;
+      }
+      if (!Tab.yt.videoId || Tab.yt.player) { Tab.yt.creating = false; return; }
+      var mount = document.getElementById('tabYtMount');
+      if (!mount) { Tab.yt.creating = false; return; }
+      mount.innerHTML = '<div id="tabYtPlayer"></div>';
+      var y2 = Tab.yt;
+      y2.createdId = y2.videoId;
+      try {
+        y2.player = new YT.Player('tabYtPlayer', {
+          videoId: y2.videoId,
+          playerVars: {
+            playsinline: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, fs: 0,
+            iv_load_policy: 3, autoplay: 0, enablejsapi: 1, origin: window.location.origin
+          },
+          events: {
+            onReady: function (ev) { ytOnReady(ev); },
+            onStateChange: function (ev) { ytOnState(ev); },
+            onError: function (ev) { ytOnError(ev); }
+          }
+        });
+      } catch (e) {
+        y2.creating = false;
+        ytFail(YT_EMBED_ERR);
+      }
+    });
+  }
+
+  function ytOnReady() {
+    var y = Tab.yt;
+    y.creating = false;
+    y.ready = true;
+    if (!y.videoId) return;
+    y.vol = App.tabata.volume;
+    ytSetOutVolume(App.tabata.volume);
+    ytSetMuted(!App.sound);
+    if (y.createdId && y.videoId !== y.createdId) {
+      try { y.player.cueVideoById({ videoId: y.videoId, startSeconds: Number(y.pendingSeek) || 0 }); y.calls.cue++; y.calls.lastCue = y.videoId; } catch (e) {}
+    }
+    var pos = (y.pendingSeek != null) ? Number(y.pendingSeek) : (Number(Tab.startAt) || 0);
+    if (pos > 0 && y.player && y.player.seekTo) {
+      try { y.player.seekTo(pos, true); y.calls.seek++; y.calls.lastSeek = Math.round(pos * 10) / 10; } catch (e) {}
+      y.seekTarget = pos;
+      y.seekAt = Date.now();
+    }
+    y.pendingSeek = null;
+    var dur = 0;
+    try { dur = Number(y.player.getDuration()) || 0; } catch (e) {}
+    if (dur > 0.5) y.duration = dur;
+    ytStatus(y.error || '', !!y.error);
+    renderTabataSettings();
+    renderMusicSeek();
+    renderTabataLive();
+    if (y.pendingPlay) {
+      y.pendingPlay = false;
+      try { y.player.playVideo(); y.calls.play++; } catch (e) {}
+    }
+  }
+
+  function ytOnState(ev) {
+    var y = Tab.yt;
+    var st = ev && typeof ev.data === 'number' ? ev.data : -1;
+    y.playerState = st;
+    try {
+      if (st === 1 || st === 2 || st === 0) {
+        var t = Number(y.player.getCurrentTime());
+        if (isFinite(t) && t >= 0) y.time = t;
+      }
+      if (st === 1) {
+        var d = Number(y.player.getDuration());
+        if (isFinite(d) && d > 0.5) y.duration = d;
+      }
+    } catch (e) {}
+    if (st === 0 && Tab.running && !Tab.paused && App.view === 'tabata') {
+      /* 끝나면 처음 위치로 돌아가 이어서 (타바타 배경음악은 계속 흘러야 함) */
+      try {
+        y.player.seekTo(Number(Tab.startAt) || 0, true);
+        y.player.playVideo();
+        y.calls.seek++; y.calls.lastSeek = Number(Tab.startAt) || 0;
+        y.calls.play++;
+      } catch (e) {}
+    }
+  }
+
+  function ytOnError(ev) {
+    var code = ev && Number(ev.data) ? Number(ev.data) : 0;
+    ytFail(YT_EMBED_ERR, code);
+  }
+
+  function ytFail(msg, code) {
+    var y = Tab.yt;
+    y.error = msg || YT_EMBED_ERR;
+    y.errorCode = code || y.errorCode || 0;
+    y.pendingPlay = false;
+    ytDestroy();
+    var mount = document.getElementById('tabYtMount');
+    if (mount) mount.innerHTML = '<div id="tabYtPlayer"></div>';
+    ytStatus(y.error, true);
+    toast('🔗 ' + y.error, 3800);
+    renderTabataSettings();
+  }
+
+  function ytSeekTo(x) {
+    var y = Tab.yt;
+    x = Math.max(0, Number(x) || 0);
+    y.time = x;
+    y.seekTarget = x;
+    y.seekAt = Date.now();
+    if (y.ready && y.player && y.player.seekTo) {
+      try { y.player.seekTo(x, true); y.calls.seek++; y.calls.lastSeek = Math.round(x * 10) / 10; } catch (e) {}
+    } else {
+      y.pendingSeek = x;
+    }
+  }
+
+  function ytStopInternal(hard) {
+    var y = Tab.yt;
+    y.pendingPlay = false;
+    try { if (y.ready && y.player && y.player.pauseVideo) { y.player.pauseVideo(); y.calls.pause++; } } catch (e) {}
+    if (hard) {
+      y.pendingSeek = null;
+      y.seekTarget = null;
+      y.duration = 0;
+      y.time = 0;
+      y.error = '';
+      y.errorCode = 0;
+      y.playerState = -1;
+    } else {
+      try { if (y.ready && y.player && y.player.getCurrentTime) y.time = Number(y.player.getCurrentTime()) || y.time; } catch (e) {}
+    }
+  }
+
+  /* MP3 · 도장 공유 노래를 조용히 내립니다 (유튜브로 바꿀 때) */
+  function mp3ClearRaw(stop) {
+    if (stop && Tab.audio) { try { Tab.audio.pause(); } catch (e) {} }
+    clearInterval(Tab.volTimer);
+    if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
+    Tab.url = '';
+    Tab.fileName = '';
+    Tab.songId = '';
+    Tab.songDuration = 0;
+    if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
+  }
+
+  /* 링크 적용 — id(11자) · startAt(시작 초) · align(달리는 중이면 지금 위치) */
+  function applyYouTubeLink(id, opts) {
+    opts = opts || {};
+    var y = Tab.yt;
+    id = C.normalizeYouTubeId(id);
+    if (!id) return false;
+    if (Tab.url || Tab.fileName || Tab.songId) mp3ClearRaw(true);
+    var same = (y.videoId === id && !y.error);
+    if (!same) {
+      ytStopInternal(true);
+      ytDestroy();
+    } else {
+      ytStopInternal(false);
+    }
+    y.videoId = id;
+    y.error = '';
+    y.errorCode = 0;
+    if (!same) { y.duration = 0; y.time = 0; y.seekTarget = null; }
+    var start = opts.startAt != null ? Math.max(0, Number(opts.startAt) || 0) : (same ? (Tab.startAt || 0) : 0);
+    var align = opts.align != null ? Number(opts.align) : NaN;
+    var pos = (isFinite(align) && align > 0) ? align : start;
+    if (opts.keepStart !== true) Tab.startAt = start;
+    if (!opts.remote) {
+      Tab.ytSeek = { pos: 0, at: 0 };
+      Tab.ytSeekAt = 0;
+    }
+    y.pendingSeek = pos > 0 ? pos : null;
+    y.vol = App.tabata.volume;
+    y.muted = !App.sound;
+    if (opts.quiet) {
+      ytStatus(y.error || '', !!y.error);
+    } else {
+      ytStatus('유튜브 영상을 불러오는 중…', false);
+      if (el.tabYtUrl) el.tabYtUrl.value = 'https://youtu.be/' + id;
+      toast('🔗 유튜브 링크를 연결했어요' + (start > 0 ? (' (' + fmtTime(start) + '부터)') : ''));
+    }
+    if (el.tabYtBox) el.tabYtBox.hidden = false;
+    renderTabataSettings();
+    renderMusicSeek();
+    renderTabataLive();
+    if (y.player && y.ready && !y.error) {
+      try {
+        if (!same) {
+          y.pendingSeek = null;
+          y.player.cueVideoById({ videoId: id, startSeconds: pos });
+          y.calls.cue++; y.calls.lastCue = id;
+          if (pos > 0) { y.seekTarget = pos; y.seekAt = Date.now(); }
+        } else if (pos > 0) {
+          ytSeekTo(pos);
+          y.pendingSeek = null;
+        }
+        ytSetMuted(!App.sound);
+        ytSetOutVolume(App.tabata.volume);
+      } catch (e) {}
+    } else {
+      ytEnsurePlayer();
+    }
+    if (opts.play) {
+      y.pendingPlay = true;
+      playMusic();
+    }
+    if (!opts.quiet && !opts.remote) publishSoon();
+    return true;
+  }
+
+  function applyYouTubeFromInput() {
+    if (!el.tabYtUrl) return;
+    var parsed = C.parseYouTubeUrl(el.tabYtUrl.value);
+    if (!parsed) {
+      ytStatus('유튜브 링크를 알아볼 수 없어요 — https://youtu.be/... 또는 youtube.com/watch?v=... 주소를 붙여넣어 주세요', true);
+      toast('🔗 유튜브 링크를 확인해 주세요', 2600);
+      try { el.tabYtUrl.focus(); } catch (e) {}
+      return;
+    }
+    Sfx.tap();
+    applyYouTubeLink(parsed.id, {
+      startAt: parsed.start,
+      play: !!(Tab.running && !Tab.paused && App.view === 'tabata')
+    });
+  }
+
+  function clearYouTube(silent) {
+    var y = Tab.yt;
+    var had = !!y.videoId || !!y.player;
+    if (!had) { renderTabataSettings(); return; }
+    ytStopInternal(true);
+    ytDestroy();
+    y.videoId = '';
+    y.error = '';
+    y.errorCode = 0;
+    y.duration = 0;
+    y.time = 0;
+    y.pendingSeek = null;
+    y.seekTarget = null;
+    y.pendingPlay = false;
+    Tab.startAt = 0;
+    Tab.ytSeek = { pos: 0, at: 0 };
+    Tab.ytSeekAt = 0;
+    if (el.tabYtUrl) el.tabYtUrl.value = '';
+    ytStatus('');
+    if (el.tabYtBox) el.tabYtBox.hidden = true;
+    renderTabataSettings();
+    renderMusicSeek();
+    renderTabataLive();
+    if (!silent) {
+      if (had) toast('🔗 유튜브 링크를 해제했어요');
+      publishSoon();
+    }
+  }
+
+  /* 미리보기 접기/펼치기 — 접어도 iframe 은 살아 있어 소리가 끊기지 않습니다 */
+  function setYtPreviewOpen(open) {
+    if (!el.tabYtBox) return;
+    el.tabYtBox.classList.toggle('collapsed', !open);
+    if (el.tabYtToggle) {
+      el.tabYtToggle.textContent = open ? '접기' : '펼치기';
+      el.tabYtToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    Tab.ytPreviewOpen = !!open;
+  }
+
+  function renderYtUI() {
+    var y = Tab.yt;
+    if (el.tabYtClear) el.tabYtClear.disabled = !y.videoId;
+    if (el.tabYtBox) {
+      el.tabYtBox.hidden = !y.videoId;
+      if (y.videoId) el.tabYtBox.classList.toggle('collapsed', !Tab.ytPreviewOpen);
+    }
+    if (el.tabYtToggle) {
+      var open = !!Tab.ytPreviewOpen;
+      el.tabYtToggle.textContent = open ? '접기' : '펼치기';
+      el.tabYtToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (el.tabYtTitle && y.videoId) {
+      el.tabYtTitle.textContent = y.error ? '🚫 재생 불가' : (y.ready ? '🎬 유튜브 재생 중' : '⏳ 유튜브 불러오는 중…');
+    }
   }
 
   /* ---------- 영어 코치 (TTS) + 음악 더킹 ---------- */
@@ -4257,17 +4725,22 @@
       b.classList.toggle('on', num(b.dataset.r, -1) === s.rest);
     });
     if (el.tabSongLabel) {
-      el.tabSongLabel.textContent = Tab.fileName
-        ? C.songTitle(Tab.fileName, Tab.songDuration || musicDuration())
-        : '노래 고르기';
+      el.tabSongLabel.textContent = Tab.yt.videoId
+        ? (Tab.yt.error ? '🔗 유튜브 재생 불가' : '🔗 유튜브 재생 중')
+        : (Tab.fileName
+          ? C.songTitle(Tab.fileName, Tab.songDuration || musicDuration())
+          : '노래 고르기');
     }
     if (el.tabMusicBtn) {
-      el.tabMusicBtn.title = Tab.fileName
-        ? ('지금 노래: ' + C.songTitle(Tab.fileName, Tab.songDuration || musicDuration()) + ' — 눌러서 바꾸기')
-        : '우리 도장 노래 목록에서 고르기';
+      el.tabMusicBtn.title = Tab.yt.videoId
+        ? '유튜브 링크로 재생 중 — 눌러서 도장 노래 목록 보기'
+        : (Tab.fileName
+          ? ('지금 노래: ' + C.songTitle(Tab.fileName, Tab.songDuration || musicDuration()) + ' — 눌러서 바꾸기')
+          : '우리 도장 노래 목록에서 고르기');
     }
     el.tabMusicClear.disabled = !Tab.fileName;
     el.tabVol.value = String(Math.round(App.tabata.volume * 100));
+    renderYtUI();
     renderLapsChips();
     renderMusicSeek();
     syncTabVolInputs();
@@ -5011,7 +5484,10 @@
       tabata: {
         workout: t.workout, rest: t.rest, rounds: t.rounds, display: t.display,
         running: Tab.running, paused: Tab.paused, done: Tab.done,
-        elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0
+        elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0,
+        /* 🔗 v41: 유튜브 영상 id + 마지막 재생 위치 이동 — 폰↔PC 같은 유튜브 */
+        ytVideoId: Tab.yt.videoId || '',
+        ytSeek: Tab.ytSeek ? { pos: Tab.ytSeek.pos || 0, at: Tab.ytSeek.at || 0 } : { pos: 0, at: 0 }
       },
       dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling },
       tool: App.tool,
@@ -5686,14 +6162,37 @@
     Tab.done = !!t.done;
     Tab.startAt = t.offset || 0;
     var live = Tab.running && !Tab.paused && App.view === 'tabata';
-    if (t.songId && t.songId !== Tab.songId) {
-      remoteLoadSong(t.songId, t.offset || 0, at);
-    } else if (!t.songId && Tab.songId) {
-      clearSong(true);
-    } else if (!live && Tab.songId && Tab.audio) {
-      /* 같은 곡에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
-      var md = musicDuration();
-      if (md > 0) { try { Tab.audio.currentTime = Math.min(md, t.offset || 0); } catch (e) {} }
+    /* 🔗 v41: 같은 방의 폰↔PC 가 같은 유튜브 영상을 세팅·제어 (볼륨·음소거는 기기별 독립) */
+    var ytId = C.normalizeYouTubeId(t.ytVideoId);
+    var ys = (t.ytSeek && typeof t.ytSeek === 'object') ? t.ytSeek : {};
+    var ysAt = Math.max(0, Math.round(Number(ys.at) || 0));
+    var ysPos = Math.max(0, Number(ys.pos) || 0);
+    if (ytId) {
+      if (Tab.songId || Tab.url || Tab.fileName) { stopMusic(true); mp3ClearRaw(false); }
+      if (ytId !== Tab.yt.videoId) {
+        remoteLoadYouTube(ytId, t.offset || 0, at, live, ysAt, ysPos);
+      } else if (ysAt > (Tab.ytSeekAt || 0)) {
+        Tab.ytSeekAt = ysAt;
+        Tab.ytSeek = { pos: Math.round(ysPos * 10) / 10, at: ysAt };
+        if (live) ytSeekTo(ysPos + Math.max(0, (syncServerNow() - ysAt) / 1000));
+        else ytSeekTo(ysPos);
+      } else if (!live) {
+        /* 같은 영상에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
+        ytSeekTo(t.offset || 0);
+      }
+      Tab.startAt = t.offset || 0;
+    } else {
+      if (Tab.yt.videoId) clearYouTube(true);
+      if (t.songId && t.songId !== Tab.songId) {
+        remoteLoadSong(t.songId, t.offset || 0, at);
+      } else if (!t.songId && Tab.songId) {
+        clearSong(true);
+      } else if (!live && Tab.songId && Tab.audio) {
+        /* 같은 곡에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
+        var md = musicDuration();
+        if (md > 0) { try { Tab.audio.currentTime = Math.min(md, t.offset || 0); } catch (e) {} }
+      }
+      Tab.startAt = t.offset || 0;
     }
     if (live) {
       playMusic();
@@ -5721,6 +6220,24 @@
       });
       applySongSource(rec, { align: (offset || 0) + (elapsed || 0), quiet: true });
     }).catch(function () {});
+  }
+
+  /* 다른 기기가 유튜브 링크를 적용 — 같은 영상으로 세팅하고 (달리는 중이면) 같은 위치에서 재생 */
+  function remoteLoadYouTube(id, offset, elapsed, live, ysAt, ysPos) {
+    applyYouTubeLink(id, {
+      startAt: offset || 0,
+      align: live ? ((offset || 0) + (elapsed || 0)) : null,
+      quiet: true,
+      remote: true,
+      play: !!live
+    });
+    Tab.ytSeekAt = ysAt || 0;
+    Tab.ytSeek = (ysAt > 0) ? { pos: Math.round(ysPos * 10) / 10, at: ysAt } : { pos: 0, at: 0 };
+    if (ysAt > 0) {
+      if (live) ytSeekTo(ysPos + Math.max(0, (syncServerNow() - ysAt) / 1000));
+      else ytSeekTo(ysPos);
+    }
+    Tab.startAt = offset || 0;
   }
 
   function applyRemoteSongMeta(raw) {
@@ -5847,6 +6364,7 @@
   /* ---------- 노래 넣기 / 고르기 / 지우기 ---------- */
   function applySongSource(rec, opts) {
     opts = opts || {};
+    if (Tab.yt.videoId) clearYouTube(true);
     stopMusic(true);
     if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
     var a = ensureAudio();
@@ -5877,14 +6395,15 @@
 
   function clearSong(silent) {
     var had = !!Tab.fileName;
-    stopMusic(true);
-    if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
-    Tab.url = '';
-    Tab.fileName = '';
-    Tab.songId = '';
-    Tab.songDuration = 0;
-    Tab.startAt = 0;
-    if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
+    var ytOn = !!Tab.yt.videoId;
+    if (ytOn) {
+      /* 유튜브 재생 중에는 MP3 쪽만 조용히 정리 (유튜브는 그대로) */
+      mp3ClearRaw(false);
+    } else {
+      stopMusic(true);
+      mp3ClearRaw(false);
+    }
+    if (!ytOn) Tab.startAt = 0;
     renderTabataSettings();
     renderMusicSeek();
     renderSongList();
@@ -8128,6 +8647,16 @@
       el.tabMusicFile.value = '';
     });
     el.tabMusicClear.addEventListener('click', function () { setMusicFile(null); });
+    /* 🔗 v41 — 유튜브 링크 적용 · 해제 · 미리보기 접기/펼치기 */
+    if (el.tabYtApply) el.tabYtApply.addEventListener('click', function () { applyYouTubeFromInput(); });
+    if (el.tabYtUrl) el.tabYtUrl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); applyYouTubeFromInput(); }
+    });
+    if (el.tabYtClear) el.tabYtClear.addEventListener('click', function () { clearYouTube(false); Sfx.tap(); });
+    if (el.tabYtToggle) el.tabYtToggle.addEventListener('click', function () {
+      setYtPreviewOpen(!Tab.ytPreviewOpen);
+      Sfx.tap();
+    });
     el.tabVol.addEventListener('input', function () {
       setVolume(num(el.tabVol.value, 70) / 100);
     });
@@ -8272,6 +8801,7 @@
       App.sound = !App.sound;
       Sfx.setEnabled(App.sound);
       if (Tab.audio) Tab.audio.muted = !App.sound;
+      if (Tab.yt.videoId) ytSetMuted(!App.sound);
       if (!App.sound) { voiceClear(); try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
       preloadVoice();
       saveSettings(); updateHeader(); sndRender();
@@ -8901,6 +9431,16 @@
     el.tabSeek = $('#tabSeek');
     el.tabSeekWrap = $('#tabSeekWrap');
     el.tabSeekTime = $('#tabSeekTime');
+    el.tabYtUrl = $('#tabYtUrl');
+    el.tabYtApply = $('#tabYtApply');
+    el.tabYtClear = $('#tabYtClear');
+    el.tabYtNote = $('#tabYtNote');
+    el.tabYtMsg = $('#tabYtMsg');
+    el.tabYtBox = $('#tabYtBox');
+    el.tabYtTitle = $('#tabYtTitle');
+    el.tabYtToggle = $('#tabYtToggle');
+    el.tabYtFrame = $('#tabYtFrame');
+    el.tabYtMount = $('#tabYtMount');
     el.tabLive = $('#tabLive');
     el.tabLiveVol = $('#tabLiveVol');
     el.tabLiveVolVal = $('#tabLiveVolVal');
@@ -9105,16 +9645,33 @@
             return img ? { src: img.getAttribute('src'), loaded: !!(img.complete && img.naturalWidth > 0) } : null;
           })(),
           music: {
+            kind: musicKind(),
             name: Tab.fileName,
-            loaded: !!Tab.url,
+            loaded: !!musicKind(),
             duration: musicDuration(),
             startAt: Tab.startAt,
             seekVisible: !!(el.tabSeekWrap && !el.tabSeekWrap.hidden),
-            playing: !!(Tab.audio && Tab.url && !Tab.audio.paused),
-            volume: Tab.audio ? Tab.audio.volume : 0,
+            playing: musicKind() === 'yt'
+              ? !!(Tab.yt.ready && Tab.yt.player && Tab.yt.playerState === 1)
+              : !!(Tab.audio && Tab.url && !Tab.audio.paused),
+            volume: musicKind() === 'yt' ? Tab.yt.vol : (Tab.audio ? Tab.audio.volume : 0),
             duckLevel: DUCK_LEVEL,
-            ducking: !!(Tab.audio && Tab.url && Tab.audio.volume <= DUCK_LEVEL * App.tabata.volume + 0.03),
-            time: Tab.audio ? Tab.audio.currentTime : 0,
+            ducking: musicKind() === 'yt'
+              ? (Tab.yt.vol <= DUCK_LEVEL * App.tabata.volume + 0.03)
+              : !!(Tab.audio && Tab.url && Tab.audio.volume <= DUCK_LEVEL * App.tabata.volume + 0.03),
+            time: musicPos(),
+            ytVideoId: Tab.yt.videoId || '',
+            ytReady: !!Tab.yt.ready,
+            ytError: Tab.yt.error || '',
+            ytErrorCode: Tab.yt.errorCode || 0,
+            ytMuted: !!Tab.yt.muted,
+            ytPlayerState: Tab.yt.playerState,
+            ytHasPlayer: !!Tab.yt.player,
+            ytSeek: Tab.ytSeek ? { pos: Tab.ytSeek.pos || 0, at: Tab.ytSeek.at || 0 } : null,
+            ytCalls: Tab.yt.calls ? { play: Tab.yt.calls.play, pause: Tab.yt.calls.pause, seek: Tab.yt.calls.seek, lastSeek: Tab.yt.calls.lastSeek, vol: Tab.yt.calls.vol, lastVol: Tab.yt.calls.lastVol, mute: Tab.yt.calls.mute, lastMute: Tab.yt.calls.lastMute, cue: Tab.yt.calls.cue, lastCue: Tab.yt.calls.lastCue } : null,
+            ytBoxShown: !!(el.tabYtBox && !el.tabYtBox.hidden),
+            ytBoxCollapsed: !!(el.tabYtBox && el.tabYtBox.classList.contains('collapsed')),
+            ytStatus: el.tabYtMsg ? el.tabYtMsg.textContent : '',
             liveShown: !!(el.tabLive && !el.tabLive.hidden),
             liveVol: el.tabLiveVol ? el.tabLiveVol.value : '',
             liveVolLabel: el.tabLiveVolVal ? el.tabLiveVolVal.textContent : '',
@@ -9553,6 +10110,11 @@
         while (Tab.cueIdx < Tab.cues.length && Tab.cues[Tab.cueIdx].at <= v - 0.001) Tab.cueIdx++;
         renderTabataDisplay();
         return this.state();
+      },
+      /* 검증용(v41): 유튜브 임베드 불가(101/150 등) 오류를 실제 onError 경로로 발생시킵니다 */
+      ytSimulateError: function (code) {
+        ytOnError({ data: Number(code) || 150 });
+        return this.state().music;
       }
     };
 

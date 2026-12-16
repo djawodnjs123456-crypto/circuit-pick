@@ -1864,6 +1864,46 @@
   eq('연동: 받은 스냅샷의 이름도 정리됨', C.normalizeSyncState({ names: { jog: '가볍게 달리기', plank: '' }, senderId: 's', updatedAt: 5 }).names, { jog: '가볍게 달리기' });
   eq('연동: 이름이 없던 옛 스냅샷도 안전', C.normalizeSyncState({ senderId: 's', updatedAt: 5 }).names, {});
 
+  /* ---------------- 🔗 v41 유튜브 링크 파서 · 연동 스냅샷 ---------------- */
+  var YT = 'dQw4w9WgXcQ';
+  eq('유튜브: youtu.be 짧은 링크', C.parseYouTubeUrl('https://youtu.be/' + YT), { id: YT, start: 0 });
+  eq('유튜브: watch?v= 주소', C.parseYouTubeUrl('https://www.youtube.com/watch?v=' + YT), { id: YT, start: 0 });
+  eq('유튜브: youtu.be?t=90 (초)', C.parseYouTubeUrl('https://youtu.be/' + YT + '?t=90'), { id: YT, start: 90 });
+  eq('유튜브: youtu.be?t=90s', C.parseYouTubeUrl('https://youtu.be/' + YT + '?t=90s'), { id: YT, start: 90 });
+  eq('유튜브: watch?t=1m30s', C.parseYouTubeUrl('https://www.youtube.com/watch?v=' + YT + '&t=1m30s'), { id: YT, start: 90 });
+  eq('유튜브: watch?t=1h2m3s', C.parseYouTubeUrl('https://youtube.com/watch?v=' + YT + '&t=1h2m3s'), { id: YT, start: 3723 });
+  eq('유튜브: start=45 파라미터', C.parseYouTubeUrl('https://www.youtube.com/watch?v=' + YT + '&start=45'), { id: YT, start: 45 });
+  eq('유튜브: v 보다 t 가 먼저 와도', C.parseYouTubeUrl('https://youtube.com/watch?t=15&v=' + YT), { id: YT, start: 15 });
+  eq('유튜브: 모바일 m.youtube.com', C.parseYouTubeUrl('https://m.youtube.com/watch?v=' + YT), { id: YT, start: 0 });
+  eq('유튜브: music.youtube.com', C.parseYouTubeUrl('https://music.youtube.com/watch?v=' + YT + '&t=75'), { id: YT, start: 75 });
+  eq('유튜브: shorts 링크', C.parseYouTubeUrl('https://www.youtube.com/shorts/' + YT), { id: YT, start: 0 });
+  eq('유튜브: embed 링크 + start', C.parseYouTubeUrl('https://www.youtube.com/embed/' + YT + '?start=15'), { id: YT, start: 15 });
+  eq('유튜브: live 링크', C.parseYouTubeUrl('https://www.youtube.com/live/' + YT), { id: YT, start: 0 });
+  eq('유튜브: 스킴 없는 youtu.be 주소', C.parseYouTubeUrl('youtu.be/' + YT), { id: YT, start: 0 });
+  eq('유튜브: 스킴 없는 youtube.com 주소', C.parseYouTubeUrl('youtube.com/watch?v=' + YT + '&t=30'), { id: YT, start: 30 });
+  eq('유튜브: 앞뒤 공백·따옴표 정리', C.parseYouTubeUrl('  "https://youtu.be/' + YT + '"  '), { id: YT, start: 0 });
+  eq('유튜브: #t= 해시 시각', C.parseYouTubeUrl('https://youtu.be/' + YT + '#t=1m5s'), { id: YT, start: 65 });
+  eq('유튜브: 11자 영상 id 만 입력', C.parseYouTubeUrl('  ' + YT + '  '), { id: YT, start: 0 });
+  eq('유튜브: 임의 링크 아님 → null', C.parseYouTubeUrl('https://example.com/watch?v=' + YT), null);
+  eq('유튜브: v 없는 watch → null', C.parseYouTubeUrl('https://www.youtube.com/watch?t=10'), null);
+  eq('유튜브: 10자 id → null', C.parseYouTubeUrl('https://youtu.be/shortid123'), null);
+  eq('유튜브: 12자 id → null', C.parseYouTubeUrl('https://youtu.be/' + YT + 'X'), null);
+  eq('유튜브: 이상한 글자 id → null', C.parseYouTubeUrl('https://youtu.be/abc$defghij'), null);
+  eq('유튜브: 글자·빈 값 → null', [C.parseYouTubeUrl('hello'), C.parseYouTubeUrl(''), C.parseYouTubeUrl(null)], [null, null, null]);
+  eq('유튜브: t=0·t=abc → 시작 0', [C.parseYouTubeUrl('https://youtu.be/' + YT + '?t=0').start, C.parseYouTubeUrl('https://youtu.be/' + YT + '?t=abc').start], [0, 0]);
+  eq('유튜브: 시간 표기 파서', [C.parseYouTubeTime('90'), C.parseYouTubeTime('90s'), C.parseYouTubeTime('2m'), C.parseYouTubeTime('1h'), C.parseYouTubeTime('1h2m3s'), C.parseYouTubeTime('')], [90, 90, 120, 3600, 3723, 0]);
+  eq('유튜브: normalizeYouTubeId 정상·거부', [C.normalizeYouTubeId(YT), C.normalizeYouTubeId('bad'), C.normalizeYouTubeId('a b c d e f g h'), C.normalizeYouTubeId(null)], [YT, '', '', '']);
+  eq('유튜브: normal id 는 11자만', C.normalizeYouTubeId('abc$efghijk'), '');
+  var ytSnap = C.buildSyncState({ tabata: { ytVideoId: YT, ytSeek: { pos: 12.34, at: 1700000000123 }, running: true } }, 'devA', 1700000001000);
+  eq('연동 v41: 스냅샷에 ytVideoId', ytSnap.tabata.ytVideoId, YT);
+  eq('연동 v41: 스냅샷 ytSeek pos 반올림·at', ytSnap.tabata.ytSeek, { pos: 12.3, at: 1700000000123 });
+  eq('연동 v41: 잘못된 ytVideoId 는 빈 값', C.buildSyncState({ tabata: { ytVideoId: 'bad$id' } }, 'd', 1).tabata.ytVideoId, '');
+  eq('연동 v41: 옛 스냅샷에도 ytVideoId·ytSeek 기본값', [C.buildSyncState({}, 'd', 1).tabata.ytVideoId, C.buildSyncState({}, 'd', 1).tabata.ytSeek], ['', { pos: 0, at: 0 }]);
+  var ytNorm = C.normalizeSyncState({ tabata: { ytVideoId: YT, ytSeek: { pos: 30, at: 500 }, running: true, elapsed: 10 }, senderId: 's', updatedAt: 5 });
+  eq('연동 v41: 받은 스냅샷에 ytVideoId·ytSeek 유지', [ytNorm.tabata.ytVideoId, ytNorm.tabata.ytSeek], [YT, { pos: 30, at: 500 }]);
+  eq('연동 v41: 쓰레기 ytSeek 값은 0', C.normalizeSyncState({ tabata: { ytVideoId: YT, ytSeek: { pos: 'x', at: -5 } }, senderId: 's', updatedAt: 5 }).tabata.ytSeek, { pos: 0, at: 0 });
+  eq('연동 v41: songId 와 ytVideoId 는 따로 유지', (function () { var s = C.buildSyncState({ tabata: { songId: 's123', ytVideoId: YT } }, 'd', 1); return [s.tabata.songId, s.tabata.ytVideoId]; })(), ['s123', YT]);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

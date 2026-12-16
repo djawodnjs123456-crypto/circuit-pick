@@ -1154,6 +1154,67 @@
     return 's' + h.toString(36);
   }
 
+  /* =========================================================
+   * 7-2. 🔗 유튜브 링크 (타바타 배경음악) — v41
+   *   https://youtu.be/ID · youtube.com/watch?v=ID · shorts/ID · embed/ID · live/ID
+   *   ?t=90 · ?t=1m30s · ?start=90 · #t= → 시작 초(초)
+   * ======================================================= */
+  var YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+  function normalizeYouTubeId(v) {
+    var s = String(v == null ? '' : v);
+    return YT_ID_RE.test(s) ? s : '';
+  }
+
+  /* '90' · '90s' · '1m30s' · '1h2m3s' · '1h' → 초 (잘못된 값은 0) */
+  function parseYouTubeTime(v) {
+    if (v == null) return 0;
+    var s = String(v).trim();
+    if (!s) return 0;
+    if (/^\d+(\.\d+)?$/.test(s)) {
+      var n = Math.floor(Number(s));
+      return (isFinite(n) && n > 0) ? Math.min(n, 86400) : 0;
+    }
+    var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i.exec(s);
+    if (!m || (!m[1] && !m[2] && !m[3])) return 0;
+    var sec = (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0);
+    return sec > 0 ? Math.min(sec, 86400) : 0;
+  }
+
+  /* 유튜브 주소 → { id, start } · 유튜브 주소가 아니면 null */
+  function parseYouTubeUrl(input) {
+    var raw = String(input == null ? '' : input).trim();
+    if (!raw) return null;
+    raw = raw.replace(/^["'<]+|["'>]+$/g, '').trim();
+    if (YT_ID_RE.test(raw)) return { id: raw, start: 0 };
+    var s = raw;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+      if (/^(www\.|m\.|music\.)?youtube\.com\//i.test(s) || /^youtu\.be\//i.test(s)) s = 'https://' + s;
+      else return null;
+    }
+    var u;
+    try { u = new URL(s); } catch (e) { return null; }
+    var host = String(u.hostname || '').toLowerCase().replace(/^(www\.|m\.|music\.)/, '');
+    var id = '';
+    if (host === 'youtu.be') {
+      id = String(u.pathname || '').split('/').filter(Boolean)[0] || '';
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      var parts = String(u.pathname || '').split('/').filter(Boolean);
+      if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+      else if (['shorts', 'embed', 'live', 'v'].indexOf(parts[0]) >= 0) id = parts[1] || '';
+    } else return null;
+    try { id = decodeURIComponent(id); } catch (e) {}
+    id = normalizeYouTubeId(id);
+    if (!id) return null;
+    var t = u.searchParams.get('t');
+    if (t == null) t = u.searchParams.get('start');
+    if (t == null && u.hash) {
+      var hm = /(?:^|[#&])t=([^&]+)/.exec(u.hash);
+      if (hm) { try { t = decodeURIComponent(hm[1]); } catch (e) { t = hm[1]; } }
+    }
+    return { id: id, start: parseYouTubeTime(t) };
+  }
+
   /* 너무 큰 파일은 방(RTDB)에 올릴 수 없습니다 — 올리기 전에 알려 줍니다 */
   function songSizeError(bytes) {
     var b = Number(bytes);
@@ -2178,6 +2239,8 @@
     var view = SYNC.VIEWS.indexOf(src.view) >= 0 ? src.view : 'play';
     var elapsed = Number(t.elapsed);
     var offset = Number(t.offset);
+    var ysk = (t.ytSeek && typeof t.ytSeek === 'object') ? t.ytSeek : {};
+    var yskPos = Number(ysk.pos), yskAt = Number(ysk.at);
     var diceVal = Math.round(Number(d.value));
     var diceAt = Number(d.at);
     var diceMin = Math.round(Number(d.min));
@@ -2203,7 +2266,13 @@
         done: !!t.done,
         elapsed: isFinite(elapsed) && elapsed > 0 ? Math.round(elapsed * 10) / 10 : 0,
         songId: String(t.songId || '').replace(/[^A-Za-z0-9_-]/g, ''),
-        offset: isFinite(offset) && offset > 0 ? Math.round(offset * 10) / 10 : 0
+        offset: isFinite(offset) && offset > 0 ? Math.round(offset * 10) / 10 : 0,
+        /* 🔗 v41: 유튜브 영상 id 와 마지막 재생 위치 이동(초 · 서버 시각) — 폰↔PC 같은 영상 */
+        ytVideoId: normalizeYouTubeId(t.ytVideoId),
+        ytSeek: {
+          pos: isFinite(yskPos) && yskPos > 0 ? Math.round(yskPos * 10) / 10 : 0,
+          at: isFinite(yskAt) && yskAt > 0 ? Math.round(yskAt) : 0
+        }
       },
       /* 🎲 주사위: 나온 숫자(1~99) · 숫자 범위(min~max)와 굴린 시각 — 폰에서 굴리면 PC도 같이 굴러갑니다 */
       dice: {
@@ -3484,6 +3553,9 @@
     songTitle: songTitle,
     songNameFromFile: songNameFromFile,
     songId: songId,
+    normalizeYouTubeId: normalizeYouTubeId,
+    parseYouTubeTime: parseYouTubeTime,
+    parseYouTubeUrl: parseYouTubeUrl,
     songSizeError: songSizeError,
     splitDataUrlChunks: splitDataUrlChunks,
     joinDataUrlChunks: joinDataUrlChunks,

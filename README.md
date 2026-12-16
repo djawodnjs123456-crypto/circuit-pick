@@ -91,6 +91,11 @@
 - **🎚️ 노래 시작·이동 슬라이더** — 노래를 올리면 파일 줄 아래에 `시작 0:00 / 12:30` 슬라이더가 생깁니다.
   시작 전에 끌어 두면 **그 지점부터** 노래가 나오고(긴 곡·메들리에서 바로 원하는 부분으로), 달리는 중에도 끌면 즉시 그 위치로 이동합니다.
   `⏹ 초기화`는 고른 시작 위치로 돌아갑니다.
+- **🔗 유튜브 링크로 틀기 (v41)** — 배경음악 줄 아래 `🔗 유튜브 링크로 틀기` 입력 칸에 `https://youtu.be/...` 또는 `youtube.com/watch?v=...` 주소를 붙여넣고 **적용**을 누르면 그 유튜브 영상이 타바타 배경음악이 됩니다(`?t=1m30s` · `?t=90` · `&start=90` 시작 위치도 읽고, `shorts`·`embed`·`live` 주소·스킴 없는 주소도 됩니다).
+  - 유튜브 IFrame Player API(`https://www.youtube.com/iframe_api`)는 **링크를 적용할 때만** 지연 로드합니다(쓰지 않으면 요청 0). 작은 미리보기 플레이어(`playsinline=1` · 접기/펼치기 · 접어도 소리 유지)로 재생합니다.
+  - `▶ 시작` / `⏸ 일시정지` / `⏹ 초기화`, 상단 진행 바의 🎵 음악 볼륨·⏩ 노래 구간 시크바, 🔊 소리 설정의 음소거, 코치 음성 덕킹까지 MP3와 똑같이 동작합니다. `✕ 해제`로 유튜브를 끕니다. MP3·도장 노래와는 하나만 재생됩니다(한쪽을 고르면 다른 쪽은 자동으로 내려감).
+  - 📡 연동 중 한 기기에서 링크를 적용/해제하거나 재생 위치를 옮기면 스냅샷의 `ytVideoId`·`ytSeek`로 다른 기기에도 같은 영상·같은 위치가 바로 세팅됩니다(볼륨·음소거는 기기별 독립).
+  - 외부 재생이 막힌 영상(오류 101/150 등)이면 `외부 재생이 막힌 영상이라 다른 유튜브 링크나 MP3를 써 주세요` 안내를 띄웁니다. 유튜브 프리미엄이 아니면 광고 때문에 재생이 원활하지 않을 수 있습니다.
 - **영어 코치 (미리 만든 음성 파일 `audio/*.wav` · 없으면 en-US TTS)**
   - 준비 6초: t=0 화면 `READY` + `Ready!` → 1~5초 화면 `5·4·3·2·1`과 동시에 같은 숫자 → 6초 운동 시작과 동시에 `Start!`
   - 운동: 16초 이상이면 중간에 `Halfway there!`, 끝나기 3·2·1초에 `3, 2, 1` (마지막 라운드는 `Done!`)
@@ -127,6 +132,10 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v41 · 타바타 유튜브 링크 연동 + 진행 바 슬라이더 아담하게**
+  - 타바타 `⚙️ 설정`의 배경음악 영역에 **🔗 유튜브 링크로 틀기** 입력 칸(적용/✕ 해제)과 안내 문구가 들어가고, 유튜브 링크가 MP3·도장 노래와 똑같이 타바타 배경음악으로 동작합니다.
+  - 폰에서 링크를 적용/해제하거나 시크바를 옮기면 PC(TV)에도 같은 유튜브 영상·위치가 세팅됩니다.
+  - **상단 진행 바(`#tabLive`) 슬라이더 길이**: PC 1280에서 🎵 음악 볼륨 약 **120px** · ⏩ 노래 시크바 약 **220px** 로 고정폭(`max-width`)을 두어 화면 끝까지 늘어나지 않고 왼쪽에 나란히 모입니다(폰 390에서는 흰색 바 안 가득).
 - **v40 · 실시간 연동 중 폰에서 조작하면 연결된 PC/TV에서도 효과음이 납니다**
   - 카드 뽑기(섞기·딜링) · 카드 뒤집기(일반/BOSS) · 전체 뒤집기(팡파르) · 한 장 다시 뽑기 · 주사위 굴리기·착지·결과 · 추억의 뽑기(뜯기·등수별 당첨음·꽝) · 초능력 피구(뽑기·열기·사용·다시 뽑기·경기 타이머) · 새 뽑기판 섞기까지 원격 변화에 맞춰 재생됩니다.
   - **최초 방 입장(초기 스냅샷) 때는 조용합니다** — 방에 연결된 뒤 새로 바뀐 원격 상태에만 소리가 납니다. 내가 보낸 에코는 그대로 걸러져 이중 재생되지 않습니다.
@@ -380,11 +389,12 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v40 · 그림 35장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v41 · 그림 35장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 805개 (v39 연동 순서 보호 9개 추가)
+   ├─ test-core.js       단위 테스트 840개 (v41 유튜브 링크 파서 35개 추가)
+   ├─ verify-v41-youtube.py 🔗 v41 2기기(1280×720 + 390×844) Playwright 검증 110가지 (유튜브 URL 형식·적용/해제 · ▶/⏸/⏹ · 볼륨·시크바·음소거·덕킹 · 101/150 안내 · ytVideoId/ytSeek 실시간 연동 · MP3 전환 회귀 · 실제 IFrame API 지연 로드/ready/playsinline · 넘침 0 · 콘솔 오류 0)
    ├─ verify-v40-sync-sfx.py 🔊 v40 2기기(1280×720 + 390×844) Playwright 검증 66가지 (수신 기기 효과음 · 최초 입장 무음 · BOSS 뒤집기 · 주사위 · 뽑기 등수·꽝 · 피구 · 기기별 음소거 독립 · 타바타 진행 바 볼륨/시크바 · 넘침 0 · 콘솔 오류 0)
    ├─ run-unit.py        단위 테스트 + 그림 300장 파일·WebP 검증
    ├─ verify-v33-word.py 📝 단어 게임 v33 Playwright 검증 110가지 (v33 당시)
@@ -414,6 +424,8 @@ python3 tests/verify-v28-dodge.py # ⚡ 초능력 피구 v28 — ⚔️ VS 보�
 python3 tests/verify-v30-dodge.py # ⚡ 초능력 피구 v30 — 📖 카드 설명 28장 도감 · ⏱ 경기 타이머 · 일시정지 시 카드 타이머 동시 정지/재개 · 폰↔PC 연동 (약 1분)
 python3 tests/verify-v38-rename.py # ✏️ 종목 이름 바꾸기 v38 — ✏️ 저장·취소·원래대로·카드/타바타 반영·390·1280 (약 25초)
 python3 tests/verify-v39-sync.py # 📡 2기기 실시간 연동 v39 — 뒤로가기·모드·탭 1클릭·되돌려짐 차단 (약 25초 · 실제 Firebase 테스트 방 9919)
+python3 tests/verify-v41-youtube.py # 🔗 v41 타바타 유튜브 링크 — 파서·적용/해제·재생·볼륨/시크바/덕킹·101/150 안내·2기기 ytVideoId 연동·실제 IFrame API (약 45초 · 실제 Firebase 테스트 방 9921)
+python3 tests/verify-v41-youtube.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v33-word.py  # 📝 단어 게임 v33 — 그림 1:1·스무고개 20힌트·난이도·팀 간 단어 중복 0 · 390·1280 (약 1분 20초)
 python3 tests/verify-v29-dodge.py # ⚡ 초능력 피구 v29 — 소각 목록·덱 되살리기 제거 · 매번 28장 · [♻️ 사용 취소] 되살리기 (옛 동작 · v30에서 대체됨)
 python3 tests/verify-v27-dodge.py # ⚡ 초능력 피구 v27 — 28장·앞면 🔄 (옛 동작 · v28에서 대체됨)
@@ -437,4 +449,5 @@ python3 tests/verify-browser.py # 전체 검증 (500여 가지 · 오래 걸림)
 `circuit-pick-tabata-rope-stations.png`·`circuit-pick-tabata-rope-group.png`·`circuit-pick-tabata-rope-tv.png`(줄넘기 큰 이름),
 `circuit-pick-rope-long-names.png`·`circuit-pick-rope-long-names-360.png`, `circuit-pick-tabata-music-seek.png`, `circuit-pick-sync-modal.png`, `circuit-pick-song-library.png`,
 `circuit-pick-mobile.png`, `circuit-pick-mobile-play.png`, `circuit-pick-mobile-tabata.png`,
-`circuit-pick-mobile-tabata-linked.png`, `circuit-pick-mobile-tabata-linked-work.png`
+`circuit-pick-mobile-tabata-linked.png`, `circuit-pick-mobile-tabata-linked-work.png`,
+`cp-v41-youtube-1280.png`(v41 · 실제 유튜브 미리보기 펼침), `cp-v41-youtube-1280-run.png`(진행 중 · 아담한 상단 슬라이더), `cp-v41-youtube-390.png`(폰)

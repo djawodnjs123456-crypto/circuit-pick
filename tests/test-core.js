@@ -1540,6 +1540,112 @@
     eq('v30 연동: 옛 스냅샷(경기 타이머 없음)은 5분 대기', C.dodgeSnapshot({ hand: [] }).matchTimer.durationSec, 300);
   })();
 
+  /* ---------------- v31: 📝 단어 게임 ---------------- */
+  (function () {
+    var W = C.WORD_ITEMS;
+    ok('v31 단어: 모두 130~180개 (실제 ' + W.length + ')', W.length >= 130 && W.length <= 180, String(W.length));
+    ['fruit', 'animal', 'thing'].forEach(function (t) {
+      ['easy', 'normal', 'hard'].forEach(function (d) {
+        var n = W.filter(function (x) { return x.topic === t && x.diff === d; }).length;
+        ok('v31 단어: ' + t + '/' + d + ' 15개 이상 (' + n + ')', n >= 15, String(n));
+      });
+    });
+    var ids = {}, words = {}, bad = [];
+    W.forEach(function (x) {
+      if (ids[x.id]) bad.push('id중복 ' + x.id);
+      ids[x.id] = 1;
+      if (words[x.word]) bad.push('단어중복 ' + x.word);
+      words[x.word] = 1;
+      if (!x.word || !x.emoji || !Array.isArray(x.hints) || x.hints.length !== 4) bad.push('모양 ' + x.id);
+      x.hints.forEach(function (h) {
+        if (!h || typeof h !== 'string') bad.push('힌트 ' + x.word);
+        if (Array.from(x.word).length >= 2 && h.indexOf(x.word) >= 0) bad.push('힌트에 정답 ' + x.word + ' ' + h);
+      });
+      if (C.wordCharCount(x.word) !== Array.from(x.word).length) bad.push('글자수 ' + x.word);
+    });
+    eq('v31 단어: id·단어 중복 없음 · 그림 · 힌트 4개 · 힌트에 정답 노출 없음', bad, []);
+    eq('v31 주제 3개 (과일·동물·물건) + 랜덤', [C.WORD_TOPICS.map(function (x) { return x.id; }), C.WORD_RANDOM.id], [['fruit', 'animal', 'thing'], 'random']);
+    eq('v31 난이도 3개 (쉬움·보통·어려움)', C.WORD_DIFFS.map(function (x) { return x.label; }), ['쉬움', '보통', '어려움']);
+
+    /* 문제 뽑기 */
+    var pool = C.wordFilter('fruit', 'easy');
+    eq('v31 문제 풀: 과일/쉬움', [pool.length, pool.every(function (x) { return x.topic === 'fruit' && x.diff === 'easy'; })], [C.WORD_ITEMS.filter(function (x) { return x.topic === 'fruit' && x.diff === 'easy'; }).length, true]);
+    var randAll = C.wordFilter('random', 'hard');
+    eq('v31 랜덤 주제: 세 주제 모두 섞임', ['fruit', 'animal', 'thing'].map(function (t) { return randAll.some(function (x) { return x.topic === t; }); }), [true, true, true]);
+    eq('v31 랜덤 주제도 고른 난이도만', randAll.every(function (x) { return x.diff === 'hard'; }), true);
+    var seed = 4242;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    var qs = C.pickWordQuestions('fruit', 'easy', 10, rnd);
+    eq('v31 문제 10개 뽑기 · 겹침 없음', [qs.length, new Set(qs.map(function (x) { return x.id; })).size], [10, 10]);
+    eq('v31 뽑은 문제는 모두 그 주제·난이도', qs.every(function (x) { return x.topic === 'fruit' && x.diff === 'easy'; }), true);
+    var qs30 = C.pickWordQuestions('fruit', 'easy', 30, rnd);
+    eq('v31 문제 30개(풀보다 많으면 한 바퀴 더) · 길이 30', qs30.length, 30);
+    eq('v31 문제 수 최소 3 · 최대 30 으로 맞춤', [C.pickWordQuestions('thing', 'hard', 1, rnd).length, C.pickWordQuestions('thing', 'hard', 99, rnd).length], [3, 30]);
+    var rnd6 = C.pickWordQuestions('random', 'easy', 30, rnd);
+    eq('v31 랜덤 30문제에 세 주제 모두 나옴', ['fruit', 'animal', 'thing'].map(function (t) { return rnd6.some(function (x) { return x.topic === t; }); }), [true, true, true]);
+
+    /* 글자수 */
+    eq('v31 글자수: 사과 2 · 천도복숭아 5 · 방울토마토 5', [C.wordCharCount('사과'), C.wordCharCount('천도복숭아'), C.wordCharCount('방울토마토')], [2, 5, 5]);
+    eq('v31 글자수 동그라미: 사과 → ○ ○', C.wordCircles('사과'), ['○', '○']);
+    eq('v31 글자수 동그라미: 휴대폰 3개', C.wordCircles('휴대폰').length, 3);
+
+    /* 팀 */
+    var tm = C.wordDefaultTeams();
+    eq('v31 기본 팀 2개 (1팀·2팀, 0점)', tm.map(function (t) { return [t.name, t.score]; }), [['1팀', 0], ['2팀', 0]]);
+    var tm3 = C.wordAddTeam(tm);
+    eq('v31 + 팀 추가 → 3팀', tm3.map(function (t) { return t.name; }), ['1팀', '2팀', '3팀']);
+    var full = tm; for (var k = 0; k < 12; k++) full = C.wordAddTeam(full);
+    eq('v31 팀은 최대 8팀', full.length, 8);
+    eq('v31 팀 삭제', C.wordRemoveTeam(tm3, 't2').map(function (t) { return t.name; }), ['1팀', '3팀']);
+    eq('v31 팀은 최소 1팀 (마지막 팀은 못 지움)', C.wordRemoveTeam([{ id: 't1', name: '혼자팀', score: 0 }], 't1').length, 1);
+    eq('v31 팀 이름 바꾸기 · 빈 이름은 자동', [C.wordRenameTeam(tm, 't1', ' 파란팀 ')[0].name, C.wordRenameTeam(tm, 't2', '   ')[1].name], ['파란팀', '2팀']);
+    eq('v31 팀 이름 12자 제한', C.wordRenameTeam(tm, 't1', '가나다라마바사아자차카타파하')[0].name.length, 12);
+    eq('v31 점수 +1 · 0 아래로 안 내려감 · 999 상한', [C.wordAddScore(tm, 't1', 1)[0].score, C.wordAddScore(tm, 't1', -5)[0].score, C.wordAddScore(tm, 't1', 5000)[0].score], [1, 0, 999]);
+    eq('v31 내가 추가한 팀 id 는 겹치지 않음', C.wordAddTeam([{ id: 't2', name: '청팀', score: 0 }]).map(function (t) { return t.id; }), ['t2', 't1']);
+
+    /* 등수 · 공동 등수 · 등수 변동 */
+    var sc = [
+      { id: 't1', name: '1팀', score: 10 },
+      { id: 't2', name: '2팀', score: 10 },
+      { id: 't3', name: '3팀', score: 7 },
+      { id: 't4', name: '4팀', score: 3 }
+    ];
+    var rk = C.wordRanking(sc);
+    eq('v31 공동 등수: 10·10·7·3 → 1·1·3·4 · 금·금·동·없음', rk.map(function (t) { return [t.id, t.rank, t.medal, t.tied]; }),
+      [['t1', 1, 'gold', true], ['t2', 1, 'gold', true], ['t3', 3, 'bronze', false], ['t4', 4, '', false]]);
+    eq('v31 은메달: 10·7·7 → 1·2·2', C.wordRanking([{ id: 'a', score: 10 }, { id: 'b', score: 7 }, { id: 'c', score: 7 }]).map(function (t) { return [t.rank, t.medal]; }), [[1, 'gold'], [2, 'silver'], [2, 'silver']]);
+    eq('v31 동점이면 먼저 있던 팀이 앞', C.wordRanking(sc).map(function (t) { return t.id; }), ['t1', 't2', 't3', 't4']);
+    /* 턴이 끝난 뒤 순위 변동: t2 가 1등으로 올라감 */
+    var prev = C.wordRankMap(sc); /* t1 1, t2 1, t3 3, t4 4 */
+    var after = C.wordAddScore(sc, 't3', 6); /* t3=13 → 1등, t1·t2=10 → 2등, t4 4등 */
+    var diff = C.wordRankDiff(prev, after);
+    var byId = {}; diff.forEach(function (d) { byId[d.id] = d; });
+    eq('v31 등수 변동: t3 3→1등 ▲2', [byId.t3.prev, byId.t3.now, byId.t3.delta], [3, 1, 2]);
+    eq('v31 등수 변동: t1 1→2등 ▼1', [byId.t1.prev, byId.t1.now, byId.t1.delta], [1, 2, -1]);
+    eq('v31 등수 변동: t4 그대로 0', [byId.t4.prev, byId.t4.now, byId.t4.delta], [4, 4, 0]);
+    eq('v31 첫 턴(이전 순위 없음)은 변동 없음', C.wordRankDiff(null, sc).map(function (d) { return d.delta; }), [0, 0, 0, 0]);
+
+    /* 제한시간 */
+    eq('v31 시간 기본 1분 켜짐', C.wordNormalizeTime(null), { on: true, sec: 60 });
+    eq('v31 없음 선택', C.wordTimeActive({ on: false, sec: 60 }), false);
+    eq('v31 0초면 타이머 없음', C.wordTimeActive({ on: true, sec: 0 }), false);
+    eq('v31 시간 계산: 1분 30초 = 90초', C.wordParseMinSec(1, 30), 90);
+    eq('v31 시간 계산: 75초 → 1분 15초', C.wordParseMinSec(0, 75), 75);
+    eq('v31 시간 계산: 최대 10분', C.wordParseMinSec(99, 0), 600);
+    eq('v31 시간 나누기 90 → 1분 30초', C.wordTimeParts(90), { min: 1, sec: 30 });
+    eq('v31 시계 표시 0:00 · 0:45 · 1:05 · 10:00', [C.wordClockText(0), C.wordClockText(45), C.wordClockText(65), C.wordClockText(600)], ['0:00', '0:45', '1:05', '10:00']);
+    eq('v31 시간이 0 아래로 안 내려감', C.wordNormalizeTimeSec(-10), 0);
+
+    /* 설정 저장값 */
+    var st = C.wordNormalizeStore({ topic: 'random', diff: 'hard', count: 50, teams: [{ name: '파랑' }, { name: '파랑' }, { name: '' }], time: { on: false, sec: 45 } });
+    eq('v31 저장값 정리: 주제·난이도·문제 수(최대 30)', [st.topic, st.diff, st.count], ['random', 'hard', 30]);
+    eq('v31 저장값 정리: 팀 이름 겹치지 않게', st.teams.map(function (t) { return t.name; }), ['파랑', '파랑 2', '3팀']);
+    eq('v31 저장값 정리: 시간 없음 45초 보관', st.time, { on: false, sec: 45 });
+    eq('v31 저장값이 깨졌으면 기본값', C.wordNormalizeStore(null).teams.map(function (t) { return t.name; }), ['1팀', '2팀']);
+    var snap = C.wordStoreSnapshot(st);
+    eq('v31 저장 스냅샷은 이름만 저장(점수 없음)·그대로 복원', [snap.v, 'score' in snap.teams[0], C.wordNormalizeStore(snap).teams[0].name, C.wordNormalizeStore(snap).time.sec], [1, false, '파랑', 45]);
+  })();
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

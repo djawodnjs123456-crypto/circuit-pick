@@ -2198,9 +2198,457 @@
   }
 
   /* =========================================================
-   * 8. 내보내기
+   * 8. 📝 단어 게임 (v31) — 주제(과일·동물·물건) × 난이도(쉬움·보통·어려움)
+   *    · 단어마다 그림(이모지) · 글자수 · 구름 힌트 4개
+   *    · 순수 로직: 문제 뽑기 · 팀 점수 · 공동 등수 · 등수 변동 · 제한시간
+   * ======================================================= */
+  var WORD_TOPICS = [
+    { id: 'fruit', label: '과일', emoji: '🍎' },
+    { id: 'animal', label: '동물', emoji: '🐾' },
+    { id: 'thing', label: '물건', emoji: '🎒' }
+  ];
+  var WORD_RANDOM = { id: 'random', label: '랜덤', emoji: '🎲' };
+  var WORD_DIFFS = [
+    { id: 'easy', label: '쉬움', emoji: '🌱' },
+    { id: 'normal', label: '보통', emoji: '⭐' },
+    { id: 'hard', label: '어려움', emoji: '🔥' }
+  ];
+  var WORD_COUNT_MIN = 3, WORD_COUNT_MAX = 30, WORD_COUNT_DEFAULT = 10;
+  var WORD_TEAM_MIN = 1, WORD_TEAM_MAX = 8, WORD_TEAM_NAME_MAX = 12;
+  var WORD_TIME_MIN_SEC = 0, WORD_TIME_MAX_SEC = 600, WORD_TIME_DEFAULT_SEC = 60;
+  var WORD_SCORE_MAX = 999;
+  var WORD_ITEMS = [
+    { id: "fruit-easy-1", topic: "fruit", diff: "easy", word: "사과", emoji: "🍎", hints: ["빨갛다", "아삭아삭", "휴대폰 로고", "백설공주가 먹어요"] },
+    { id: "fruit-easy-2", topic: "fruit", diff: "easy", word: "바나나", emoji: "🍌", hints: ["노랗다", "길쭉길쭉", "원숭이가 좋아해요", "껍질을 벗겨 먹어요"] },
+    { id: "fruit-easy-3", topic: "fruit", diff: "easy", word: "포도", emoji: "🍇", hints: ["보라색", "한 송이", "알알이 동그랗다", "와인의 재료"] },
+    { id: "fruit-easy-4", topic: "fruit", diff: "easy", word: "수박", emoji: "🍉", hints: ["초록 줄무늬", "여름 대표 과일", "빨간 속살", "씨가 많아요"] },
+    { id: "fruit-easy-5", topic: "fruit", diff: "easy", word: "딸기", emoji: "🍓", hints: ["빨간 점박이", "초록 모자", "새콤달콤", "케이크 위에"] },
+    { id: "fruit-easy-6", topic: "fruit", diff: "easy", word: "귤", emoji: "🍊", hints: ["겨울 과일", "주황색", "껍질이 잘 벗겨져요", "제주도 특산"] },
+    { id: "fruit-easy-7", topic: "fruit", diff: "easy", word: "배", emoji: "🍐", hints: ["노란색", "시원한 과즙", "추석 선물", "물방울 모양"] },
+    { id: "fruit-easy-8", topic: "fruit", diff: "easy", word: "복숭아", emoji: "🍑", hints: ["분홍색", "솜털이 있어요", "달콤한 냄새", "엉덩이 닮았어요"] },
+    { id: "fruit-easy-9", topic: "fruit", diff: "easy", word: "체리", emoji: "🍒", hints: ["빨간 작은 알", "두 알이 한 쌍", "꼭지가 길어요", "케이크 장식"] },
+    { id: "fruit-easy-10", topic: "fruit", diff: "easy", word: "레몬", emoji: "🍋", hints: ["노랗고 신맛", "신 얼굴 만들기", "물에 넣어 마셔요", "새콤 폭발"] },
+    { id: "fruit-easy-11", topic: "fruit", diff: "easy", word: "참외", emoji: "🍈", hints: ["노란 껍질", "달콤한 향", "여름 과일", "씨가 가득"] },
+    { id: "fruit-easy-12", topic: "fruit", diff: "easy", word: "토마토", emoji: "🍅", hints: ["빨갛고 동그래요", "채소 같지만 과일", "케첩 재료", "주스로도 마셔요"] },
+    { id: "fruit-easy-13", topic: "fruit", diff: "easy", word: "멜론", emoji: "🍈", hints: ["엷은 초록색", "달달한 냄새", "여름 철", "껍질이 딱딱해요"] },
+    { id: "fruit-easy-14", topic: "fruit", diff: "easy", word: "밤", emoji: "🌰", hints: ["갈색 알맹이", "가시가 감싸요", "가을 간식으로 먹어요", "가을 산에서"] },
+    { id: "fruit-easy-15", topic: "fruit", diff: "easy", word: "파인애플", emoji: "🍍", hints: ["남쪽 나라 과일", "까칠한 껍질", "노란 알맹이", "왕관을 닮은 잎"] },
+    { id: "fruit-easy-16", topic: "fruit", diff: "easy", word: "오렌지", emoji: "🍊", hints: ["주황색", "새콤달콤", "비타민C 가득", "주스로 인기"] },
+    { id: "fruit-normal-1", topic: "fruit", diff: "normal", word: "풋사과", emoji: "🍏", hints: ["초록빛", "새콤 달콤", "아직 덜 익었어요", "신맛이 강해요"] },
+    { id: "fruit-normal-2", topic: "fruit", diff: "normal", word: "키위", emoji: "🥝", hints: ["갈색 솜털", "초록 속살", "새콤달콤", "뉴질랜드 대표"] },
+    { id: "fruit-normal-3", topic: "fruit", diff: "normal", word: "망고", emoji: "🥭", hints: ["열대 과일", "노란 주황", "달콤 끝판왕", "빙수 토핑"] },
+    { id: "fruit-normal-4", topic: "fruit", diff: "normal", word: "블루베리", emoji: "🫐", hints: ["작고 파래요", "생크림 위에", "눈에 좋아요", "냉동실 상주"] },
+    { id: "fruit-normal-5", topic: "fruit", diff: "normal", word: "코코넛", emoji: "🥥", hints: ["갈색 야자 열매", "하얀 속", "시원한 물", "섬나라 대표"] },
+    { id: "fruit-normal-6", topic: "fruit", diff: "normal", word: "아보카도", emoji: "🥑", hints: ["초록 과육", "버터 같은 식감", "토스트 위에", "건강식 대표"] },
+    { id: "fruit-normal-7", topic: "fruit", diff: "normal", word: "방울토마토", emoji: "🍅", hints: ["작고 빨갛다", "한입에 쏙", "샐러드 단골", "동글동글"] },
+    { id: "fruit-normal-8", topic: "fruit", diff: "normal", word: "올리브", emoji: "🫒", hints: ["초록 알맹이", "피자 위에", "기름을 짜요", "지중해"] },
+    { id: "fruit-normal-9", topic: "fruit", diff: "normal", word: "한라봉", emoji: "🍊", hints: ["튀어나온 꼭지", "제주 특산", "달콤 주황", "껍질이 잘 벗겨짐"] },
+    { id: "fruit-normal-10", topic: "fruit", diff: "normal", word: "자몽", emoji: "🍊", hints: ["씁쓸한 맛", "분홍빛 속", "다이어트 과일", "아침 식단"] },
+    { id: "fruit-normal-11", topic: "fruit", diff: "normal", word: "라임", emoji: "🍋", hints: ["작고 초록", "신맛", "소다에 넣어요", "레몬 친구"] },
+    { id: "fruit-normal-12", topic: "fruit", diff: "normal", word: "앵두", emoji: "🍒", hints: ["작고 빨개요", "나무 열매", "봄에 열려요", "입에 쏙"] },
+    { id: "fruit-normal-13", topic: "fruit", diff: "normal", word: "청포도", emoji: "🍇", hints: ["초록빛 송이", "새콤달콤", "알이 동그래요", "반짝이는 품종"] },
+    { id: "fruit-normal-14", topic: "fruit", diff: "normal", word: "거봉", emoji: "🍇", hints: ["큼직한 알", "보라색", "한입 가득", "알이 굵은 품종"] },
+    { id: "fruit-normal-15", topic: "fruit", diff: "normal", word: "산딸기", emoji: "🍓", hints: ["산에서 나요", "빨간 알갱이", "새콤한 맛", "잼으로"] },
+    { id: "fruit-normal-16", topic: "fruit", diff: "normal", word: "천도복숭아", emoji: "🍑", hints: ["겉이 매끄러워요", "분홍 노랑", "달콤하다", "여름 철"] },
+    { id: "fruit-hard-1", topic: "fruit", diff: "hard", word: "샤인머스캣", emoji: "🍇", hints: ["반짝이는 알", "커다란 초록 알", "최신 인기 품종", "향긋한 달콤"] },
+    { id: "fruit-hard-2", topic: "fruit", diff: "hard", word: "참다래", emoji: "🥝", hints: ["우리말 이름", "갈색 털", "초록 살", "키위의 다른 말"] },
+    { id: "fruit-hard-3", topic: "fruit", diff: "hard", word: "야자", emoji: "🥥", hints: ["열대 나무", "단단한 열매", "시원한 물", "섬나라"] },
+    { id: "fruit-hard-4", topic: "fruit", diff: "hard", word: "황도", emoji: "🍑", hints: ["노란 빛깔", "단단한 살", "통조림 단골", "여름 제철"] },
+    { id: "fruit-hard-5", topic: "fruit", diff: "hard", word: "백도", emoji: "🍑", hints: ["하얀 살", "부드러운 식감", "분홍빛", "여름 제철"] },
+    { id: "fruit-hard-6", topic: "fruit", diff: "hard", word: "버찌", emoji: "🍒", hints: ["야생 벚나무", "작고 시큼", "검붉은 색", "새들이 좋아해요"] },
+    { id: "fruit-hard-7", topic: "fruit", diff: "hard", word: "아오리", emoji: "🍏", hints: ["초록빛", "여름에 나와요", "새콤한 맛", "국내산 품종"] },
+    { id: "fruit-hard-8", topic: "fruit", diff: "hard", word: "천혜향", emoji: "🍊", hints: ["제주 명품", "꼭지가 볼록", "달콤한 향", "한라봉의 친척"] },
+    { id: "fruit-hard-9", topic: "fruit", diff: "hard", word: "레드향", emoji: "🍊", hints: ["붉은빛", "꼭지가 볼록", "달콤 새콤", "제주 특산"] },
+    { id: "fruit-hard-10", topic: "fruit", diff: "hard", word: "감귤", emoji: "🍊", hints: ["제주 대표", "작은 주황", "겨울 간식", "껍질이 잘 벗겨져요"] },
+    { id: "fruit-hard-11", topic: "fruit", diff: "hard", word: "금귤", emoji: "🍊", hints: ["아주 작아요", "껍질째 먹어요", "반짝이는 노랑", "간식용 한입"] },
+    { id: "fruit-hard-12", topic: "fruit", diff: "hard", word: "파파야", emoji: "🥭", hints: ["열대 과일", "주황빛 살", "검은 씨", "달콤한 맛"] },
+    { id: "fruit-hard-13", topic: "fruit", diff: "hard", word: "복분자", emoji: "🫐", hints: ["검은 열매", "술의 재료", "산딸기 친척", "새콤달콤"] },
+    { id: "fruit-hard-14", topic: "fruit", diff: "hard", word: "오디", emoji: "🫐", hints: ["뽕나무 열매", "검붉은 색", "손이 보라색", "5월 간식"] },
+    { id: "fruit-hard-15", topic: "fruit", diff: "hard", word: "머루", emoji: "🍇", hints: ["산포도", "작은 보라 알", "깊은 산속", "새콤한 맛"] },
+    { id: "fruit-hard-16", topic: "fruit", diff: "hard", word: "다래", emoji: "🥝", hints: ["산에서 나요", "갈색 껍질", "초록 속", "키위 사촌"] },
+    { id: "animal-easy-1", topic: "animal", diff: "easy", word: "강아지", emoji: "🐶", hints: ["멍멍", "사람을 잘 따라요", "꼬리를 흔들어요", "귀여운 반려동물"] },
+    { id: "animal-easy-2", topic: "animal", diff: "easy", word: "고양이", emoji: "🐱", hints: ["야옹", "쥐를 잡아요", "사뭇 도도해요", "낮잠 좋아"] },
+    { id: "animal-easy-3", topic: "animal", diff: "easy", word: "토끼", emoji: "🐰", hints: ["긴 귀", "깡충깡충", "당근을 좋아해요", "빠른 발"] },
+    { id: "animal-easy-4", topic: "animal", diff: "easy", word: "곰", emoji: "🐻", hints: ["크고 뚱뚱", "꿀을 좋아해요", "겨울잠", "동화 속 주인공"] },
+    { id: "animal-easy-5", topic: "animal", diff: "easy", word: "판다", emoji: "🐼", hints: ["흑백 얼굴", "대나무를 먹어요", "중국 대표", "느긋해요"] },
+    { id: "animal-easy-6", topic: "animal", diff: "easy", word: "여우", emoji: "🦊", hints: ["영리해요", "꼬리가 부슬부슬", "주황빛", "동화 속 꾀꾼"] },
+    { id: "animal-easy-7", topic: "animal", diff: "easy", word: "돼지", emoji: "🐷", hints: ["꿀꿀", "뚱뚱해요", "코가 커요", "동물농장"] },
+    { id: "animal-easy-8", topic: "animal", diff: "easy", word: "소", emoji: "🐮", hints: ["음메", "우유를 줘요", "뿔이 있어요", "논밭 일꾼"] },
+    { id: "animal-easy-9", topic: "animal", diff: "easy", word: "호랑이", emoji: "🐯", hints: ["산의 왕", "줄무늬", "용맹한 동물", "옛이야기 산신령"] },
+    { id: "animal-easy-10", topic: "animal", diff: "easy", word: "사자", emoji: "🦁", hints: ["갈기가 멋져요", "백수의 왕", "큰 포효", "초원 대장"] },
+    { id: "animal-easy-11", topic: "animal", diff: "easy", word: "코끼리", emoji: "🐘", hints: ["긴 코", "큰 귀", "아프리카", "몸집 최고"] },
+    { id: "animal-easy-12", topic: "animal", diff: "easy", word: "원숭이", emoji: "🐵", hints: ["나무를 잘 타요", "바나나를 좋아해요", "긴 꼬리", "장난꾸러기"] },
+    { id: "animal-easy-13", topic: "animal", diff: "easy", word: "닭", emoji: "🐔", hints: ["꼬끼오", "달걀을 낳아요", "볏이 빨개요", "아침 알람"] },
+    { id: "animal-easy-14", topic: "animal", diff: "easy", word: "오리", emoji: "🦆", hints: ["꽥꽥", "헤엄을 잘 쳐요", "부리가 넓어요", "물갈퀴"] },
+    { id: "animal-easy-15", topic: "animal", diff: "easy", word: "개구리", emoji: "🐸", hints: ["개굴개굴", "깡충 뛰어요", "연못 주인", "파리 잡이"] },
+    { id: "animal-easy-16", topic: "animal", diff: "easy", word: "물고기", emoji: "🐟", hints: ["물속 주민", "비늘이 덮여", "지느러미", "낚시 대상"] },
+    { id: "animal-easy-17", topic: "animal", diff: "easy", word: "쥐", emoji: "🐭", hints: ["찍찍", "작고 회색", "치즈를 좋아해요", "고양이가 무서워"] },
+    { id: "animal-easy-18", topic: "animal", diff: "easy", word: "꿀벌", emoji: "🐝", hints: ["윙윙", "꽃에서 꿀을 모아요", "벌집", "침이 있어요"] },
+    { id: "animal-normal-1", topic: "animal", diff: "normal", word: "기린", emoji: "🦒", hints: ["목이 아주 길어요", "아프리카", "높은 나뭇잎", "무늬가 예뻐요"] },
+    { id: "animal-normal-2", topic: "animal", diff: "normal", word: "얼룩말", emoji: "🦓", hints: ["검은 줄무늬", "아프리카 초원", "무리 지어 살아요", "빠른 발"] },
+    { id: "animal-normal-3", topic: "animal", diff: "normal", word: "펭귄", emoji: "🐧", hints: ["남극 대표", "뒤뚱뒤뚱", "헤엄 잘해요", "턱시도"] },
+    { id: "animal-normal-4", topic: "animal", diff: "normal", word: "돌고래", emoji: "🐬", hints: ["바다의 천재", "지능 높음", "점프 묘기", "사람을 좋아해요"] },
+    { id: "animal-normal-5", topic: "animal", diff: "normal", word: "상어", emoji: "🦈", hints: ["날카로운 이빨", "지느러미", "바다 포식자", "영화 죠스"] },
+    { id: "animal-normal-6", topic: "animal", diff: "normal", word: "거북이", emoji: "🐢", hints: ["등껍질", "느릿느릿", "경주에서 이긴 느림보", "오래 살아요"] },
+    { id: "animal-normal-7", topic: "animal", diff: "normal", word: "뱀", emoji: "🐍", hints: ["길쭉해요", "다리가 없어요", "혀를 날름", "겁나요"] },
+    { id: "animal-normal-8", topic: "animal", diff: "normal", word: "사슴", emoji: "🦌", hints: ["뿔이 멋져요", "산타의 썰매", "숲속", "눈망울"] },
+    { id: "animal-normal-9", topic: "animal", diff: "normal", word: "다람쥐", emoji: "🐿️", hints: ["도토리를 모아요", "나무 위", "부지런", "꼬리가 복슬"] },
+    { id: "animal-normal-10", topic: "animal", diff: "normal", word: "부엉이", emoji: "🦉", hints: ["밤에 사냥", "눈이 크다", "고개를 돌려요", "지혜의 상징"] },
+    { id: "animal-normal-11", topic: "animal", diff: "normal", word: "앵무새", emoji: "🦜", hints: ["말을 따라해요", "화려한 깃", "부리가 굽었어요", "열대 숲"] },
+    { id: "animal-normal-12", topic: "animal", diff: "normal", word: "고릴라", emoji: "🦍", hints: ["영장류 최강", "큰 몸집", "가슴 두드리기", "정글"] },
+    { id: "animal-normal-13", topic: "animal", diff: "normal", word: "낙타", emoji: "🐫", hints: ["사막의 탈것", "등에 혹", "물을 오래 참아요", "모래 위"] },
+    { id: "animal-normal-14", topic: "animal", diff: "normal", word: "하마", emoji: "🦛", hints: ["입이 아주 커요", "아프리카", "물속에 잠겨", "땀은 분홍"] },
+    { id: "animal-normal-15", topic: "animal", diff: "normal", word: "코뿔소", emoji: "🦏", hints: ["뿔이 하나", "두꺼운 피부", "큰 몸집", "초원"] },
+    { id: "animal-normal-16", topic: "animal", diff: "normal", word: "게", emoji: "🦀", hints: ["단단한 껍질", "옆으로 걸어요", "바다 갑각류", "가위처럼 큰 발"] },
+    { id: "animal-normal-17", topic: "animal", diff: "normal", word: "문어", emoji: "🐙", hints: ["다리가 여덟", "먹물", "바위틈", "흡반"] },
+    { id: "animal-normal-18", topic: "animal", diff: "normal", word: "나비", emoji: "🦋", hints: ["꽃밭의 손님", "화려한 날개", "애벌레에서 변신", "봄"] },
+    { id: "animal-hard-1", topic: "animal", diff: "hard", word: "카멜레온", emoji: "🦎", hints: ["색깔을 바꿔요", "나무 위 파충류", "긴 혀", "눈이 따로따로"] },
+    { id: "animal-hard-2", topic: "animal", diff: "hard", word: "고슴도치", emoji: "🦔", hints: ["등에 가시", "공처럼 말아요", "밤에 활동", "사과를 나를까요"] },
+    { id: "animal-hard-3", topic: "animal", diff: "hard", word: "너구리", emoji: "🦝", hints: ["검은 눈가면", "쓰레기통 뒤짐", "야행성", "꼬리 줄무늬"] },
+    { id: "animal-hard-4", topic: "animal", diff: "hard", word: "비버", emoji: "🦫", hints: ["댐을 만들어요", "앞니가 튼튼", "나무를 갉아요", "강가 집"] },
+    { id: "animal-hard-5", topic: "animal", diff: "hard", word: "오랑우탄", emoji: "🦧", hints: ["붉은 털", "긴 팔", "영장류", "보르네오"] },
+    { id: "animal-hard-6", topic: "animal", diff: "hard", word: "독수리", emoji: "🦅", hints: ["높이 날아요", "날카로운 눈", "큰 날개", "산 위 사냥꾼"] },
+    { id: "animal-hard-7", topic: "animal", diff: "hard", word: "백조", emoji: "🦢", hints: ["하얀 깃털", "호수의 우아함", "긴 목", "발레"] },
+    { id: "animal-hard-8", topic: "animal", diff: "hard", word: "홍학", emoji: "🦩", hints: ["분홍색", "한 다리로 서요", "긴 목", "새우를 먹어요"] },
+    { id: "animal-hard-9", topic: "animal", diff: "hard", word: "공작", emoji: "🦚", hints: ["화려한 꽁지", "부채처럼 펴요", "인도", "깃에 눈 모양"] },
+    { id: "animal-hard-10", topic: "animal", diff: "hard", word: "전갈", emoji: "🦂", hints: ["집게발", "독침", "사막", "꼬리가 굽었어요"] },
+    { id: "animal-hard-11", topic: "animal", diff: "hard", word: "거미", emoji: "🕷️", hints: ["다리가 여덟", "줄을 뽑아요", "먹이를 기다려요", "집을 짓는 실뽑기 왕"] },
+    { id: "animal-hard-12", topic: "animal", diff: "hard", word: "오징어", emoji: "🦑", hints: ["먹물을 뿜어요", "다리가 열", "바다", "문어와 사촌"] },
+    { id: "animal-hard-13", topic: "animal", diff: "hard", word: "지렁이", emoji: "🪱", hints: ["흙속", "꼬불꼬불", "비 온 뒤", "밭을 부드럽게"] },
+    { id: "animal-hard-14", topic: "animal", diff: "hard", word: "무당벌레", emoji: "🐞", hints: ["빨간 날개", "검은 점박이", "진딧물 잡이", "이파리 위"] },
+    { id: "animal-hard-15", topic: "animal", diff: "hard", word: "메뚜기", emoji: "🦗", hints: ["풀밭", "폴짝 뛰어요", "벼를 갉아요", "가을 소리"] },
+    { id: "animal-hard-16", topic: "animal", diff: "hard", word: "악어", emoji: "🐊", hints: ["물속 매복", "날카로운 이빨", "가죽 가방", "초록 파충류"] },
+    { id: "animal-hard-17", topic: "animal", diff: "hard", word: "수달", emoji: "🦦", hints: ["강의 천재", "배를 보이며 둥둥", "조개를 먹어요", "귀여운 수염"] },
+    { id: "animal-hard-18", topic: "animal", diff: "hard", word: "티라노사우루스", emoji: "🦖", hints: ["최강 포식자", "큰 이빨", "작은 팔", "쥬라기 영화"] },
+    { id: "thing-easy-1", topic: "thing", diff: "easy", word: "의자", emoji: "🪑", hints: ["앉는 곳", "다리가 네 개", "책상 짝꿍", "교실에"] },
+    { id: "thing-easy-2", topic: "thing", diff: "easy", word: "침대", emoji: "🛏️", hints: ["잠자는 곳", "베개와 이불", "꿈나라", "하루 끝"] },
+    { id: "thing-easy-3", topic: "thing", diff: "easy", word: "책", emoji: "📖", hints: ["글자가 가득", "읽는 것", "도서관", "지식 창고"] },
+    { id: "thing-easy-4", topic: "thing", diff: "easy", word: "연필", emoji: "✏️", hints: ["글씨 쓰는 도구", "지우개 친구", "나무 몸", "깎아요"] },
+    { id: "thing-easy-5", topic: "thing", diff: "easy", word: "가방", emoji: "🎒", hints: ["등에 메요", "책을 넣어요", "학교 필수", "지퍼"] },
+    { id: "thing-easy-6", topic: "thing", diff: "easy", word: "시계", emoji: "⌚", hints: ["시간을 알려줘", "손목에", "째깍째깍", "바늘 세 개"] },
+    { id: "thing-easy-7", topic: "thing", diff: "easy", word: "휴대폰", emoji: "📱", hints: ["손안의 기계", "영상과 전화", "게임도", "잠들기 전 필수"] },
+    { id: "thing-easy-8", topic: "thing", diff: "easy", word: "자동차", emoji: "🚗", hints: ["네 바퀴", "도로를 달려요", "경적 소리", "운전대"] },
+    { id: "thing-easy-9", topic: "thing", diff: "easy", word: "버스", emoji: "🚌", hints: ["정류장에 서요", "노란색", "사람들을 태워요", "큰 차"] },
+    { id: "thing-easy-10", topic: "thing", diff: "easy", word: "자전거", emoji: "🚲", hints: ["두 바퀴", "페달을 밟아요", "핸들", "종을 딸랑"] },
+    { id: "thing-easy-11", topic: "thing", diff: "easy", word: "비행기", emoji: "✈️", hints: ["하늘을 날아요", "날개가 있어요", "공항", "해외여행"] },
+    { id: "thing-easy-12", topic: "thing", diff: "easy", word: "우산", emoji: "☂️", hints: ["비 올 때", "펼쳐요", "손잡이", "빗방울 막이"] },
+    { id: "thing-easy-13", topic: "thing", diff: "easy", word: "안경", emoji: "👓", hints: ["눈에 써요", "두 렌즈", "눈이 나쁘면", "콧등에"] },
+    { id: "thing-easy-14", topic: "thing", diff: "easy", word: "운동화", emoji: "👟", hints: ["발에 신어요", "끈 묶어요", "달리기", "도장에"] },
+    { id: "thing-easy-15", topic: "thing", diff: "easy", word: "모자", emoji: "🧢", hints: ["머리에 써요", "챙이 있어요", "햇볕 가려요", "야구"] },
+    { id: "thing-easy-16", topic: "thing", diff: "easy", word: "숟가락", emoji: "🥄", hints: ["밥 먹을 때", "국물 떠요", "밥상", "반짝 금속"] },
+    { id: "thing-easy-17", topic: "thing", diff: "easy", word: "컵", emoji: "🥛", hints: ["물 담는 그릇", "손잡이", "마시는", "우유"] },
+    { id: "thing-easy-18", topic: "thing", diff: "easy", word: "풍선", emoji: "🎈", hints: ["바람을 넣어요", "둥둥 떠요", "터지면 펑", "파티 장식"] },
+    { id: "thing-normal-1", topic: "thing", diff: "normal", word: "컴퓨터", emoji: "💻", hints: ["타자 치는 기계", "화면과 키보드", "인터넷", "검색"] },
+    { id: "thing-normal-2", topic: "thing", diff: "normal", word: "텔레비전", emoji: "📺", hints: ["거실의 큰 화면", "리모컨", "드라마와 뉴스", "가족 모임"] },
+    { id: "thing-normal-3", topic: "thing", diff: "normal", word: "기차", emoji: "🚂", hints: ["철길 위", "칙칙폭폭", "기적 소리", "긴 칸"] },
+    { id: "thing-normal-4", topic: "thing", diff: "normal", word: "로켓", emoji: "🚀", hints: ["우주로", "카운트다운", "불꽃", "달나라"] },
+    { id: "thing-normal-5", topic: "thing", diff: "normal", word: "양말", emoji: "🧦", hints: ["발에 신어요", "두 개가 한 쌍", "발을 따뜻하게", "구멍 나기"] },
+    { id: "thing-normal-6", topic: "thing", diff: "normal", word: "장갑", emoji: "🧤", hints: ["손에 껴요", "겨울 필수", "다섯 손가락", "따뜻해요"] },
+    { id: "thing-normal-7", topic: "thing", diff: "normal", word: "젓가락", emoji: "🥢", hints: ["두 개 한 쌍", "반찬 집어요", "나무나 금속", "콩 집기"] },
+    { id: "thing-normal-8", topic: "thing", diff: "normal", word: "가위", emoji: "✂️", hints: ["자르는 도구", "두 날", "종이 쓱싹", "손가락 두 개"] },
+    { id: "thing-normal-9", topic: "thing", diff: "normal", word: "크레용", emoji: "🖍️", hints: ["색칠 도구", "왁스", "그림 그려요", "상자 가득"] },
+    { id: "thing-normal-10", topic: "thing", diff: "normal", word: "붓", emoji: "🖌️", hints: ["먹물 묻혀", "글씨와 그림", "손잡이 길다", "서예"] },
+    { id: "thing-normal-11", topic: "thing", diff: "normal", word: "자", emoji: "📏", hints: ["길이 재기", "눈금", "곧게 그리기", "눈금이 가득"] },
+    { id: "thing-normal-12", topic: "thing", diff: "normal", word: "화장지", emoji: "🧻", hints: ["두루마리", "화장실", "롤", "부드러움"] },
+    { id: "thing-normal-13", topic: "thing", diff: "normal", word: "비누", emoji: "🧼", hints: ["거품", "씻을 때", "미끌미끌", "향기"] },
+    { id: "thing-normal-14", topic: "thing", diff: "normal", word: "칫솔", emoji: "🪥", hints: ["이 닦기", "솔", "치약과 함께", "양치"] },
+    { id: "thing-normal-15", topic: "thing", diff: "normal", word: "전구", emoji: "💡", hints: ["빛을 내요", "노란 빛", "천장", "아이디어 상징"] },
+    { id: "thing-normal-16", topic: "thing", diff: "normal", word: "열쇠", emoji: "🔑", hints: ["문을 열어요", "작고 반짝", "잃어버리면 큰일", "쇠"] },
+    { id: "thing-normal-17", topic: "thing", diff: "normal", word: "망치", emoji: "🔨", hints: ["못을 박아요", "수리할 때", "무거워요", "두드려요"] },
+    { id: "thing-normal-18", topic: "thing", diff: "normal", word: "기타", emoji: "🎸", hints: ["줄을 튕겨요", "현악기", "밴드", "소리 멋져요"] },
+    { id: "thing-hard-1", topic: "thing", diff: "hard", word: "피아노", emoji: "🎹", hints: ["건반", "흑백", "눌러서 연주", "88개"] },
+    { id: "thing-hard-2", topic: "thing", diff: "hard", word: "드럼", emoji: "🥁", hints: ["두드려요", "채", "쿵덕쿵덕", "밴드 심장"] },
+    { id: "thing-hard-3", topic: "thing", diff: "hard", word: "트럼펫", emoji: "🎺", hints: ["관악기", "금빛", "입으로 불어요", "행진곡"] },
+    { id: "thing-hard-4", topic: "thing", diff: "hard", word: "바이올린", emoji: "🎻", hints: ["활로 켜요", "현악기", "네 줄", "오케스트라"] },
+    { id: "thing-hard-5", topic: "thing", diff: "hard", word: "카메라", emoji: "📷", hints: ["찰칵", "사진", "렌즈", "추억 저장"] },
+    { id: "thing-hard-6", topic: "thing", diff: "hard", word: "마이크", emoji: "🎤", hints: ["노래할 때", "소리를 크게", "손에 쥐어요", "가수"] },
+    { id: "thing-hard-7", topic: "thing", diff: "hard", word: "퍼즐", emoji: "🧩", hints: ["조각 맞추기", "한 그림", "머리 쓰는", "인내"] },
+    { id: "thing-hard-8", topic: "thing", diff: "hard", word: "주사위", emoji: "🎲", hints: ["던지면 숫자", "여섯 면", "점", "보드게임"] },
+    { id: "thing-hard-9", topic: "thing", diff: "hard", word: "거울", emoji: "🪞", hints: ["비춰줘요", "내 얼굴", "유리", "매일 아침"] },
+    { id: "thing-hard-10", topic: "thing", diff: "hard", word: "양동이", emoji: "🪣", hints: ["물을 담아요", "손잡이", "철제나 플라스틱", "청소"] },
+    { id: "thing-hard-11", topic: "thing", diff: "hard", word: "빗자루", emoji: "🧹", hints: ["쓸어요", "마녀의 탈것", "먼지", "청소"] },
+    { id: "thing-hard-12", topic: "thing", diff: "hard", word: "손전등", emoji: "🔦", hints: ["어두울 때", "불빛", "배터리", "캠핑"] },
+    { id: "thing-hard-13", topic: "thing", diff: "hard", word: "자물쇠", emoji: "🔒", hints: ["잠그는 장치", "열쇠 구멍", "도난 방지", "단단"] },
+    { id: "thing-hard-14", topic: "thing", diff: "hard", word: "톱", emoji: "🪚", hints: ["나무 자르기", "날카로운 날", "손잡이", "목공"] },
+    { id: "thing-hard-15", topic: "thing", diff: "hard", word: "드라이버", emoji: "🪛", hints: ["나사를 조여요", "손잡이", "공구", "십자"] },
+    { id: "thing-hard-16", topic: "thing", diff: "hard", word: "자석", emoji: "🧲", hints: ["쇠를 끌어당겨요", "빨강 파랑", "냉장고에", "N극 S극"] },
+    { id: "thing-hard-17", topic: "thing", diff: "hard", word: "화분", emoji: "🪴", hints: ["흙 담은 그릇", "식물 키우기", "창가", "물 주기"] },
+    { id: "thing-hard-18", topic: "thing", diff: "hard", word: "주전자", emoji: "🫖", hints: ["물을 끓여요", "주둥이", "차", "김이 모락"] },
+  ];
+  function wordTopic(id) {
+    if (id === 'random') return WORD_RANDOM;
+    for (var i = 0; i < WORD_TOPICS.length; i++) if (WORD_TOPICS[i].id === id) return WORD_TOPICS[i];
+    return null;
+  }
+  function wordDiff(id) {
+    for (var i = 0; i < WORD_DIFFS.length; i++) if (WORD_DIFFS[i].id === id) return WORD_DIFFS[i];
+    return null;
+  }
+  function wordNormalizeTopic(t) {
+    if (t === 'random') return 'random';
+    for (var i = 0; i < WORD_TOPICS.length; i++) if (WORD_TOPICS[i].id === t) return t;
+    return 'fruit';
+  }
+  function wordNormalizeDiff(d) {
+    for (var i = 0; i < WORD_DIFFS.length; i++) if (WORD_DIFFS[i].id === d) return d;
+    return 'easy';
+  }
+  function wordNormalizeCount(n) {
+    n = Math.round(Number(n));
+    if (!isFinite(n)) n = WORD_COUNT_DEFAULT;
+    return Math.max(WORD_COUNT_MIN, Math.min(WORD_COUNT_MAX, n));
+  }
+  function wordFilter(topic, diff) {
+    topic = wordNormalizeTopic(topic);
+    diff = wordNormalizeDiff(diff);
+    return WORD_ITEMS.filter(function (x) {
+      return x.diff === diff && (topic === 'random' || x.topic === topic);
+    });
+  }
+  function wordShuffle(arr, rnd) {
+    var a = arr.slice();
+    var r = typeof rnd === 'function' ? rnd : Math.random;
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  /* 문제 뽑기 — 같은 문제는 되도록 겹치지 않게, 문제 수가 풀보다 많으면 한 바퀴 더 섞어서 */
+  function pickWordQuestions(topic, diff, count, rnd) {
+    count = wordNormalizeCount(count);
+    var pool = wordFilter(topic, diff);
+    if (!pool.length) return [];
+    var out = [];
+    while (out.length < count) {
+      var chunk = wordShuffle(pool, rnd);
+      if (chunk.length > 1 && out.length && out[out.length - 1].id === chunk[0].id) {
+        chunk.push(chunk.shift());
+      }
+      for (var i = 0; i < chunk.length && out.length < count; i++) out.push(chunk[i]);
+    }
+    return out;
+  }
+  /* 글자수 (공백 제외, 한 글자씩) */
+  function wordCharCount(word) {
+    return Array.from(String(word || '').replace(/\s+/g, '')).length;
+  }
+  function wordCircles(word) {
+    var n = wordCharCount(word);
+    var out = [];
+    for (var i = 0; i < n; i++) out.push('○');
+    return out;
+  }
+
+  /* ---------- 팀 · 점수 ---------- */
+  function wordTeamName(name, n) {
+    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    if (!s) s = (n || 1) + '팀';
+    return s.slice(0, WORD_TEAM_NAME_MAX);
+  }
+  function wordDefaultTeams() {
+    return [
+      { id: 't1', name: '1팀', score: 0 },
+      { id: 't2', name: '2팀', score: 0 }
+    ];
+  }
+  function wordNormalizeTeams(list) {
+    if (!Array.isArray(list)) return wordDefaultTeams();
+    var seen = {};
+    var out = [];
+    list.forEach(function (t, i) {
+      if (!t || typeof t !== 'object') return;
+      var id = String(t.id || ('t' + (i + 1))).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!id || seen[id]) id = 't' + (i + 1);
+      while (seen[id]) id = id + 'x';
+      seen[id] = 1;
+      var sc = Math.round(Number(t.score));
+      if (!isFinite(sc) || sc < 0) sc = 0;
+      out.push({ id: id, name: wordTeamName(t.name, out.length + 1), score: Math.min(WORD_SCORE_MAX, sc) });
+    });
+    if (!out.length) return wordDefaultTeams();
+    return out.slice(0, WORD_TEAM_MAX);
+  }
+  function wordAddTeam(teams) {
+    teams = wordNormalizeTeams(teams);
+    if (teams.length >= WORD_TEAM_MAX) return teams;
+    var used = {};
+    teams.forEach(function (t) { used[t.id] = 1; });
+    var n = 1;
+    while (used['t' + n]) n++;
+    var num = teams.length + 1;
+    var names = {};
+    teams.forEach(function (t) { names[t.name] = 1; });
+    while (names[(num) + '팀']) num++;
+    var next = teams.slice();
+    next.push({ id: 't' + n, name: num + '팀', score: 0 });
+    return next;
+  }
+  function wordRemoveTeam(teams, id) {
+    teams = wordNormalizeTeams(teams);
+    if (teams.length <= WORD_TEAM_MIN) return teams;
+    var out = teams.filter(function (t) { return t.id !== id; });
+    return out.length ? out : teams;
+  }
+  function wordRenameTeam(teams, id, name) {
+    teams = wordNormalizeTeams(teams);
+    return teams.map(function (t, i) {
+      if (t.id !== id) return t;
+      return { id: t.id, name: wordTeamName(name, i + 1), score: t.score };
+    });
+  }
+  function wordAddScore(teams, id, delta) {
+    teams = wordNormalizeTeams(teams);
+    return teams.map(function (t) {
+      if (t.id !== id) return t;
+      var sc = t.score + Math.round(Number(delta) || 0);
+      return { id: t.id, name: t.name, score: Math.max(0, Math.min(WORD_SCORE_MAX, sc)) };
+    });
+  }
+  /* 등수 — 점수가 같으면 공동 등수(1, 1, 3 …) · 1~3등 메달 */
+  function wordRanking(teams) {
+    teams = wordNormalizeTeams(teams);
+    var sorted = teams.map(function (t, i) { return { id: t.id, name: t.name, score: t.score, order: i }; });
+    sorted.sort(function (a, b) { return (b.score - a.score) || (a.order - b.order); });
+    var rank = 0, prevScore = null, same = 0;
+    var total = {};
+    sorted.forEach(function (t) { total[t.score] = (total[t.score] || 0) + 1; });
+    sorted.forEach(function (t, i) {
+      if (prevScore === null || t.score !== prevScore) { rank = i + 1; prevScore = t.score; }
+      t.rank = rank;
+      t.tied = total[t.score] > 1;
+      t.medal = rank === 1 ? 'gold' : (rank === 2 ? 'silver' : (rank === 3 ? 'bronze' : ''));
+    });
+    return sorted;
+  }
+  function wordRankMap(teams) {
+    var out = {};
+    wordRanking(teams).forEach(function (t) { out[t.id] = t.rank; });
+    return out;
+  }
+  /* 이전 등수(prevMap) → 지금 등수: delta > 0 이면 위로(▲), delta < 0 이면 아래로(▼) */
+  function wordRankDiff(prevMap, teams) {
+    var now = wordRankMap(teams);
+    var out = [];
+    teams.forEach(function (t) {
+      var before = prevMap && prevMap[t.id] != null ? prevMap[t.id] : null;
+      var after = now[t.id];
+      out.push({ id: t.id, prev: before, now: after, delta: before == null ? 0 : (before - after) });
+    });
+    return out;
+  }
+
+  /* ---------- 몸으로 말해요 제한시간 ---------- */
+  function wordNormalizeTimeSec(sec) {
+    sec = Math.round(Number(sec));
+    if (!isFinite(sec)) sec = WORD_TIME_DEFAULT_SEC;
+    return Math.max(WORD_TIME_MIN_SEC, Math.min(WORD_TIME_MAX_SEC, sec));
+  }
+  function wordNormalizeTime(t) {
+    t = (t && typeof t === 'object') ? t : {};
+    var on = t.on !== false;
+    var sec = t.sec == null ? WORD_TIME_DEFAULT_SEC : wordNormalizeTimeSec(t.sec);
+    return { on: on, sec: sec };
+  }
+  function wordTimeActive(time) {
+    var t = wordNormalizeTime(time);
+    return !!(t.on && t.sec > 0);
+  }
+  function wordParseMinSec(min, sec) {
+    var m = Math.max(0, Math.floor(Number(min) || 0));
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    if (s > 59) { m += Math.floor(s / 60); s = s % 60; }
+    return wordNormalizeTimeSec(m * 60 + s);
+  }
+  function wordTimeParts(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    return { min: Math.floor(sec / 60), sec: sec % 60 };
+  }
+  function wordClockText(sec) {
+    sec = Math.max(0, Math.ceil(Number(sec) || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /* ---------- 저장값(설정만) ---------- */
+  function wordNormalizeStore(raw) {
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var teams = Array.isArray(raw.teams) ? raw.teams : wordDefaultTeams();
+    var names = [];
+    var seen = {};
+    teams.forEach(function (t, i) {
+      if (names.length >= WORD_TEAM_MAX) return;
+      var nm = wordTeamName(t && t.name, i + 1);
+      var base = nm, k = 2;
+      while (seen[nm]) { nm = (base + ' ' + k).slice(0, WORD_TEAM_NAME_MAX); k++; }
+      seen[nm] = 1;
+      names.push(nm);
+    });
+    if (!names.length) names = ['1팀', '2팀'];
+    var outTeams = names.map(function (nm, i) { return { id: 't' + (i + 1), name: nm, score: 0 }; });
+    return {
+      topic: wordNormalizeTopic(raw.topic),
+      diff: wordNormalizeDiff(raw.diff),
+      count: wordNormalizeCount(raw.count),
+      teams: outTeams,
+      time: wordNormalizeTime(raw.time)
+    };
+  }
+  function wordStoreSnapshot(st) {
+    st = wordNormalizeStore(st);
+    return {
+      v: 1, topic: st.topic, diff: st.diff, count: st.count,
+      teams: st.teams.map(function (t) { return { name: t.name }; }),
+      time: { on: st.time.on, sec: st.time.sec }
+    };
+  }
+
+
+  /* =========================================================
+   * 9. 내보내기
    * ======================================================= */
   return {
+    WORD_TOPICS: WORD_TOPICS,
+    WORD_RANDOM: WORD_RANDOM,
+    WORD_DIFFS: WORD_DIFFS,
+    WORD_ITEMS: WORD_ITEMS,
+    WORD_COUNT_MIN: WORD_COUNT_MIN,
+    WORD_COUNT_MAX: WORD_COUNT_MAX,
+    WORD_COUNT_DEFAULT: WORD_COUNT_DEFAULT,
+    WORD_TEAM_MIN: WORD_TEAM_MIN,
+    WORD_TEAM_MAX: WORD_TEAM_MAX,
+    WORD_TEAM_NAME_MAX: WORD_TEAM_NAME_MAX,
+    WORD_TIME_MIN_SEC: WORD_TIME_MIN_SEC,
+    WORD_TIME_MAX_SEC: WORD_TIME_MAX_SEC,
+    WORD_TIME_DEFAULT_SEC: WORD_TIME_DEFAULT_SEC,
+    wordTopic: wordTopic,
+    wordDiff: wordDiff,
+    wordNormalizeTopic: wordNormalizeTopic,
+    wordNormalizeDiff: wordNormalizeDiff,
+    wordNormalizeCount: wordNormalizeCount,
+    wordFilter: wordFilter,
+    wordShuffle: wordShuffle,
+    pickWordQuestions: pickWordQuestions,
+    wordCharCount: wordCharCount,
+    wordCircles: wordCircles,
+    wordTeamName: wordTeamName,
+    wordDefaultTeams: wordDefaultTeams,
+    wordNormalizeTeams: wordNormalizeTeams,
+    wordAddTeam: wordAddTeam,
+    wordRemoveTeam: wordRemoveTeam,
+    wordRenameTeam: wordRenameTeam,
+    wordAddScore: wordAddScore,
+    wordRanking: wordRanking,
+    wordRankMap: wordRankMap,
+    wordRankDiff: wordRankDiff,
+    wordNormalizeTimeSec: wordNormalizeTimeSec,
+    wordNormalizeTime: wordNormalizeTime,
+    wordTimeActive: wordTimeActive,
+    wordParseMinSec: wordParseMinSec,
+    wordTimeParts: wordTimeParts,
+    wordClockText: wordClockText,
+    wordNormalizeStore: wordNormalizeStore,
+    wordStoreSnapshot: wordStoreSnapshot,
     CARD_MIN: CARD_MIN,
     CARD_MAX: CARD_MAX,
     DEFAULT_COUNT: DEFAULT_COUNT,

@@ -533,6 +533,45 @@
 
   function isEnabled() { return enabled; }
 
+  /* ---------- 📝 단어 게임 (v31) ---------- */
+  function wordFlip() {
+    if (!ready()) return;
+    tone(560, 0.09, 0.1, 'triangle');
+    tone(840, 0.13, 0.1, 'triangle', 0.06);
+  }
+  function wordHint() {
+    if (!ready()) return;
+    tone(880, 0.08, 0.085, 'sine');
+    tone(1175, 0.14, 0.075, 'sine', 0.08);
+  }
+  function wordReveal() {
+    if (!ready()) return;
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 0.1, 'triangle', i * 0.07); });
+  }
+  function wordCorrect() {
+    if (!ready()) return;
+    tone(784, 0.11, 0.14, 'triangle');
+    tone(1047, 0.16, 0.13, 'triangle', 0.1);
+    tone(1319, 0.22, 0.11, 'triangle', 0.2);
+  }
+  function wordUrgent() {
+    if (!ready()) return;
+    tone(1320, 0.07, 0.15, 'square');
+  }
+  /* 자명종: 짤랑짤랑 종소리를 여러 번 울립니다 */
+  function wordAlarm() {
+    if (!ready()) return;
+    for (var k = 0; k < 7; k++) {
+      var t = k * 0.22;
+      tone(1046, 0.11, 0.2, 'square', t);
+      tone(1318, 0.11, 0.16, 'square', t + 0.09);
+    }
+  }
+  function wordEnd() {
+    if (!ready()) return;
+    [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, 0.12, 'triangle', i * 0.1); });
+  }
+
   root.Sfx = {
     unlock: unlock,
     isEnabled: isEnabled,
@@ -568,6 +607,13 @@
     matchStart: matchStart,
     matchPause: matchPause,
     matchEnd: matchEnd,
+    wordFlip: wordFlip,
+    wordHint: wordHint,
+    wordReveal: wordReveal,
+    wordCorrect: wordCorrect,
+    wordUrgent: wordUrgent,
+    wordAlarm: wordAlarm,
+    wordEnd: wordEnd,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

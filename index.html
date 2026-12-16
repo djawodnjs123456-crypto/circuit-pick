@@ -2929,6 +2929,528 @@
   }
   /* 🚩 구역별 전체: 숫자 옆 작은 칸이라 숫자와 같은 정도로 */
   .tab-display.stations .tab-count.ready-word{font-size:clamp(20px, min(8vh, 8vw), 84px)}
+
+  /* ================= 📝 단어 게임 (v31) ================= */
+  #viewWord{
+    position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:8px; overflow:hidden;
+    --wg-line:#e3e9f3; --wg-accent:#0ea5e9;
+  }
+  .wg-screen{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:clamp(6px,1.2vh,12px)}
+  .wg-screen[hidden]{display:none !important}
+
+  /* ---------- 메인 메뉴 ---------- */
+  .wg-menu{align-items:center; justify-content:center; gap:clamp(12px,2.6vh,28px); padding:clamp(4px,1.6vh,20px) 0; overflow-y:auto}
+  .wg-menu-head{text-align:center; padding:0 12px}
+  .wg-logo{
+    display:inline-grid; place-items:center; width:clamp(48px,8vh,68px); height:clamp(48px,8vh,68px);
+    border-radius:20px; font-size:clamp(24px,4vh,36px); margin-bottom:clamp(4px,1vh,10px);
+    background:linear-gradient(180deg,#e0f2fe,#bae6fd); border:1px solid #7dd3fc;
+    box-shadow:0 10px 24px rgba(14,165,233,.22), inset 0 1px 0 #fff;
+  }
+  .wg-menu-head h2{margin:0; font-size:clamp(20px,3.4vh,34px); letter-spacing:.04em; font-weight:900; color:#0f172a}
+  .wg-menu-head p{margin:clamp(4px,.9vh,8px) 0 0; color:var(--dim); font-size:clamp(11px,1.6vh,14px); font-weight:700}
+  .wg-menu-cards{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,2vw,22px); width:min(880px,100%); padding:0 clamp(4px,1.6vw,18px)}
+  .wg-big-card{
+    position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:clamp(6px,1.2vh,12px); min-height:clamp(180px,32vh,270px); padding:clamp(14px,2.6vh,26px) clamp(12px,1.8vw,20px);
+    border-radius:24px; background:#fff; border:2px solid var(--wg-line); text-align:center;
+    box-shadow:0 12px 30px rgba(15,23,42,.08); transition:transform .16s, box-shadow .16s, border-color .16s;
+  }
+  .wg-big-card.charades{border-color:#fcd9a4; background:linear-gradient(180deg,#fffdf7,#fff6e6)}
+  .wg-big-card.guess{border-color:#bfe3fb; background:linear-gradient(180deg,#f9fdff,#eaf6ff)}
+  .wg-big-card:hover{transform:translateY(-4px); box-shadow:0 20px 44px rgba(15,23,42,.14)}
+  .wg-big-card:active{transform:translateY(-1px) scale(.995)}
+  .wg-big-ico{
+    width:clamp(58px,10vh,90px); height:clamp(58px,10vh,90px); border-radius:26px; display:grid; place-items:center;
+    font-size:clamp(30px,5.4vh,48px); background:#fff; box-shadow:0 8px 18px rgba(15,23,42,.10), inset 0 0 0 1px rgba(15,23,42,.04);
+  }
+  .wg-big-card b{font-size:clamp(18px,2.9vh,28px); font-weight:900; color:#0f172a; letter-spacing:-.01em}
+  .wg-big-card small{font-size:clamp(10.5px,1.5vh,13.5px); font-weight:700; color:var(--dim); line-height:1.5}
+  .wg-big-go{position:absolute; right:clamp(10px,1.2vw,16px); top:50%; transform:translateY(-50%); font-size:clamp(20px,2.8vh,28px); color:#cbd5e1; font-weight:900; line-height:1}
+
+  /* ---------- 공통 상단 / 뒤로가기 ---------- */
+  .wg-top, .wg-play-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap; flex:0 0 auto; min-width:0}
+  .wg-back{
+    display:inline-flex; align-items:center; gap:4px; padding:7px 12px; border-radius:12px;
+    border:1px solid var(--wg-line); background:#fff; font-size:clamp(11px,1.5vh,13.5px); font-weight:900;
+    color:var(--ink2); box-shadow:0 2px 6px rgba(15,23,42,.05); white-space:nowrap; transition:.14s;
+  }
+  .wg-back:hover{background:#f1f5f9; border-color:var(--line2)}
+  .wg-back:active{transform:translateY(1px)}
+  .wg-step, .wg-meta{
+    display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:999px;
+    font-size:clamp(11px,1.45vh,13px); font-weight:900; color:#0369a1; background:#e0f2fe;
+    border:1px solid #bae6fd; white-space:nowrap;
+  }
+  .wg-prog{
+    display:inline-flex; align-items:center; padding:5px 12px; border-radius:999px;
+    font-size:clamp(12px,1.6vh,14.5px); font-weight:900; color:#0f172a; background:#fff;
+    border:1px solid var(--wg-line); box-shadow:0 2px 6px rgba(15,23,42,.05); white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .wg-turn{
+    display:inline-flex; align-items:center; padding:5px 12px; border-radius:999px;
+    font-size:clamp(12px,1.6vh,14.5px); font-weight:900; color:#92400e; background:#fff7e6;
+    border:1px solid #fcd34d; white-space:nowrap; max-width:46vw; overflow:hidden; text-overflow:ellipsis;
+  }
+  .wg-turn-score{
+    display:inline-flex; align-items:center; padding:5px 11px; border-radius:999px;
+    font-size:clamp(12px,1.6vh,14.5px); font-weight:900; color:#fff; background:linear-gradient(180deg,#f59e0b,#d97706);
+    box-shadow:0 4px 10px rgba(217,119,6,.26); white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
+  .wg-score-btn{
+    margin-left:auto; padding:7px 13px; border-radius:12px; border:1px solid #bae6fd; background:#f0f9ff;
+    color:#0369a1; font-size:clamp(11px,1.5vh,13.5px); font-weight:900; white-space:nowrap; transition:.14s;
+  }
+  .wg-score-btn:hover{background:#e0f2fe}
+  .wg-score-btn:active{transform:translateY(1px)}
+
+  /* ---------- 주제 선택 · 팀 선택 ---------- */
+  .wg-pick{
+    flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:clamp(10px,2vh,20px); padding:clamp(4px,1vh,12px) 2px;
+  }
+  .wg-h{margin:0; font-size:clamp(20px,3.4vh,34px); font-weight:900; letter-spacing:-.02em; text-align:center; color:#0f172a}
+  .wg-h .wg-br{color:#94a3b8; font-weight:900}
+  .wg-sub{margin:0; color:var(--dim); font-weight:800; font-size:clamp(11px,1.5vh,14px); text-align:center}
+  .wg-topic-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.6vw,18px); width:min(820px,100%)}
+  .wg-topic-card{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-width:0;
+    padding:clamp(12px,2.4vh,26px) 8px; border-radius:22px; background:#fff; border:2px solid var(--wg-line);
+    box-shadow:0 10px 24px rgba(15,23,42,.07); transition:transform .16s, box-shadow .16s, border-color .16s;
+  }
+  .wg-topic-card:hover{transform:translateY(-4px); border-color:#7dd3fc; box-shadow:0 16px 34px rgba(14,165,233,.18)}
+  .wg-topic-card:active{transform:translateY(-1px) scale(.99)}
+  .wg-topic-card .wg-topic-emoji{font-size:clamp(36px,6.6vh,60px); line-height:1}
+  .wg-topic-card b{font-size:clamp(16px,2.5vh,24px); font-weight:900; color:#0f172a}
+  .wg-topic-card small{font-size:clamp(10px,1.4vh,12.5px); color:var(--dim); font-weight:700; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .wg-topic-card.random{
+    grid-column:1 / -1; flex-direction:row; gap:clamp(10px,2vw,18px); padding:clamp(10px,2vh,20px) 16px;
+    background:linear-gradient(120deg,#fff8e6,#fff 45%,#eef8ff); border-color:#f6cf72;
+  }
+  .wg-topic-card.random .wg-topic-emoji{font-size:clamp(30px,5.4vh,46px)}
+  .wg-topic-card.random b{font-size:clamp(17px,2.5vh,24px)}
+  .wg-topic-card.random small{white-space:normal}
+
+  /* ---------- 설정 ---------- */
+  .wg-setup-body{
+    flex:1 1 auto; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:clamp(8px,1.5vh,14px); align-content:start; width:min(940px,100%); margin:0 auto; padding:2px;
+  }
+  .wg-set-card{
+    background:#fff; border:1px solid var(--wg-line); border-radius:20px; text-align:center;
+    padding:clamp(10px,1.8vh,20px) clamp(10px,1.6vw,20px); box-shadow:0 8px 22px rgba(15,23,42,.06);
+    display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.2vh,10px); min-width:0;
+  }
+  .wg-set-card.wide{grid-column:1 / -1}
+  .wg-set-card h3{margin:0; font-size:clamp(12.5px,1.8vh,16px); font-weight:900; color:var(--ink2)}
+  .wg-set-card h3 small{font-size:.78em; color:var(--dim); font-weight:800; margin-left:3px}
+  .wg-set-hint{font-size:clamp(9.5px,1.3vh,12px); color:var(--dim); font-weight:700}
+  .wg-stepper{display:flex; align-items:center; gap:10px}
+  .wg-stepper button{
+    width:clamp(38px,5.4vh,50px); height:clamp(38px,5.4vh,50px); border-radius:14px; background:#f1f5f9;
+    border:1px solid var(--line2); font-size:clamp(20px,3vh,28px); font-weight:900; color:var(--ink2); line-height:1;
+  }
+  .wg-stepper button:hover{background:#e2e8f0}
+  .wg-stepper button:disabled{opacity:.35; cursor:default}
+  .wg-stepper b{min-width:clamp(60px,8vh,86px); text-align:center; font-size:clamp(24px,4.2vh,42px); font-weight:900; font-variant-numeric:tabular-nums; color:#0f172a; line-height:1}
+  .wg-diff-chips{display:flex; gap:7px; flex-wrap:wrap; justify-content:center}
+  .wg-diff-chips button{
+    padding:9px 15px; border-radius:999px; border:1.5px solid var(--wg-line); background:#fff;
+    font-size:clamp(12px,1.7vh,15px); font-weight:900; color:var(--ink2); transition:.14s; white-space:nowrap;
+  }
+  .wg-diff-chips button:hover{background:#f8fafc}
+  .wg-diff-chips button.on{color:#fff; background:linear-gradient(180deg,#38bdf8,#0284c7); border-color:#0284c7; box-shadow:0 6px 14px rgba(2,132,199,.28)}
+  .wg-team-list{display:flex; flex-direction:column; gap:6px; width:min(480px,100%)}
+  .wg-team-row{display:flex; align-items:center; gap:6px}
+  .wg-team-row input{
+    flex:1 1 auto; min-width:0; padding:8px 12px; border-radius:12px; border:1.5px solid var(--wg-line);
+    font-size:clamp(13px,1.8vh,16px); font-weight:800; color:var(--ink); outline:none; background:#fff; text-align:center;
+  }
+  .wg-team-row input:focus{border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+  .wg-team-row .wg-team-del{
+    flex:0 0 auto; width:34px; height:34px; border-radius:11px; border:1px solid var(--wg-line);
+    background:#fff; color:#94a3b8; font-weight:900; font-size:14px;
+  }
+  .wg-team-row .wg-team-del:hover:not(:disabled){color:#dc2626; border-color:#fecaca; background:#fef2f2}
+  .wg-team-row .wg-team-del:disabled{opacity:.3; cursor:default}
+  .wg-team-add{
+    align-self:center; padding:7px 15px; border-radius:12px; border:1.5px dashed #7dd3fc; background:#f0f9ff;
+    color:#0369a1; font-weight:900; font-size:clamp(11px,1.5vh,13.5px); white-space:nowrap;
+  }
+  .wg-team-add:hover:not(:disabled){background:#e0f2fe}
+  .wg-team-add:disabled{opacity:.4; cursor:default}
+  .wg-time-row{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap}
+  .wg-time-row.off .wg-time-field{opacity:.35; pointer-events:none}
+  .wg-time-field{display:flex; align-items:center; gap:5px}
+  .wg-time-field input{
+    width:64px; padding:7px 4px; border-radius:12px; border:1.5px solid var(--wg-line); text-align:center;
+    font-size:clamp(16px,2.2vh,20px); font-weight:900; color:var(--ink); outline:none; background:#fff;
+  }
+  .wg-time-field input:focus{border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+  .wg-time-field span{font-weight:900; color:var(--ink2); font-size:clamp(12px,1.6vh,14px)}
+  .wg-time-none{
+    display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px;
+    border:1.5px solid var(--wg-line); background:#fff; font-weight:900; font-size:clamp(12px,1.7vh,15px);
+    color:var(--ink2); cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  .wg-time-none input{width:15px; height:15px; margin:0; accent-color:#0284c7}
+  .wg-time-none.on{color:#fff; background:linear-gradient(180deg,#38bdf8,#0284c7); border-color:#0284c7; box-shadow:0 5px 12px rgba(2,132,199,.24)}
+  .wg-setup-foot{flex:0 0 auto; display:flex; justify-content:center; padding-top:2px}
+  .wg-start{
+    padding:clamp(10px,1.7vh,15px) clamp(28px,5vw,54px); border-radius:16px; font-size:clamp(15px,2.3vh,20px);
+    font-weight:900; color:#fff; background:linear-gradient(180deg,#38bdf8,#1d4ed8); white-space:nowrap;
+    box-shadow:0 10px 24px rgba(29,78,216,.34), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .wg-start:hover{filter:brightness(1.05)}
+  .wg-start:active{transform:translateY(1px)}
+
+  /* ---------- 인게임 무대 ---------- */
+  .wg-play{position:relative}
+  .wg-stage{
+    position:relative; flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center;
+    width:100%; max-width:1180px; margin:0 auto;
+  }
+  .wg-card-wrap{display:flex; flex-direction:column; align-items:center; gap:clamp(5px,1vh,9px); flex:0 0 auto; position:relative; z-index:2}
+
+  /* 3D 카드 (서킷픽 아이보리 뒷면 · 흰 앞면) */
+  .wg-card{
+    --cw:clamp(190px, 30vw, 300px);
+    position:relative; display:block; width:var(--cw); height:calc(var(--cw) * 1.2); padding:0;
+    perspective:1400px; border-radius:24px;
+  }
+  .wg-card-inner{position:absolute; inset:0; display:block; transform-style:preserve-3d; transition:transform .62s cubic-bezier(.2,.85,.25,1)}
+  .wg-card.open .wg-card-inner{transform:rotateY(180deg)}
+  .wg-face{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:24px; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    transform:translateZ(1px); pointer-events:none;
+  }
+  .wg-back{
+    opacity:1; transition:opacity 0s .18s; gap:8px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%239ca3af' stroke-width='.7' opacity='.42'%3E%3Cpath d='M20 0 40 20 20 40 0 20Z'/%3E%3Cpath d='M20 10 30 20 20 30 10 20Z'/%3E%3C/g%3E%3C/svg%3E") center / 74px 74px,
+      radial-gradient(120% 90% at 50% 0%, #ffffff 0%, rgba(255,255,255,0) 62%),
+      linear-gradient(180deg,#fafaf8,#f3f2ee);
+    box-shadow:0 12px 28px rgba(15,23,42,.12), 0 2px 6px rgba(15,23,42,.05), inset 0 0 0 1px #e8e6e0;
+  }
+  .wg-back-frame{
+    position:absolute; inset:9px; border-radius:17px; border:1.5px solid #b9bcc7;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.9), inset 0 0 0 4px #d5d8e0; pointer-events:none;
+  }
+  .wg-back-emblem{
+    display:grid; place-items:center; width:calc(var(--cw) * .3); height:calc(var(--cw) * .3); border-radius:50%;
+    font-size:calc(var(--cw) * .14); background:radial-gradient(circle at 50% 32%, #ffffff 0%, #f8f6f0 66%, #eeece5 100%);
+    border:1px solid #c7c9d1; box-shadow:inset 0 0 0 4px #fff, inset 0 0 0 5px #dfe1e7, 0 4px 14px rgba(15,23,42,.10);
+    filter:grayscale(.6) opacity(.82);
+  }
+  .wg-back-text{font-size:calc(var(--cw) * .085); font-weight:900; letter-spacing:.3em; color:#71717a; text-indent:.3em}
+  .wg-back-tap{font-size:calc(var(--cw) * .055); font-weight:800; color:#a1a1aa}
+  .wg-front{
+    opacity:0; transition:opacity 0s .18s; transform:rotateY(180deg) translateZ(1px);
+    background:
+      radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255,255,255,0) 60%),
+      linear-gradient(180deg,#ffffff 0%,#f5fbff 58%,#e8f4ff 100%);
+    box-shadow:0 14px 32px rgba(15,23,42,.14), inset 0 0 0 2px #dbeafe;
+  }
+  .wg-card.open .wg-back{opacity:0}
+  .wg-card.open .wg-front{opacity:1}
+  .wg-front-topic{
+    position:absolute; left:10px; top:10px; padding:3px 9px; border-radius:999px;
+    font-size:calc(var(--cw) * .05); font-weight:900; color:#0369a1; background:#e0f2fe; border:1px solid #bae6fd;
+  }
+  .wg-front-emoji{
+    font-size:calc(var(--cw) * .44); line-height:1; margin-top:calc(var(--cw) * .04);
+    filter:drop-shadow(0 8px 12px rgba(15,23,42,.14));
+  }
+  .wg-card.open .wg-front-emoji{animation:wgPop .46s cubic-bezier(.2,.9,.3,1.2) .18s both}
+  .wg-wheel{display:flex; justify-content:center; gap:calc(var(--cw) * .025); margin-top:calc(var(--cw) * .03); min-height:calc(var(--cw) * .2)}
+  .wg-wheel span{
+    display:inline-grid; place-items:center; line-height:1; font-weight:900; color:#2563eb;
+    width:min(calc(var(--cw) * .2), calc(var(--cw) * .78 / var(--n, 4)));
+    height:min(calc(var(--cw) * .2), calc(var(--cw) * .78 / var(--n, 4)));
+    border-radius:50%; border:2px solid #93c5fd; background:#eff6ff;
+    font-size:min(calc(var(--cw) * .12), calc(var(--cw) * .46 / var(--n, 4)));
+  }
+  .wg-answer, .wg-char-word{
+    margin-top:calc(var(--cw) * .025); padding:2px 12px; border-radius:12px; font-weight:900; color:#0f172a;
+    letter-spacing:.01em; max-width:94%; white-space:nowrap; line-height:1.25;
+    background:#fff7e6; border:2px solid #fcd34d; box-shadow:0 4px 10px rgba(245,158,11,.16);
+    font-size:min(calc(var(--cw) * .175), calc(var(--cw) * .84 / var(--n, 4)));
+  }
+  .wg-char-word{animation:wgPop .42s cubic-bezier(.2,.9,.3,1.2) .18s both; background:#fff7e6; border-color:#fbbf24}
+  .wg-answer{animation:wgPop .4s cubic-bezier(.2,.9,.3,1.2) both}
+  .wg-front-tip{position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size:calc(var(--cw) * .056); font-weight:800; color:#94a3b8}
+  .wg-card.open .wg-front-tip{display:none}
+  .wg-card.busy{pointer-events:none}
+
+  /* 카드 아래 조작 버튼 */
+  .wg-under{display:flex; gap:8px; justify-content:center; margin-top:2px}
+  .wg-tool-btn{
+    padding:clamp(7px,1.25vh,11px) clamp(12px,2vw,20px); border-radius:13px; border:1.5px solid #bae6fd; background:#fff;
+    font-size:clamp(12px,1.7vh,15px); font-weight:900; color:#0369a1; white-space:nowrap; transition:.14s;
+    box-shadow:0 3px 8px rgba(15,23,42,.06);
+  }
+  .wg-tool-btn:hover:not(:disabled){background:#f0f9ff}
+  .wg-tool-btn.on{color:#fff; background:linear-gradient(180deg,#38bdf8,#0284c7); border-color:#0284c7; box-shadow:0 6px 14px rgba(2,132,199,.28)}
+  .wg-tool-btn:disabled{opacity:.38; cursor:default; box-shadow:none}
+  .wg-answer-btn{
+    padding:clamp(8px,1.4vh,12px) clamp(22px,3.6vw,40px); border-radius:14px; font-size:clamp(13px,1.9vh,17px); font-weight:900;
+    color:#fff; background:linear-gradient(180deg,#34d399,#059669); white-space:nowrap;
+    box-shadow:0 8px 18px rgba(5,150,105,.3), inset 0 1px 0 rgba(255,255,255,.3); transition:.14s;
+  }
+  .wg-answer-btn:hover:not(:disabled){filter:brightness(1.05)}
+  .wg-answer-btn:disabled{opacity:.38; cursor:default; box-shadow:none}
+  .wg-answer-btn.on{background:linear-gradient(180deg,#fbbf24,#d97706); box-shadow:0 8px 18px rgba(217,119,6,.3)}
+  .wg-team-award{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:min(100%,440px); margin-top:1px}
+  .wg-award-btn{
+    display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:12px; border:1.5px solid var(--wg-line);
+    background:#fff; font-size:clamp(11px,1.5vh,13.5px); font-weight:900; color:var(--ink2); white-space:nowrap;
+    box-shadow:0 3px 8px rgba(15,23,42,.07); transition:.14s;
+  }
+  .wg-award-btn:hover{border-color:#93c5fd; background:#f0f9ff}
+  .wg-award-btn b{color:#fff; background:#2563eb; padding:1px 6px; border-radius:999px; font-size:.92em}
+  .wg-award-btn.on{border-color:#2563eb; background:#eff6ff; color:#1d4ed8; box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+  .wg-award-btn.on b{background:#059669}
+
+  /* 구름 힌트 (카드 좌우 바깥) */
+  .wg-clouds{
+    position:absolute; top:0; bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:8px;
+    pointer-events:none; z-index:3; padding:clamp(4px,2vh,18px) 0;
+  }
+  .wg-clouds.left{left:0; align-items:flex-start}
+  .wg-clouds.right{right:0; align-items:flex-end}
+  .wg-cloud{
+    position:relative; width:clamp(92px, 24vw, 172px); padding:14px 9px 10px; border-radius:26px;
+    background:linear-gradient(180deg,#ffffff,#eef7ff); border:2px solid #c7e0fb; text-align:center;
+    box-shadow:0 10px 22px rgba(37,99,235,.16), inset 0 1px 0 #fff;
+    animation:wgCloudIn .48s cubic-bezier(.2,.9,.3,1.25) both, wgFloat 3.4s ease-in-out .55s infinite;
+  }
+  .wg-cloud::before, .wg-cloud::after{content:""; position:absolute; border-radius:50%; background:#fff; border:2px solid #c7e0fb; z-index:-1}
+  .wg-cloud::before{width:36%; height:42%; top:-17%; left:12%; border-bottom-color:#fff}
+  .wg-cloud::after{width:30%; height:36%; top:-13%; right:14%; border-bottom-color:#fff}
+  .wg-cloud i{
+    position:absolute; left:-7px; top:-10px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+    font-style:normal; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(180deg,#60a5fa,#2563eb);
+    border:2px solid #fff; box-shadow:0 3px 8px rgba(37,99,235,.3);
+  }
+  .wg-cloud p{margin:0; font-size:clamp(10.5px,1.5vh,14px); font-weight:900; color:#1e3a8a; line-height:1.32; word-break:keep-all; overflow-wrap:anywhere}
+  .wg-clouds.left .wg-cloud i{left:auto; right:-7px}
+
+  /* 몸으로 말해요: 타이머 · 정답/패스 */
+  .wg-timer-row{flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap}
+  .wg-timer-clock{
+    min-width:clamp(108px,18vw,170px); text-align:center; padding:3px 14px; border-radius:14px; background:#fff;
+    border:2px solid var(--line); font-size:clamp(26px,4.4vh,44px); font-weight:900; font-variant-numeric:tabular-nums;
+    color:#0f172a; box-shadow:0 4px 12px rgba(15,23,42,.07); line-height:1.15;
+  }
+  .wg-timer-row.urgent .wg-timer-clock{color:#dc2626; border-color:#fca5a5; background:#fef2f2; animation:wgShake .34s ease-in-out infinite}
+  .wg-timer-row.ended .wg-timer-clock{color:#b91c1c; border-color:#f87171; background:#fef2f2}
+  .wg-timer-btn{padding:8px 14px; border-radius:12px; font-weight:900; font-size:clamp(12px,1.7vh,15px); white-space:nowrap}
+  .wg-timer-btn.go{color:#fff; background:linear-gradient(180deg,#38bdf8,#0284c7); box-shadow:0 6px 14px rgba(2,132,199,.28)}
+  .wg-timer-btn.go.pause{background:linear-gradient(180deg,#fbbf24,#d97706); box-shadow:0 6px 14px rgba(217,119,6,.26)}
+  .wg-timer-btn.reset{color:var(--ink2); background:#fff; border:1.5px solid var(--line2); box-shadow:0 2px 6px rgba(15,23,42,.05)}
+  .wg-timer-btn:disabled{opacity:.4; cursor:default}
+  .wg-under.charade{gap:10px; margin-top:6px}
+  .wg-act-btn{padding:clamp(10px,1.8vh,15px) clamp(18px,3vw,36px); border-radius:15px; font-size:clamp(14px,2.1vh,19px); font-weight:900; white-space:nowrap}
+  .wg-act-btn.right{color:#fff; background:linear-gradient(180deg,#34d399,#059669); box-shadow:0 8px 18px rgba(5,150,105,.32), inset 0 1px 0 rgba(255,255,255,.3)}
+  .wg-act-btn.pass{color:#475569; background:#fff; border:1.5px solid var(--line2); box-shadow:0 4px 10px rgba(15,23,42,.08)}
+  .wg-act-btn:hover:not(:disabled){filter:brightness(1.04)}
+  .wg-act-btn:disabled{opacity:.4; cursor:default; box-shadow:none}
+
+  /* 이전 / 다음 */
+  .wg-nav{flex:0 0 auto; display:flex; justify-content:center; gap:10px; padding-top:2px}
+  .wg-nav-btn{
+    padding:clamp(8px,1.4vh,12px) clamp(18px,3vw,34px); border-radius:13px; border:1.5px solid var(--line2);
+    background:#fff; font-size:clamp(12px,1.7vh,15px); font-weight:900; color:var(--ink2); white-space:nowrap;
+    box-shadow:0 3px 8px rgba(15,23,42,.06);
+  }
+  .wg-nav-btn.next{color:#fff; background:linear-gradient(180deg,#334155,#0f172a); border-color:#0f172a; box-shadow:0 6px 14px rgba(15,23,42,.24)}
+  .wg-nav-btn:disabled{opacity:.35; cursor:default; box-shadow:none}
+  .wg-nav-btn:active:not(:disabled){transform:translateY(1px)}
+
+  /* 팀 선택 (몸으로 말해요) */
+  .wg-char-teams{display:flex; flex-direction:column; gap:10px; width:min(440px,100%)}
+  .wg-char-team{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; padding:clamp(12px,2vh,18px) clamp(14px,2vw,22px);
+    border-radius:18px; border:2px solid var(--line); background:#fff; box-shadow:0 8px 20px rgba(15,23,42,.07);
+    font-weight:900; font-size:clamp(15px,2.2vh,20px); transition:.15s; text-align:left;
+  }
+  .wg-char-team:hover:not(:disabled){transform:translateY(-2px); border-color:#7dd3fc; box-shadow:0 14px 28px rgba(14,165,233,.18)}
+  .wg-char-team .wg-ct-name{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wg-char-team .wg-ct-score{color:#0369a1; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .wg-char-team .wg-ct-done{font-size:.68em; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:999px; white-space:nowrap}
+  .wg-char-team:disabled{opacity:.55; cursor:default}
+
+  /* 카운트다운 */
+  .wg-count{position:absolute; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:rgba(244,247,251,.8); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px)}
+  .wg-count b{
+    font-size:clamp(96px,24vh,230px); font-weight:900; color:#0284c7; line-height:1;
+    text-shadow:0 8px 0 #fff, 0 16px 32px rgba(2,132,199,.35); animation:wgCountPop .68s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  .wg-count.go b{color:#059669}
+
+  /* 점수 현황 모달 */
+  .wg-modal{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(15,23,42,.44); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px)}
+  #wgScoreModal{z-index:90}
+  .wg-mcard{
+    width:min(440px,100%); max-height:88vh; overflow-y:auto; background:#fff; border-radius:24px; padding:18px;
+    box-shadow:0 24px 60px rgba(15,23,42,.3); display:flex; flex-direction:column; gap:10px; animation:wgRankIn .28s cubic-bezier(.2,.9,.3,1.15) both;
+  }
+  .wg-mhead{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .wg-mhead h3{margin:0; font-size:clamp(16px,2.2vh,20px); font-weight:900}
+  .wg-mx{width:34px; height:34px; border-radius:11px; border:1px solid var(--line); background:#fff; font-weight:900; color:var(--ink2)}
+  .wg-msub{margin:0; font-size:clamp(11px,1.4vh,13px); color:var(--dim); font-weight:700}
+  .wg-score-list{display:flex; flex-direction:column; gap:7px}
+  .wg-score-row{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:14px; border:1px solid var(--line); background:#f8fafc}
+  .wg-score-row .wg-sr-name{flex:1 1 auto; min-width:0; font-weight:900; font-size:clamp(13px,1.8vh,16px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wg-score-row .wg-sr-step{width:36px; height:36px; border-radius:11px; border:1.5px solid var(--line2); background:#fff; font-weight:900; font-size:19px; line-height:1}
+  .wg-score-row .wg-sr-step.minus{color:#dc2626}
+  .wg-score-row .wg-sr-step.plus{color:#059669}
+  .wg-score-row .wg-sr-step:hover:not(:disabled){background:#f1f5f9}
+  .wg-score-row .wg-sr-step:disabled{opacity:.32; cursor:default}
+  .wg-score-row .wg-sr-val{min-width:38px; text-align:center; font-size:clamp(17px,2.4vh,22px); font-weight:900; font-variant-numeric:tabular-nums; color:#0f172a}
+  .wg-mok{padding:11px; border-radius:14px; font-weight:900; font-size:clamp(13px,1.8vh,16px); color:#fff; background:linear-gradient(180deg,#38bdf8,#1d4ed8); box-shadow:0 8px 18px rgba(29,78,216,.28)}
+
+  /* 최종 · 라운드 순위 */
+  .wg-rank .wg-rank-card{
+    position:relative; width:min(560px,100%); max-height:92vh; overflow-y:auto; display:flex; flex-direction:column;
+    align-items:center; gap:8px; padding:clamp(16px,3vh,28px) clamp(14px,2.4vw,26px); border-radius:26px;
+    background:linear-gradient(180deg,#ffffff,#f2f8ff); box-shadow:0 28px 70px rgba(15,23,42,.34), inset 0 0 0 2px #fff;
+    animation:wgRankIn .45s cubic-bezier(.2,.9,.3,1.25) both;
+  }
+  .wg-rank-ico{font-size:clamp(38px,7vh,62px); line-height:1}
+  .wg-rank-ico.shake{animation:wgBell .55s ease-in-out infinite alternate}
+  .wg-rank-title{
+    margin:0; font-size:clamp(22px,4vh,38px); font-weight:900; letter-spacing:-.02em; text-align:center;
+    background:linear-gradient(180deg,#2563eb,#0e7490); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.9));
+  }
+  .wg-rank-sub{margin:0; font-size:clamp(12px,1.7vh,15px); font-weight:800; color:var(--dim); text-align:center}
+  .wg-rank-list{width:100%; display:flex; flex-direction:column; gap:8px; margin-top:4px}
+  .wg-rank-row{
+    position:relative; display:flex; align-items:center; gap:9px; padding:clamp(8px,1.3vh,12px) 12px; border-radius:16px;
+    border:2px solid var(--line); background:#fff; box-shadow:0 4px 12px rgba(15,23,42,.06);
+  }
+  .wg-rank-row .wg-rk-medal{
+    flex:0 0 auto; width:clamp(34px,5vh,46px); height:clamp(34px,5vh,46px); border-radius:50%; display:grid; place-items:center;
+    font-size:clamp(16px,2.6vh,22px); font-weight:900; color:#64748b; background:#f1f5f9; border:2px solid #e2e8f0;
+  }
+  .wg-rank-row.gold{border-color:#f5c542; background:linear-gradient(120deg,#fff8dc,#fff 70%); box-shadow:0 8px 20px rgba(245,158,11,.2)}
+  .wg-rank-row.gold .wg-rk-medal{background:linear-gradient(180deg,#ffe27a,#f5b301); border-color:#eab308; color:#7c2d12; box-shadow:0 4px 12px rgba(234,179,8,.4)}
+  .wg-rank-row.silver{border-color:#c8d2e0; background:linear-gradient(120deg,#f1f5fb,#fff 70%)}
+  .wg-rank-row.silver .wg-rk-medal{background:linear-gradient(180deg,#eef2f7,#b6c2d2); border-color:#94a3b8; color:#334155}
+  .wg-rank-row.bronze{border-color:#e0a878; background:linear-gradient(120deg,#fff1e4,#fff 70%)}
+  .wg-rank-row.bronze .wg-rk-medal{background:linear-gradient(180deg,#f4c193,#c97a3d); border-color:#b45309; color:#fff}
+  /* 지금 차례인 팀은 테두리로만 강조 (다른 팀은 흐리게 하지 않습니다) */
+  .wg-rank-row.current{border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.22), 0 8px 20px rgba(37,99,235,.16)}
+  .wg-rank-row .wg-rk-name{flex:1 1 auto; min-width:0; font-weight:900; font-size:clamp(14px,2vh,18px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wg-rk-tag{display:inline-block; margin-left:4px; font-size:.6em; font-weight:900; color:#0369a1; background:#e0f2fe; border:1px solid #bae6fd; padding:1px 6px; border-radius:999px; vertical-align:middle}
+  .wg-rank-row .wg-rk-rank{flex:0 0 auto; min-width:34px; text-align:right; font-size:clamp(12px,1.6vh,14px); font-weight:900; color:var(--dim); white-space:nowrap}
+  .wg-rank-row .wg-rk-score{flex:0 0 auto; min-width:52px; text-align:right; font-size:clamp(18px,2.8vh,26px); font-weight:900; font-variant-numeric:tabular-nums; color:#0f172a; white-space:nowrap}
+  .wg-rank-row .wg-rk-score small{font-size:.55em; color:var(--dim); margin-left:1px}
+  .wg-delta{
+    flex:0 0 auto; display:inline-grid; place-items:center; min-width:34px; padding:2px 6px; border-radius:999px;
+    font-size:clamp(10.5px,1.4vh,12.5px); font-weight:900; white-space:nowrap;
+    animation:wgDeltaIn .55s cubic-bezier(.2,.9,.3,1.35) both;
+  }
+  .wg-delta.up{color:#047857; background:#d1fae5; border:1px solid #6ee7b7}
+  .wg-delta.down{color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5}
+  .wg-delta.same{color:#94a3b8; background:#f1f5f9; border:1px solid #e2e8f0}
+  .wg-rank-acts{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%; margin-top:4px}
+  .wg-rank-next, .wg-rank-home, .wg-rank-edit{padding:clamp(10px,1.8vh,14px) clamp(18px,3vw,32px); border-radius:15px; font-size:clamp(13px,1.9vh,17px); font-weight:900; white-space:nowrap}
+  .wg-rank-next{color:#fff; background:linear-gradient(180deg,#38bdf8,#1d4ed8); box-shadow:0 8px 18px rgba(29,78,216,.3)}
+  .wg-rank-home{color:#fff; background:linear-gradient(180deg,#334155,#0f172a); box-shadow:0 8px 18px rgba(15,23,42,.26)}
+  .wg-rank-edit{color:var(--ink2); background:#fff; border:1.5px solid var(--line2)}
+  .wg-rank-next:hover, .wg-rank-home:hover, .wg-rank-edit:hover{filter:brightness(1.06)}
+
+  /* v31(2): 좁은 화면 도구 탭 4개가 넘치지 않게 · 뒤로가기 버튼이 찌그러지지 않게 */
+  .wg-back, .wg-step, .wg-meta, .wg-prog, .wg-turn, .wg-turn-score, .wg-score-btn{flex:0 0 auto}
+  .wg-big-txt{display:flex; flex-direction:column; align-items:center; gap:clamp(4px,.9vh,8px); min-width:0}
+  .wg-stage{max-width:1040px}
+  @media (max-width:560px){
+    .tools-tabs{flex-wrap:wrap; padding:3px; gap:3px; max-width:100%}
+    .tool-tab{padding:6px 10px; font-size:11px; border-radius:9px}
+    .tool-tab:first-child{padding:6px 8px}
+  }
+  @media (max-width:560px){
+    .wg-menu-cards{grid-template-columns:1fr; width:min(430px,100%); gap:10px}
+    .wg-big-card{flex-direction:row; align-items:center; justify-content:flex-start; text-align:left; min-height:0; padding:14px 16px; gap:12px; border-radius:20px}
+    .wg-big-ico{flex:0 0 auto; width:56px; height:56px; font-size:30px; border-radius:18px}
+    .wg-big-txt{align-items:flex-start; flex:1 1 auto; gap:3px}
+    .wg-big-card b{font-size:clamp(17px,2.6vh,20px)}
+    .wg-big-card small{font-size:11px; line-height:1.45}
+    .wg-big-go{position:static; transform:none; margin-left:auto; flex:0 0 auto}
+  }
+
+  @keyframes wgPop{0%{opacity:0; transform:scale(.55)} 100%{opacity:1; transform:scale(1)}}
+  @keyframes wgCloudIn{0%{opacity:0; transform:translateY(16px) scale(.8)} 62%{opacity:1; transform:translateY(-4px) scale(1.05)} 100%{opacity:1; transform:translateY(0) scale(1)}}
+  @keyframes wgFloat{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}
+  @keyframes wgCountPop{0%{opacity:0; transform:scale(.3)} 55%{opacity:1; transform:scale(1.14)} 100%{opacity:1; transform:scale(1)}}
+  @keyframes wgShake{0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-3px) rotate(-1.2deg)} 75%{transform:translateX(3px) rotate(1.2deg)}}
+  @keyframes wgRankIn{0%{opacity:0; transform:translateY(18px) scale(.94)} 100%{opacity:1; transform:none}}
+  @keyframes wgBell{0%{transform:rotate(-9deg)} 100%{transform:rotate(9deg)}}
+  @keyframes wgDeltaIn{0%{opacity:0; transform:translateY(8px) scale(.6)} 100%{opacity:1; transform:none}}
+
+  @media (max-width:700px){
+    .wg-menu-head p{display:none}
+    .wg-menu-cards{gap:10px}
+    .wg-big-card{min-height:clamp(128px,22vh,190px); padding:12px 8px; gap:5px; border-radius:20px}
+    .wg-big-card b{font-size:clamp(16px,2.4vh,22px)}
+    .wg-big-ico{width:clamp(46px,8vh,64px); height:clamp(46px,8vh,64px); font-size:clamp(24px,4.4vh,34px); border-radius:18px}
+    .wg-setup-body{grid-template-columns:1fr}
+    .wg-topic-card small{display:none}
+    .wg-topic-card.random small{display:block}
+    .wg-topic-card{padding:12px 6px; border-radius:18px}
+    .wg-topic-card .wg-topic-emoji{font-size:clamp(32px,5.6vh,46px)}
+    .wg-topic-card b{font-size:clamp(15px,2.2vh,19px)}
+    .wg-topic-card.random{padding:10px 12px; gap:10px}
+    .wg-cloud{width:clamp(90px, 25vw, 128px); padding:12px 7px 8px; border-radius:20px}
+    .wg-cloud p{font-size:clamp(10px,1.5vh,12.5px); line-height:1.28}
+    .wg-cloud i{width:21px; height:21px; font-size:11px}
+    .wg-tool-btn{padding:7px 12px; font-size:clamp(11.5px,1.6vh,14px)}
+    .wg-answer-btn{padding:8px 26px; font-size:clamp(12.5px,1.8vh,15px)}
+    .wg-award-btn{padding:6px 10px; font-size:clamp(10.5px,1.5vh,12.5px)}
+    .wg-nav-btn{padding:8px 22px}
+    .wg-step, .wg-meta{font-size:clamp(10px,1.4vh,12px); padding:4px 9px}
+  }
+
+  /* 낮은 가로 화면 (폰 가로 844x390 등) */
+  @media (max-height:560px){
+    .wg-screen{gap:4px}
+    .wg-menu{gap:8px; padding:2px 0}
+    .wg-menu-head p, .wg-menu-head h2{display:none}
+    .wg-logo{width:36px; height:36px; font-size:20px; border-radius:12px; margin:0}
+    .wg-big-card{min-height:0; padding:8px 12px; gap:2px; border-radius:16px}
+    .wg-big-ico{width:40px; height:40px; font-size:22px; border-radius:13px}
+    .wg-big-card b{font-size:15px}
+    .wg-big-card small{font-size:10px; line-height:1.3}
+    .wg-pick{gap:6px; justify-content:flex-start}
+    .wg-h{font-size:18px}
+    .wg-sub{display:none}
+    .wg-topic-card{padding:6px 6px; gap:2px}
+    .wg-topic-card .wg-topic-emoji{font-size:26px}
+    .wg-topic-card b{font-size:14px}
+    .wg-topic-card.random{padding:6px 12px}
+    .wg-card{--cw:clamp(112px, 25vh, 180px)}
+    .wg-back-frame{inset:5px; border-radius:11px}
+    .wg-card, .wg-face, .wg-card-inner{border-radius:15px}
+    .wg-setup-body{gap:6px}
+    .wg-set-card{padding:6px 10px; gap:4px; border-radius:14px}
+    .wg-stepper button{width:32px; height:32px; font-size:20px}
+    .wg-stepper b{font-size:22px; min-width:48px}
+    .wg-team-row input{padding:5px 8px}
+    .wg-team-row .wg-team-del{width:28px; height:28px}
+    .wg-start{padding:7px 32px; font-size:14px; border-radius:12px}
+    .wg-timer-clock{font-size:24px; padding:1px 10px; min-width:84px}
+    .wg-timer-btn{padding:5px 11px; font-size:11.5px}
+    .wg-tool-btn{padding:5px 11px; font-size:11.5px}
+    .wg-answer-btn{padding:6px 22px; font-size:12.5px}
+    .wg-act-btn{padding:7px 20px; font-size:13px}
+    .wg-nav-btn{padding:6px 20px; font-size:11.5px}
+    .wg-cloud{width:clamp(84px, 22vw, 140px); padding:9px 6px 5px}
+    .wg-cloud p{font-size:10px}
+  }
 </style>
 </head>
 <body>
@@ -2982,12 +3504,12 @@
       </button>
       <button class="hub-card" data-mode="dice">
         <span class="hub-ico i-dice">🧰</span>
-        <span class="hub-txt"><b>도구</b><small>주사위 · 추억의 뽑기 · 초능력 피구</small></span>
+        <span class="hub-txt"><b>도구</b><small>주사위 · 뽑기 · 피구 · 단어 게임</small></span>
         <span class="hub-go">›</span>
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.30 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.31 🔄</span>
     </div>
   </section>
 
@@ -3187,6 +3709,7 @@
         <button class="tool-tab on" type="button" data-tool="dice" role="tab" aria-selected="true">🎲 주사위</button>
         <button class="tool-tab" type="button" data-tool="draw" role="tab" aria-selected="false">🎟️ 추억의 뽑기</button>
         <button class="tool-tab" type="button" data-tool="dodge" role="tab" aria-selected="false">⚡ 초능력 피구</button>
+        <button class="tool-tab" type="button" data-tool="word" role="tab" aria-selected="false">📝 단어 게임</button>
       </div>
       <span class="tools-note" id="toolsNote">던져서 숫자 뽑기</span>
     </div>
@@ -3346,6 +3869,231 @@
       </div>
       <!-- v28: 한 화면에 두 팀 (폰 = 위/아래 · PC·TV = 좌/우) -->
       <div class="dodge-vs" id="dodgeVs" role="group" aria-label="두 팀 한 화면 보기"></div>
+    </section>
+
+    <!-- 📝 단어 게임 (v31) -->
+    <section class="tool-pane word" id="viewWord" hidden aria-label="단어 게임" data-screen="menu">
+      <!-- 1) 메인 메뉴 -->
+      <div class="wg-screen wg-menu" id="wgMenu">
+        <div class="wg-menu-head">
+          <span class="wg-logo">📝</span>
+          <h2>단어 게임</h2>
+          <p>그림과 힌트로 맞히거나, 몸으로 표현하는 수업용 단어 놀이</p>
+        </div>
+        <div class="wg-menu-cards">
+          <button type="button" class="wg-big-card charades" data-word-mode="charades">
+            <span class="wg-big-ico">🤸</span>
+            <span class="wg-big-txt"><b>몸으로 말해요</b>
+            <small>그림과 단어를 보고 온몸으로 표현해요<br>제한시간 타이머 · 팀별 순위</small></span>
+            <span class="wg-big-go">›</span>
+          </button>
+          <button type="button" class="wg-big-card guess" data-word-mode="guess">
+            <span class="wg-big-ico">🔤</span>
+            <span class="wg-big-txt"><b>단어 맞추기</b>
+            <small>그림과 구름 힌트로 단어를 맞혀요<br>글자수 · 힌트 · 팀 점수</small></span>
+            <span class="wg-big-go">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2) 주제 선택 -->
+      <div class="wg-screen wg-topics" id="wgTopics" hidden>
+        <div class="wg-top">
+          <button type="button" class="wg-back" id="wgTopicsBack">← 뒤로가기</button>
+          <span class="wg-step" id="wgTopicsMode">🔤 단어 맞추기</span>
+        </div>
+        <div class="wg-pick">
+          <h3 class="wg-h"><span class="wg-br">&lt;</span>주제<span class="wg-br">&gt;</span></h3>
+          <div class="wg-topic-grid" id="wgTopicGrid" role="group" aria-label="주제 선택">
+            <button type="button" class="wg-topic-card" data-topic="fruit"><span class="wg-topic-emoji">🍎</span><b>과일</b><small>사과 · 포도 · 수박…</small></button>
+            <button type="button" class="wg-topic-card" data-topic="animal"><span class="wg-topic-emoji">🐾</span><b>동물</b><small>강아지 · 사자 · 펭귄…</small></button>
+            <button type="button" class="wg-topic-card" data-topic="thing"><span class="wg-topic-emoji">🎒</span><b>물건</b><small>가방 · 시계 · 풍선…</small></button>
+            <button type="button" class="wg-topic-card random" data-topic="random"><span class="wg-topic-emoji">🎲</span><b>랜덤</b><small>세 주제를 골고루 섞어요</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3) 설정 -->
+      <div class="wg-screen wg-setup" id="wgSetup" hidden>
+        <div class="wg-top">
+          <button type="button" class="wg-back" id="wgSetupBack">← 뒤로가기</button>
+          <span class="wg-step" id="wgSetupInfo">🔤 단어 맞추기 · 🍎 과일</span>
+        </div>
+        <div class="wg-setup-body">
+          <section class="wg-set-card">
+            <h3>🔢 문제 개수</h3>
+            <div class="wg-stepper">
+              <button type="button" id="wgCountMinus" aria-label="문제 개수 줄이기">−</button>
+              <b id="wgCountVal">10</b>
+              <button type="button" id="wgCountPlus" aria-label="문제 개수 늘리기">+</button>
+            </div>
+            <small class="wg-set-hint">3개 ~ 30개</small>
+          </section>
+          <section class="wg-set-card">
+            <h3>🎚 난이도</h3>
+            <div class="wg-diff-chips" id="wgDiffChips" role="group" aria-label="난이도">
+              <button type="button" data-diff="easy">🌱 쉬움</button>
+              <button type="button" data-diff="normal">⭐ 보통</button>
+              <button type="button" data-diff="hard">🔥 어려움</button>
+            </div>
+            <small class="wg-set-hint">주제마다 쉬움·보통·어려움 단어가 따로 있어요</small>
+          </section>
+          <section class="wg-set-card wide">
+            <h3>👥 팀 설정 <small>이름을 눌러 바꿔요</small></h3>
+            <div class="wg-team-list" id="wgTeamList"></div>
+            <button type="button" class="wg-team-add" id="wgTeamAdd">+ 팀 추가</button>
+          </section>
+          <section class="wg-set-card wide" id="wgTimeCard">
+            <h3>⏱ 제한시간 <small>몸으로 말해요</small></h3>
+            <div class="wg-time-row" id="wgTimeRow">
+              <div class="wg-time-field"><input id="wgTimeMin" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" aria-label="제한시간 분"><span>분</span></div>
+              <div class="wg-time-field"><input id="wgTimeSec" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" aria-label="제한시간 초"><span>초</span></div>
+              <label class="wg-time-none" id="wgTimeNoneWrap"><input type="checkbox" id="wgTimeNone"> 없음</label>
+            </div>
+            <small class="wg-set-hint">‘없음’을 고르면 게임 중 타이머를 숨겨요</small>
+          </section>
+        </div>
+        <div class="wg-setup-foot">
+          <button type="button" class="wg-start" id="wgStartBtn">▶ 게임 시작</button>
+        </div>
+      </div>
+
+      <!-- 4) 🔤 단어 맞추기 인게임 -->
+      <div class="wg-screen wg-play" id="wgGuess" hidden>
+        <div class="wg-play-top">
+          <button type="button" class="wg-back" id="wgGuessBack">← 뒤로가기</button>
+          <span class="wg-meta" id="wgGuessMeta">🍎 과일 · 🌱 쉬움</span>
+          <b class="wg-prog" id="wgGuessProg">1 / 10</b>
+          <button type="button" class="wg-score-btn" id="wgGuessScoreBtn">📊 점수 현황</button>
+        </div>
+        <div class="wg-stage" id="wgGuessStage">
+          <div class="wg-clouds left" aria-live="polite">
+            <div class="wg-cloud" data-slot="3" hidden><i>3</i><p></p></div>
+            <div class="wg-cloud" data-slot="4" hidden><i>4</i><p></p></div>
+          </div>
+          <div class="wg-card-wrap">
+            <button type="button" class="wg-card" id="wgGuessCard" aria-label="카드를 눌러 그림 보기">
+              <span class="wg-card-inner">
+                <span class="wg-face wg-back">
+                  <span class="wg-back-frame"></span>
+                  <span class="wg-back-emblem">📝</span>
+                  <span class="wg-back-text">단어 게임</span>
+                  <span class="wg-back-tap">카드를 눌러 주세요</span>
+                </span>
+                <span class="wg-face wg-front">
+                  <span class="wg-front-topic" id="wgGuessTopicTag">🍎 과일</span>
+                  <span class="wg-front-emoji" id="wgGuessEmoji">🍎</span>
+                  <span class="wg-wheel" id="wgGuessChars" hidden></span>
+                  <span class="wg-answer" id="wgGuessAnswer" hidden></span>
+                  <span class="wg-front-tip" id="wgGuessTip">카드를 눌러 그림을 열어요</span>
+                </span>
+              </span>
+            </button>
+            <div class="wg-under">
+              <button type="button" class="wg-tool-btn" id="wgCharsBtn">🔤 글자수</button>
+              <button type="button" class="wg-tool-btn" id="wgHintBtn">☁️ 힌트</button>
+            </div>
+            <button type="button" class="wg-answer-btn" id="wgAnswerBtn">✅ 정답</button>
+            <div class="wg-team-award" id="wgTeamAward" role="group" aria-label="정답 팀 고르기" hidden></div>
+          </div>
+          <div class="wg-clouds right" aria-live="polite">
+            <div class="wg-cloud" data-slot="1" hidden><i>1</i><p></p></div>
+            <div class="wg-cloud" data-slot="2" hidden><i>2</i><p></p></div>
+          </div>
+        </div>
+        <div class="wg-nav">
+          <button type="button" class="wg-nav-btn" id="wgGuessPrev">◀ 이전</button>
+          <button type="button" class="wg-nav-btn next" id="wgGuessNext">다음 ▶</button>
+        </div>
+      </div>
+
+      <!-- 5) 🤸 몸으로 말해요: 팀 선택 -->
+      <div class="wg-screen wg-charpick" id="wgCharPick" hidden>
+        <div class="wg-top">
+          <button type="button" class="wg-back" id="wgCharPickBack">← 뒤로가기</button>
+          <span class="wg-step" id="wgCharPickStep">🤸 몸으로 말해요</span>
+        </div>
+        <div class="wg-pick">
+          <h3 class="wg-h">어느 팀이 먼저 할까요?</h3>
+          <p class="wg-sub" id="wgCharPickSub">팀을 고르면 3, 2, 1 카운트다운 뒤 시작해요</p>
+          <div class="wg-char-teams" id="wgCharTeams"></div>
+        </div>
+      </div>
+
+      <!-- 6) 🤸 몸으로 말해요 인게임 -->
+      <div class="wg-screen wg-play charade" id="wgCharade" hidden>
+        <div class="wg-play-top">
+          <button type="button" class="wg-back" id="wgCharadeBack">← 뒤로가기</button>
+          <span class="wg-turn" id="wgCharTeam">🤸 1팀</span>
+          <b class="wg-turn-score" id="wgCharScore">0점</b>
+          <b class="wg-prog" id="wgCharProg">1 / 10</b>
+          <button type="button" class="wg-score-btn" id="wgCharScoreBtn">📊 점수 현황</button>
+        </div>
+        <div class="wg-timer-row" id="wgTimerRow">
+          <span class="wg-timer-clock" id="wgTimerClock">1:00</span>
+          <button type="button" class="wg-timer-btn go" id="wgTimerToggle">▶ 시작</button>
+          <button type="button" class="wg-timer-btn reset" id="wgTimerReset">↺ 초기화</button>
+        </div>
+        <div class="wg-stage" id="wgCharStage">
+          <div class="wg-card-wrap">
+            <button type="button" class="wg-card" id="wgCharCard" aria-label="카드를 눌러 단어 보기">
+              <span class="wg-card-inner">
+                <span class="wg-face wg-back">
+                  <span class="wg-back-frame"></span>
+                  <span class="wg-back-emblem">🤸</span>
+                  <span class="wg-back-text">몸으로 말해요</span>
+                  <span class="wg-back-tap">카드를 눌러 주세요</span>
+                </span>
+                <span class="wg-face wg-front">
+                  <span class="wg-front-topic" id="wgCharTopicTag">🍎 과일</span>
+                  <span class="wg-front-emoji" id="wgCharEmoji">🍎</span>
+                  <span class="wg-char-word" id="wgCharWord">사과</span>
+                  <span class="wg-front-tip" id="wgCharTip">카드를 눌러 단어를 열어요</span>
+                </span>
+              </span>
+            </button>
+            <div class="wg-under charade">
+              <button type="button" class="wg-act-btn right" id="wgCharCorrect">⭕ 정답</button>
+              <button type="button" class="wg-act-btn pass" id="wgCharPass">⏭️ 패스</button>
+            </div>
+          </div>
+        </div>
+        <div class="wg-nav">
+          <button type="button" class="wg-nav-btn" id="wgCharPrev">◀ 이전</button>
+          <button type="button" class="wg-nav-btn next" id="wgCharNext">다음 ▶</button>
+        </div>
+      </div>
+
+      <!-- 3, 2, 1 카운트다운 -->
+      <div class="wg-count" id="wgCount" aria-hidden="true" hidden><b id="wgCountNum">3</b></div>
+
+      <!-- 📊 점수 현황 모달 -->
+      <div class="wg-modal" id="wgScoreModal" role="dialog" aria-modal="true" aria-labelledby="wgScoreTitle" hidden>
+        <div class="wg-mcard">
+          <div class="wg-mhead"><h3 id="wgScoreTitle">📊 점수 현황</h3><button type="button" class="wg-mx" id="wgScoreClose" aria-label="닫기">✕</button></div>
+          <p class="wg-msub" id="wgScoreSub">잘못 줬으면 옆의 − / + 로 바로 고칠 수 있어요</p>
+          <div class="wg-score-list" id="wgScoreList"></div>
+          <button type="button" class="wg-mok" id="wgScoreOk">확인</button>
+        </div>
+      </div>
+
+      <!-- 🏆 최종 · 라운드 순위 -->
+      <div class="wg-modal wg-rank" id="wgRankModal" role="dialog" aria-modal="true" aria-labelledby="wgRankTitle" hidden>
+        <div class="wg-rank-card" id="wgRankCard">
+          <span class="wg-rank-ico" id="wgRankIco">⏰</span>
+          <h3 class="wg-rank-title" id="wgRankTitle">⏰ 시간 종료!</h3>
+          <p class="wg-rank-sub" id="wgRankSub">1팀 차례 끝!</p>
+          <div class="wg-rank-list" id="wgRankList"></div>
+          <div class="wg-rank-acts" id="wgRankGuessActs" hidden>
+            <button type="button" class="wg-rank-edit" id="wgRankEdit">✏️ 점수 수정</button>
+            <button type="button" class="wg-rank-home" id="wgRankHome">🏠 메인메뉴</button>
+          </div>
+          <div class="wg-rank-acts" id="wgRankCharActs" hidden>
+            <button type="button" class="wg-rank-next" id="wgRankNextTeam">➡️ 다음 팀</button>
+            <button type="button" class="wg-rank-home" id="wgRankHomeChar">🏠 메인메뉴로</button>
+          </div>
+        </div>
+      </div>
     </section>
   </section>
 </main>
@@ -3586,8 +4334,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=30"></script>
-<script src="js/sfx.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/core.js?v=31"></script>
+<script src="js/sfx.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

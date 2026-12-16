@@ -526,6 +526,65 @@ with sync_playwright() as p:
     pg.click("#wgScoreOk")
     check("콘솔 오류 0", len(errs) == 0, str(errs[:3]))
 
+    # ---------------------------------------------------------------- 팀 모드 완주
+    section("11. 팀 모드 완주 — 최종 점수표(공동 등수) · 개인전 몸으로 말해요 완료")
+    pg.evaluate("() => localStorage.clear()")
+    pg.reload(wait_until="load")
+    pg.wait_for_function("() => window.CircuitPickTest", timeout=10000)
+    open_word(pg)
+    goto_setup(pg, "guess", "animal")
+    pg.fill("#wgCountVal", "3")
+    pg.locator("#wgCountVal").blur()
+    pg.wait_for_timeout(120)
+    pg.click("#wgStartBtn")
+    wait_screen(pg, "guess")
+    wait_count_done(pg)
+    for i in range(3):
+        pg.click("#wgGuessCard")
+        pg.wait_for_timeout(650)
+        pg.click("#wgAnswerBtn")
+        pg.wait_for_timeout(200)
+        pg.click(f"#wgTeamAward .wg-award-btn[data-team='t{(i % 2) + 1}']")
+        pg.wait_for_timeout(700)
+    rk = w(pg)["rank"]
+    check("팀 모드: 마지막 팀 버튼 뒤 자동으로 최종 점수표", rk["shown"] and "최종 점수표" in rk["title"], rk["title"])
+    check("팀 모드: 최종 점수표에 ✏️ 점수 수정 · 🏠 메인메뉴", rk["guessActs"] and "메인메뉴" in pg.inner_text("#wgRankHome"))
+    pg.click("#wgRankEdit")
+    pg.wait_for_timeout(250)
+    check("최종 점수표에서 점수 수정 → 순위표 즉시 갱신", w(pg)["scoreModal"]["shown"])
+    pg.click("#wgScoreList .wg-score-row[data-team='t2'] .wg-sr-step.plus")
+    pg.wait_for_timeout(200)
+    rk = w(pg)["rank"]
+    check("점수 수정이 순위표에 바로 반영", rk["shown"] and len(rk["rows"]) == 2, str(rk["rows"])[:80])
+    pg.click("#wgScoreClose")
+    pg.click("#wgRankHome")
+    wait_screen(pg, "menu")
+    # 개인전 몸으로 말해요 완주
+    goto_setup(pg, "charades", "thing")
+    pg.fill("#wgCountVal", "3")
+    pg.locator("#wgCountVal").blur()
+    pg.click("#wgTeamNone")
+    pg.wait_for_timeout(150)
+    pg.click("#wgStartBtn")
+    wait_screen(pg, "charade")
+    wait_count_done(pg)
+    pg.wait_for_timeout(600)
+    for i in range(3):
+        pg.click("#wgCharCard")
+        pg.wait_for_timeout(650)
+        if i < 2:
+            pg.click("#wgCharCorrect")
+            pg.wait_for_timeout(250)
+        else:
+            pg.click("#wgCharNext")
+            pg.wait_for_timeout(300)
+    rk = w(pg)["rank"]
+    check("개인전 몸으로 말해요: 끝나면 🎉 완료! 요약", rk["shown"] and "완료" in rk["title"], rk["title"])
+    check("개인전 완료 요약에 맞힌 개수 표시", "2개" in pg.inner_text("#wgRankList"), pg.inner_text("#wgRankList"))
+    check("개인전 완료: 🏠 메인메뉴로 만", pg.is_hidden("#wgRankNextTeam"))
+    pg.click("#wgRankHomeChar")
+    wait_screen(pg, "menu")
+
     # ---------------------------------------------------------------- 마무리
     section("결과")
     ok_n = sum(1 for r in results if r[1])

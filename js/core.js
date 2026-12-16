@@ -1057,6 +1057,19 @@
   }
 
   /* =========================================================
+   * 6-2b. 🎚️ 타바타 상단 진행 바 표시 규칙 (v43)
+   *   위쪽 흰 바(#tabLive: 🎵 음악 볼륨 · ⏩ 노래 구간 · 🎧 곡 제목)는
+   *   타바타가 달리거나 일시정지일 때만 보입니다.
+   *   ⚙️ 설정 패널이 열려 있으면 아래 '배경음악' 슬라이더(#tabVol · #tabSeek)와
+   *   같은 값의 슬라이더가 두 세트로 겹쳐 보이므로 위쪽 바는 숨깁니다.
+   * ======================================================= */
+  function tabataLiveShown(st) {
+    st = st || {};
+    if (!(st.running || st.paused)) return false;
+    return !st.cfgOpen;
+  }
+
+  /* =========================================================
    * 6-3. 카드 → 타바타 이어하기 (연결 큐)
    *   뽑아서 뒤집은 카드를 순서 그대로(1..N) 타바타 라운드에 연결합니다.
    *   큐가 2바퀴 이상이면 (round - 1) % N 으로 처음 동작부터 다시 이어집니다.
@@ -3619,6 +3632,8 @@
     tabataStateAt: tabataStateAt,
     tabataCues: tabataCues,
     tabataBadge: tabataBadge,
+    /* 🎚️ v43 — 상단 진행 바 표시(달리는 중·일시정지 + 설정 접힘) */
+    tabataLiveShown: tabataLiveShown,
 
     tabataQueueFromCards: tabataQueueFromCards,
     tabataQueueIndex: tabataQueueIndex,

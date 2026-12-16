@@ -4080,10 +4080,11 @@
 
   /* v40 — 타바타 진행 중 상단 흰색 설정 바 안의 한 줄 조절 바
      · 🎵 음악 볼륨(0~100%) : 설정 화면의 #tabVol 과 같은 값(App.tabata.volume · 기기별 localStorage)
-     · ⏩ 노래 타이밍(시크바) : 진행·일시정지 중 모두 audio.currentTime 을 즉시 옮깁니다 */
+     · ⏩ 노래 타이밍(시크바) : 진행·일시정지 중 모두 audio.currentTime 을 즉시 옮깁니다
+     · 🎚️ v43 — ⚙️ 설정이 열려 있으면 이 바는 숨깁니다(아래 배경음악 슬라이더와 중복 방지) */
   function renderTabataLive() {
     if (!el.tabLive) return;
-    var active = !!(Tab.running || Tab.paused);
+    var active = C.tabataLiveShown({ running: Tab.running, paused: Tab.paused, cfgOpen: tabCfgOpen() });
     if (el.tabLive.hidden === active) el.tabLive.hidden = !active;
     if (!active) return;
     var pct = Math.round(Math.max(0, Math.min(1, num(App.tabata.volume, 0.7))) * 100);

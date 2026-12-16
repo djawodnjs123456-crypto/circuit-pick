@@ -1942,6 +1942,19 @@
     return [s.tabata.songId, s.tabata.ytVideoId, s.tabata.beat];
   })(), ['s123', YT, { idx: 4, auto: true, shuffle: false, on: false }]);
 
+  /* ---------------- 🎚️ v43 — 타바타 상단 진행 바 표시 규칙 ---------------- */
+  /* 위쪽 #tabLive 는 달리는 중·일시정지에만, 그리고 ⚙️ 설정이 접힐 때만 보입니다. */
+  eq('v43: 준비 상태에서는 상단 진행 바 숨김', C.tabataLiveShown({ running: false, paused: false, cfgOpen: false }), false);
+  eq('v43: 설정 열림 + 준비 상태 → 숨김', C.tabataLiveShown({ running: false, paused: false, cfgOpen: true }), false);
+  eq('v43: 달리는 중 + 설정 접힘 → 보임', C.tabataLiveShown({ running: true, paused: false, cfgOpen: false }), true);
+  eq('v43: 달리는 중 + 설정 열림 → 숨김(슬라이더 중복 방지)', C.tabataLiveShown({ running: true, paused: false, cfgOpen: true }), false);
+  eq('v43: 일시정지 + 설정 열림 → 숨김', C.tabataLiveShown({ running: true, paused: true, cfgOpen: true }), false);
+  eq('v43: 일시정지 + 설정 접힘 → 보임', C.tabataLiveShown({ running: true, paused: true, cfgOpen: false }), true);
+  eq('v43: 인자 없으면 숨김', C.tabataLiveShown(), false);
+  eq('v43: 어느 상태에서도 설정만 열려 있으면 안 보임', [true, false].map(function (pz) {
+    return C.tabataLiveShown({ running: true, paused: pz, cfgOpen: true });
+  }), [false, false]);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

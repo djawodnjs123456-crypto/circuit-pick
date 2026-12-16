@@ -3969,7 +3969,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.42 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.43 🔄</span>
     </div>
   </section>
 
@@ -4078,7 +4078,9 @@
           <button type="button" data-view="stations" aria-pressed="false" title="1번~N번 고깔을 한눈에 (V)">🚩 구역별 전체</button>
         </div>
       </div>
-      <!-- v40 — 타바타 진행 중 상단 흰색 바 안의 한 줄 조절 바 (음악 볼륨 · 노래 타이밍) -->
+      <!-- v40 — 타바타 진행 중 상단 흰색 바 안의 한 줄 조절 바 (음악 볼륨 · 노래 타이밍)
+           🎚️ v43 — ⚙️ 설정(#tabCfg)이 열려 있으면 이 바는 숨김 → 아래 '배경음악' 슬라이더 한 세트만 보입니다.
+           · js/app.js renderTabataLive() → C.tabataLiveShown({running, paused, cfgOpen}) -->
       <div class="tab-live" id="tabLive" hidden>
         <label class="tl-row tl-vol" for="tabLiveVol">
           <span class="tl-ico" aria-hidden="true">🎵</span><span class="tl-lab">음악</span>
@@ -4957,10 +4959,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=42"></script>
-<script src="js/core.js?v=42"></script>
-<script src="js/sfx.js?v=42"></script>
-<script src="js/bgm.js?v=42"></script>
-<script src="js/app.js?v=42"></script>
+<script src="js/word-art.js?v=43"></script>
+<script src="js/core.js?v=43"></script>
+<script src="js/sfx.js?v=43"></script>
+<script src="js/bgm.js?v=43"></script>
+<script src="js/app.js?v=43"></script>
 </body>
 </html>

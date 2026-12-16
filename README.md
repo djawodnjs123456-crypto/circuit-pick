@@ -138,6 +138,10 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v43 · 🎚️ 타바타 `⚙️ 설정` 열면 위쪽 슬라이더는 숨김(중복 제거)**
+  - 진행 중 `⚙️ 설정`을 열면 위쪽 흰 바(`#tabLive`: 🎵 음악 · ⏩ 노래 구간 · 🎧 곡 제목)와 아래 `배경음악` 슬라이더가 **같은 값으로 두 세트** 겹쳐 보이던 문제를 고쳤습니다.
+  - 이제 위쪽 흰 바는 **타바타가 달리거나 일시정지일 때 + `⚙️ 설정`이 접혀 있을 때만** 보이고, 설정을 열면 **`배경음악` 슬라이더 한 세트만** 보입니다(둘은 같은 값이라 기능은 그대로).
+  - 미리보기·실행 직후·`⏹ 초기화` 뒤처럼 설정이 열려 있는 순간에도 위쪽 바는 나오지 않습니다.
 - **v42 · 🎧 타바타 기본 비트 10곡 · 🔁 자동 다음 곡 · 🔀 셔플**
   - 앱에 기본 내장된 워크아웃 비트 10곡을 골라 바로 재생하고, 곡이 끝나면 다음 곡(셔플이면 무작위)으로 이어집니다.
   - 폰에서 곡·자동·셔플을 바꾸면 PC(TV)도 같은 곡으로 바뀌고, PC에서 곡이 넘어가도 폰이 같은 곡을 봅니다.
@@ -400,11 +404,12 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v42 · 그림 35장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v43 · 그림 35장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 861개 (v42 기본 비트 21개 추가)
+   ├─ test-core.js       단위 테스트 869개 (v43 상단 진행 바 표시 규칙 8개 추가)
+   ├─ verify-v43-slider.py 🎚️ v43 2기기(1280×720 + 390×844) Playwright 검증 36가지 (설정 열림 = 위쪽 #tabLive 숨김 · 볼륨 슬라이더 1세트만 · 진행 중/일시정지/초기화/값 동기 · 넘침 0 · 콘솔 오류 0)
    ├─ verify-v42-beats.py 🎧 v42 2기기(1280×720 + 390×844) Playwright 검증 60가지 (10곡 파일 200·프리캐시 제외 · 01~10 목록·기본 선택 · ▶ 재생·상단 곡 제목/시크/볼륨 · 곡 끝→다음 곡(순서·10→01·셔플·자동 OFF 반복) · MP3·유튜브 상호 배타 · beat 스냅샷 실시간 연동 · 넘침 0 · 콘솔 오류 0)
    ├─ verify-v41-youtube.py 🔗 v41 2기기(1280×720 + 390×844) Playwright 검증 110가지 (유튜브 URL 형식·적용/해제 · ▶/⏸/⏹ · 볼륨·시크바·음소거·덕킹 · 101/150 안내 · ytVideoId/ytSeek 실시간 연동 · MP3 전환 회귀 · 실제 IFrame API 지연 로드/ready/playsinline · 넘침 0 · 콘솔 오류 0)
    ├─ verify-v40-sync-sfx.py 🔊 v40 2기기(1280×720 + 390×844) Playwright 검증 66가지 (수신 기기 효과음 · 최초 입장 무음 · BOSS 뒤집기 · 주사위 · 뽑기 등수·꽝 · 피구 · 기기별 음소거 독립 · 타바타 진행 바 볼륨/시크바 · 넘침 0 · 콘솔 오류 0)
@@ -436,6 +441,8 @@ python3 tests/verify-v28-dodge.py # ⚡ 초능력 피구 v28 — ⚔️ VS 보�
 python3 tests/verify-v30-dodge.py # ⚡ 초능력 피구 v30 — 📖 카드 설명 28장 도감 · ⏱ 경기 타이머 · 일시정지 시 카드 타이머 동시 정지/재개 · 폰↔PC 연동 (약 1분)
 python3 tests/verify-v38-rename.py # ✏️ 종목 이름 바꾸기 v38 — ✏️ 저장·취소·원래대로·카드/타바타 반영·390·1280 (약 25초)
 python3 tests/verify-v39-sync.py # 📡 2기기 실시간 연동 v39 — 뒤로가기·모드·탭 1클릭·되돌려짐 차단 (약 25초 · 실제 Firebase 테스트 방 9919)
+python3 tests/verify-v43-slider.py # 🎚️ v43 타바타 설정 열림 시 위쪽 슬라이더 숨김 — 2기기 슬라이더 중복 0·값 동기 (약 15초 · 실제 Firebase 테스트 방 9933)
+python3 tests/verify-v43-slider.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v42-beats.py # 🎧 v42 타바타 기본 비트 10곡·자동 다음 곡·셔플 — 10곡 파일·재생·곡 넘김·셔플·상호 배타·2기기 연동 (약 45초 · 실제 Firebase 테스트 방 9932)
 python3 tests/verify-v41-youtube.py # 🔗 v41 타바타 유튜브 링크 — 파서·적용/해제·재생·볼륨/시크바/덕킹·101/150 안내·2기기 ytVideoId 연동·실제 IFrame API (약 45초 · 실제 Firebase 테스트 방 9921)
 python3 tests/verify-v41-youtube.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

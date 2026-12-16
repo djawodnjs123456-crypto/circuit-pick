@@ -650,11 +650,13 @@ with sync_playwright() as p:
     check("PC 1280×720 유튜브 화면 스크린샷 저장", os.path.isfile(shot) and os.path.getsize(shot) > 20000, shot)
     print("   screenshot:", shot)
 
-    # 진짜 임베드 막힌 영상 (dQw4w9WgXcQ → onError 150) — 실제 경로 확인
+    # 진짜 임베드 막힌 영상 (dQw4w9WgXcQ → onError 150) — 플레이어를 새로 만들어 실제 경로 확인
+    real.click("#tabYtClear")
+    real.wait_for_timeout(400)
     real.fill("#tabYtUrl", "https://youtu.be/dQw4w9WgXcQ")
     real.click("#tabYtApply")
     try:
-        real.wait_for_function("() => !!CircuitPickTest.state().music.ytError", timeout=12000)
+        real.wait_for_function("() => !!CircuitPickTest.state().music.ytError", timeout=15000)
     except Exception:
         pass
     real.wait_for_timeout(400)

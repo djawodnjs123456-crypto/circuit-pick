@@ -186,6 +186,7 @@ with sync_playwright() as p:
         pg.locator("#wgCatalogTabs .wg-cat-tab").nth(tab).click()
         pg.wait_for_timeout(350)
         st = w(pg)["catalog"]
+        pg.wait_for_function("""(n) => { const l = document.querySelectorAll('#wgCatalogGrid img.wg-cat-art'); return l.length === n && Array.from(l).every(i => i.complete && i.naturalWidth > 0); }""", arg=n_img, timeout=10000)
         ok_imgs = imgs_ok(pg, "#wgCatalogGrid img.wg-cat-art")
         badges = pg.evaluate("() => { const c = document.querySelectorAll('#wgCatalogGrid .wg-cat-card'); return {cards: c.length, badge: Array.from(c).every(x => /쉬움|보통|어려움/.test((x.querySelector('.wg-cat-diff')||{}).textContent||'')), word: Array.from(c).every(x => (x.querySelector('.wg-cat-word')||{}).textContent)}; }")
         check(f"{topic} 탭: 카드 100개 · 그림 {n_img}개 · 단어·난이도 배지 모두 있음",

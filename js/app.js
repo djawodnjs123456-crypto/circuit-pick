@@ -5830,7 +5830,7 @@
     finishTimer: 0,
     lastElapsed: 0,
     timer: { status: 'idle', leftMs: 0, endsAt: 0, loop: 0, lastSec: -1 },
-    turnTeam: '',
+    turnTeam: '', usedIds: {},
     doneTeams: [],
     prevRanks: null,
     roundEnded: false,
@@ -5932,7 +5932,7 @@
     clearTimeout(Wg.timer.loop);
     Wg.timer.status = 'idle'; Wg.timer.leftMs = 0; Wg.timer.endsAt = 0; Wg.timer.lastSec = -1;
     Wg.questions = []; Wg.qstate = []; Wg.qi = 0;
-    Wg.turnTeam = ''; Wg.doneTeams = []; Wg.prevRanks = null; Wg.roundEnded = false; Wg.rankKind = '';
+    Wg.turnTeam = ''; Wg.doneTeams = []; Wg.prevRanks = null; Wg.roundEnded = false; Wg.rankKind = ''; Wg.usedIds = {};
     if (el.wgScoreModal) el.wgScoreModal.hidden = true;
     if (el.wgRankModal) el.wgRankModal.hidden = true;
     wordSetScreen('menu');
@@ -6067,6 +6067,7 @@
     clearTimeout(Wg.timer.loop);
     Wg.timer.status = 'idle'; Wg.timer.lastSec = -1;
     wordResetScores();
+    Wg.usedIds = {};
     wordBuildQuestions();
     Wg.turnTeam = ''; Wg.doneTeams = []; Wg.prevRanks = null; Wg.roundEnded = false; Wg.rankKind = '';
     if (el.wgScoreModal) el.wgScoreModal.hidden = true;
@@ -6125,6 +6126,18 @@
 
   /* ---------- 🔤 단어 맞추기 ---------- */
   /* 문제를 바꿀 때는 애니메이션 없이 바로 뒷면으로 (다음 단어가 절대 보이지 않게) */
+  /* 카드 앞면 그림 — 직접 그린 SVG가 있으면 그것을, 없으면 이모지를 씁니다 */
+  function wordArtInto(node, q) {
+    if (!node || !q) return;
+    var art = q.svg || (C.wordArt ? C.wordArt(q.word) : '');
+    if (art) { node.innerHTML = art; node.classList.add('has-art'); }
+    else { node.textContent = q.emoji; node.classList.remove('has-art'); }
+    if (node.firstChild && node.firstChild.setAttribute) {
+      node.firstChild.setAttribute('aria-label', q.word);
+      node.firstChild.setAttribute('role', 'img');
+    }
+  }
+
   function wordSnapCard(node) {
     if (!node) return;
     node.classList.add('snap');
@@ -6146,7 +6159,7 @@
     el.wgGuessCard.classList.toggle('open', !!st.revealed);
     el.wgGuessCard.classList.toggle('busy', Wg.counting);
     el.wgGuessTopicTag.textContent = wordTopicLabel(q.topic);
-    el.wgGuessEmoji.textContent = q.emoji;
+    wordArtInto(el.wgGuessEmoji, q);
     var n = C.wordCharCount(q.word);
     // 글자수 동그라미 — 최대 3개 (4글자 이상은 3개 + …)
     el.wgGuessChars.style.setProperty('--n', n);
@@ -6302,13 +6315,13 @@
     var q = wordCur(), st = wordCurState();
     if (!q || !st) return;
     var w = App.word, teamless = wordTeamless();
-    var list = C.wordQuizHints(q);
+    var list = C.wordQuizHints(q, App.word.topic === 'random');
     var shown = Math.min(st.hints || 0, list.length);
     el.wgQuizMeta.textContent = wordTopicLabel(w.topic) + ' · ' + wordDiffLabel(w.diff);
     el.wgQuizProg.textContent = (Wg.qi + 1) + ' / ' + Wg.questions.length;
     if (el.wgQuizScoreBtn) el.wgQuizScoreBtn.hidden = teamless;
     el.wgQuizTopicTag.textContent = wordTopicLabel(q.topic);
-    el.wgQuizEmoji.textContent = q.emoji;
+    wordArtInto(el.wgQuizEmoji, q);
     el.wgQuizAnswer.textContent = q.word;
     el.wgQuizAnswer.style.setProperty('--n', C.wordCharCount(q.word));
     if (st.answer) {
@@ -6358,7 +6371,7 @@
   function wordQuizHint() {
     var q = wordCur(), st = wordCurState();
     if (!q || !st || st.answer) return;
-    var list = C.wordQuizHints(q);
+    var list = C.wordQuizHints(q, App.word.topic === 'random');
     if ((st.hints || 0) >= list.length) return;
     st.hints = (st.hints || 0) + 1;
     Sfx.wordHint();
@@ -6591,6 +6604,11 @@
     Wg.turnTeam = teamId;
     Wg.solved = 0;
     Wg.qi = 0;
+    /* 🤸 몸으로 말해요 — 팀이 바뀌면 아직 안 나온 단어부터 새로 뽑습니다 */
+    if (App.word.mode === 'charades') {
+      Wg.questions = C.pickWordQuestions(App.word.topic, App.word.diff, App.word.count, Math.random, Wg.usedIds);
+      Wg.questions.forEach(function (q) { Wg.usedIds[q.id] = 1; });
+    }
     Wg.qstate = Wg.questions.map(function () { return wordFreshState(); });
     /* 이번 턴이 끝난 뒤 '이전 턴 대비' 등수 변동을 보여 주려고 시작 전 순위를 기억 (첫 턴은 없음) */
     Wg.prevRanks = (!teamless && Wg.doneTeams.length) ? C.wordRankMap(App.word.teams) : null;
@@ -6710,7 +6728,7 @@
     var lock = Wg.counting || Wg.roundEnded;
     el.wgCharCard.classList.toggle('busy', lock);
     el.wgCharTopicTag.textContent = wordTopicLabel(q.topic);
-    el.wgCharEmoji.textContent = q.emoji;
+    wordArtInto(el.wgCharEmoji, q);
     el.wgCharWord.textContent = q.word;
     el.wgCharWord.style.setProperty('--n', C.wordCharCount(q.word));
     el.wgCharTip.textContent = st.revealed ? '' : '카드를 눌러 단어를 열어요';
@@ -6956,7 +6974,7 @@
       quiz: {
         hintCount: el.wgQuizHints ? el.wgQuizHints.children.length : 0,
         hints: el.wgQuizHints ? $$('#wgQuizHints .wg-quiz-hint span').map(function (s) { return s.textContent; }) : [],
-        hintTotal: q ? C.wordQuizHints(q).length : 0,
+        hintTotal: q ? C.wordQuizHints(q, App.word.topic === 'random').length : 0,
         hintBtn: el.wgQuizHintBtn ? el.wgQuizHintBtn.textContent : '',
         emptyShown: !!(el.wgQuizEmpty && !el.wgQuizEmpty.hidden),
         cardShown: !!(el.wgQuizCard && !el.wgQuizCard.hidden),

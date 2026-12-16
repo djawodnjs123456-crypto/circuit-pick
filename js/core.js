@@ -843,6 +843,81 @@
     return normalizeTabata({});
   }
 
+  /* =========================================================
+   * 6-3. 🎧 기본 비트 10곡 (v42)
+   *   · 앱에 미리 넣어 둔 저작권 0% 워크아웃 비트 — MP3·유튜브 없이 바로 재생
+   *   · 파일: audio/tabata_bgm_01.mp3 ~ audio/tabata_bgm_10.mp3 (앱과 같은 위치 기준 상대 경로)
+   *   · idx 1~10 · auto(곡이 끝나면 다음 곡, 기본 ON) · shuffle(🔀 다음 곡을 무작위로, 기본 OFF) · on(지금 배경음악이 기본 비트인지)
+   * ======================================================= */
+  var BEATS = [
+    { n: 1, name: '하드 EDM 드랍', bpm: '128 BPM' },
+    { n: 2, name: '빅룸·덥스텝', bpm: '140 BPM' },
+    { n: 3, name: '드럼앤베이스 172', bpm: '172 BPM' },
+    { n: 4, name: '일렉트로 브레이크', bpm: '126 BPM' },
+    { n: 5, name: '트랩 짐 하이프', bpm: '150 BPM' },
+    { n: 6, name: '사이트랜스', bpm: '140 BPM' },
+    { n: 7, name: '퓨처 바운스', bpm: '128 BPM' },
+    { n: 8, name: '하드스타일', bpm: '150 BPM' },
+    { n: 9, name: '록·일렉트로', bpm: '135 BPM' },
+    { n: 10, name: '페스티벌 앤섬', bpm: '128 BPM' }
+  ];
+
+  var BEAT_RANGE = { min: 1, max: BEATS.length, def: 1 };
+
+  function beatNumber(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n) || n < BEAT_RANGE.min) return BEAT_RANGE.def;
+    if (n > BEAT_RANGE.max) return BEAT_RANGE.max;
+    return n;
+  }
+
+  function beatInfo(n) {
+    return BEATS[beatNumber(n) - 1];
+  }
+
+  /* 화면·버튼에 쓰는 이름 — "01 하드 EDM 드랍" */
+  function beatTitle(n) {
+    var b = beatInfo(n);
+    var no = b.n < 10 ? ('0' + b.n) : String(b.n);
+    return no + ' ' + b.name;
+  }
+
+  /* 앱 안에서의 파일 경로 (문서 위치 기준 상대 경로 — PRO는 app/audio 로 자동 해석) */
+  function beatFile(n) {
+    var b = beatNumber(n);
+    return 'audio/tabata_bgm_' + (b < 10 ? ('0' + b) : String(b)) + '.mp3';
+  }
+
+  function isBeatFile(v) {
+    return typeof v === 'string' && /^audio\/tabata_bgm_(0[1-9]|10)\.mp3$/.test(v);
+  }
+
+  /* {idx, auto, shuffle, on} 을 범위에 맞게 정리 — auto 는 기본 ON, shuffle·on 은 기본 ON/OFF */
+  function normalizeBeat(v) {
+    v = (v && typeof v === 'object') ? v : {};
+    return {
+      idx: beatNumber(v.idx),
+      auto: (v.auto === undefined || v.auto === null) ? true : !!v.auto,
+      shuffle: !!v.shuffle,
+      on: (v.on === undefined || v.on === null) ? true : !!v.on
+    };
+  }
+
+  /* 곡이 끝났을 때 다음 곡 — 순서대로면 01→02…→10→01, 셔플이면 같은 곡만 피한 무작위
+     rnd 를 넣으면 결정적으로 셀 수 있습니다(단위 테스트). */
+  function beatNext(cur, shuffle, rnd) {
+    var n = BEATS.length;
+    var c = beatNumber(cur);
+    if (!shuffle) return (c % n) + 1;
+    var r = (typeof rnd === 'function') ? rnd : Math.random;
+    var x = r();
+    if (!isFinite(x) || x < 0) x = 0;
+    if (x >= 0.999999) x = 0.999999;
+    var pick = Math.floor(x * (n - 1)) + 1;   /* 1 ~ n-1 */
+    if (pick >= c) pick += 1;                  /* 지금 곡은 건너뜀 → 1 ~ n 중 c 가 아닌 값 */
+    return pick;
+  }
+
   /* 타임라인: 준비 + 라운드별 운동/휴식 단계 (초 단위 offset 포함) */
   function tabataTimeline(settings) {
     var s = normalizeTabata(settings);
@@ -2241,6 +2316,7 @@
     var offset = Number(t.offset);
     var ysk = (t.ytSeek && typeof t.ytSeek === 'object') ? t.ytSeek : {};
     var yskPos = Number(ysk.pos), yskAt = Number(ysk.at);
+    var beat = normalizeBeat(t.beat);
     var diceVal = Math.round(Number(d.value));
     var diceAt = Number(d.at);
     var diceMin = Math.round(Number(d.min));
@@ -2272,6 +2348,13 @@
         ytSeek: {
           pos: isFinite(yskPos) && yskPos > 0 ? Math.round(yskPos * 10) / 10 : 0,
           at: isFinite(yskAt) && yskAt > 0 ? Math.round(yskAt) : 0
+        },
+        /* 🎧 v42: 기본 비트 10곡 — 지금 고른 곡·자동 다음 곡·셔플·켜짐까지 폰↔PC 동기화 */
+        beat: {
+          idx: beat.idx,
+          auto: beat.auto,
+          shuffle: beat.shuffle,
+          on: beat.on
         }
       },
       /* 🎲 주사위: 나온 숫자(1~99) · 숫자 범위(min~max)와 굴린 시각 — 폰에서 굴리면 PC도 같이 굴러갑니다 */
@@ -3524,6 +3607,14 @@
     TABATA: TABATA,
     tabataDefaults: tabataDefaults,
     normalizeTabata: normalizeTabata,
+    /* 🎧 v42 — 기본 비트 10곡 */
+    BEATS: BEATS,
+    beatInfo: beatInfo,
+    beatTitle: beatTitle,
+    beatFile: beatFile,
+    isBeatFile: isBeatFile,
+    normalizeBeat: normalizeBeat,
+    beatNext: beatNext,
     tabataTimeline: tabataTimeline,
     tabataStateAt: tabataStateAt,
     tabataCues: tabataCues,

@@ -766,6 +766,43 @@
   }
   .tl-val{min-width:34px; text-align:right}
   .tl-time{min-width:70px; text-align:left}
+  /* 🎧 v42 — 진행 중 지금 나오는 곡 이름 (기본 비트·MP3·유튜브) */
+  .tl-row.tl-song{
+    flex:0 1 auto; max-width:min(46vw,280px); font-size:11.5px; font-weight:900; color:#b45309;
+    background:#fffbeb; border-color:#fde68a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:block; line-height:28px;
+  }
+  .tl-row.tl-song[hidden]{display:none}
+
+  /* 🎧 v42 — 기본 비트 10곡 (설정 · 배경음악 영역) */
+  .tab-beat{display:flex; align-items:center; gap:5px 6px; flex:1 1 auto; min-width:0; flex-wrap:wrap}
+  .tab-beat .tb-lab{
+    font-size:11.5px; font-weight:900; color:var(--dim); white-space:nowrap;
+    max-width:min(44vw,250px); overflow:hidden; text-overflow:ellipsis;
+  }
+  .tab-beat .tb-lab.playing{color:#b45309}
+  .tb-pick{display:inline-flex; align-items:center; gap:3px; min-width:0}
+  .tb-arrow{
+    width:26px; height:28px; border-radius:9px; border:1px solid var(--line); background:#fff;
+    color:var(--ink2); font-size:10px; font-weight:900; line-height:1; display:grid; place-items:center;
+    padding:0; cursor:pointer;
+  }
+  .tb-arrow:hover{background:#eef2f7; color:var(--ink)}
+  .tb-arrow:active{transform:scale(.96)}
+  .tb-sel{
+    height:28px; border-radius:9px; border:1px solid var(--line); background:#fff;
+    font:inherit; font-size:11.5px; font-weight:900; color:var(--ink2);
+    padding:0 6px; max-width:min(52vw,200px); min-width:0; cursor:pointer;
+  }
+  .tb-sel:focus{outline:2px solid rgba(212,175,55,.45); outline-offset:1px; border-color:var(--gold)}
+  .tb-tgl{
+    height:28px; padding:0 9px; border-radius:999px; border:1px solid var(--line); background:#f8fafc;
+    font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap; cursor:pointer;
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .tb-tgl:hover{background:#eef2f7; color:var(--ink2)}
+  .tb-tgl.on{background:#111827; border-color:#111827; color:#fff}
+  .tab-beat:not(.on) .tb-lab{opacity:.72}
 
   /* v41 — 🔗 유튜브 링크 입력 · 안내 문구 · 작은 미리보기 플레이어 */
   .tab-yt{display:flex; align-items:center; gap:6px; flex:1 1 100%; min-width:0; flex-wrap:wrap}
@@ -3932,7 +3969,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.41 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.42 🔄</span>
     </div>
   </section>
 
@@ -4053,6 +4090,8 @@
           <b class="tl-time" id="tabLiveTime">0:00 / 0:00</b>
           <input type="range" class="tl-range" id="tabLiveSeek" min="0" max="0" step="1" value="0" aria-label="타바타 진행 중 노래 재생 위치" />
         </span>
+        <!-- 🎧 v42 — 지금 나오는 곡 (곡이 바뀌면 바로 갱신) -->
+        <span class="tl-row tl-song" id="tabLiveSong" hidden>🎧 01 하드 EDM 드랍</span>
       </div>
       <div class="tab-cfg" id="tabCfg">
       <div class="tab-grp">
@@ -4090,6 +4129,17 @@
       </div>
       <div class="tab-music">
         <span class="set-label">배경음악</span>
+        <!-- 🎧 v42 — 기본 비트 10곡 (MP3·유튜브 없이 바로 · 곡이 끝나면 이어서) -->
+        <div class="tab-beat" id="tabBeatRow">
+          <span class="tb-lab" id="tabBeatNow">🎧 기본 비트</span>
+          <span class="tb-pick">
+            <button type="button" class="tb-arrow" id="tabBeatPrev" aria-label="이전 기본 비트" title="이전 곡">◀</button>
+            <select class="tb-sel" id="tabBeatSel" aria-label="기본 비트 10곡 고르기" title="기본 비트 10곡"></select>
+            <button type="button" class="tb-arrow" id="tabBeatNext" aria-label="다음 기본 비트" title="다음 곡">▶</button>
+          </span>
+          <button type="button" class="tb-tgl on" id="tabBeatAuto" role="switch" aria-checked="true" title="곡이 끝나면 다음 곡으로 이어서 재생 (끄면 고른 곡만 반복)">🔁 자동 다음 곡</button>
+          <button type="button" class="tb-tgl" id="tabBeatShuffle" role="switch" aria-checked="false" title="다음 곡을 무작위로 (같은 곡은 피함)">🔀 셔플</button>
+        </div>
         <button class="bbtn gold tab-song-btn" id="tabMusicBtn" title="우리 도장 노래 목록에서 고르기"><span class="tsb-ico">🎵</span><span class="tsb-txt" id="tabSongLabel">노래 고르기</span></button>
         <input type="file" id="tabMusicFile" accept="audio/*" hidden />
         <button class="tab-clear" id="tabMusicClear" title="노래 빼기" aria-label="노래 파일 빼기" disabled>✕</button>
@@ -4907,10 +4957,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=41"></script>
-<script src="js/core.js?v=41"></script>
-<script src="js/sfx.js?v=41"></script>
-<script src="js/bgm.js?v=41"></script>
-<script src="js/app.js?v=41"></script>
+<script src="js/word-art.js?v=42"></script>
+<script src="js/core.js?v=42"></script>
+<script src="js/sfx.js?v=42"></script>
+<script src="js/bgm.js?v=42"></script>
+<script src="js/app.js?v=42"></script>
 </body>
 </html>

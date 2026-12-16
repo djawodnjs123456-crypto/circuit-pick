@@ -1904,6 +1904,44 @@
   eq('연동 v41: 쓰레기 ytSeek 값은 0', C.normalizeSyncState({ tabata: { ytVideoId: YT, ytSeek: { pos: 'x', at: -5 } }, senderId: 's', updatedAt: 5 }).tabata.ytSeek, { pos: 0, at: 0 });
   eq('연동 v41: songId 와 ytVideoId 는 따로 유지', (function () { var s = C.buildSyncState({ tabata: { songId: 's123', ytVideoId: YT } }, 'd', 1); return [s.tabata.songId, s.tabata.ytVideoId]; })(), ['s123', YT]);
 
+  /* ---------------- 🎧 기본 비트 10곡 (v42) ---------------- */
+  eq('기본 비트: 10곡', C.BEATS.length, 10);
+  eq('기본 비트: 번호 1~10', C.BEATS.map(function (b) { return b.n; }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  eq('기본 비트: 스타일 이름 10개 모두 다름', C.BEATS.map(function (b) { return b.name; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).length, 10);
+  eq('기본 비트: 1번 제목', C.beatTitle(1), '01 하드 EDM 드랍');
+  eq('기본 비트: 10번 제목', C.beatTitle(10), '10 페스티벌 앤섬');
+  ok('기본 비트: 제목은 모두 두 자리 번호로 시작', C.BEATS.every(function (b) { return /^[0-9]{2} /.test(C.beatTitle(b.n)); }));
+  eq('기본 비트: 파일 경로 (01 … 10)', [C.beatFile(1), C.beatFile(9), C.beatFile(10)], ['audio/tabata_bgm_01.mp3', 'audio/tabata_bgm_09.mp3', 'audio/tabata_bgm_10.mp3']);
+  eq('기본 비트: 파일 경로 10개 모두 다름', C.BEATS.map(function (b) { return C.beatFile(b.n); }).filter(function (n, i, a) { return a.indexOf(n) === i; }).length, 10);
+  eq('기본 비트: isBeatFile 정상·거부', [C.isBeatFile('audio/tabata_bgm_01.mp3'), C.isBeatFile('audio/tabata_bgm_10.mp3'), C.isBeatFile('audio/tabata_bgm_11.mp3'), C.isBeatFile('audio/quiz_bgm_1.mp3'), C.isBeatFile('blob:http://x/y'), C.isBeatFile(null)], [true, true, false, false, false, false]);
+  eq('기본 비트: 기본값 = 01번 · 자동 다음 곡 ON · 셔플 OFF · 켜짐', C.normalizeBeat(undefined), { idx: 1, auto: true, shuffle: false, on: true });
+  eq('기본 비트: 범위 밖 번호는 1~10 로', [C.normalizeBeat({ idx: 0 }).idx, C.normalizeBeat({ idx: 11 }).idx, C.normalizeBeat({ idx: 'x' }).idx, C.normalizeBeat({ idx: 7.4 }).idx], [1, 10, 1, 7]);
+  eq('기본 비트: 끈 값은 그대로 (false 보존)', C.normalizeBeat({ idx: 3, auto: false, shuffle: true, on: false }), { idx: 3, auto: false, shuffle: true, on: false });
+  eq('기본 비트: 순서대로 01→02 … 10→01', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return C.beatNext(n, false); }), [2, 3, 4, 5, 6, 7, 8, 9, 10, 1]);
+  ok('기본 비트: 셔플은 지금 곡을 피함 (1~10 모두)', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(function (n) {
+    var r = C.beatNext(n, true, seeded(n));
+    return r >= 1 && r <= 10 && r !== n;
+  }));
+  eq('기본 비트: 셔플 결정적 (rnd 0 · 0.999)', [C.beatNext(1, true, function () { return 0; }), C.beatNext(5, true, function () { return 0; }), C.beatNext(5, true, function () { return 0.999; })], [2, 1, 10]);
+  ok('기본 비트: 셔플 200번 모두 지금 곡 아님', (function () {
+    var r = seeded(42), okAll = true;
+    for (var i = 0; i < 200; i++) {
+      var cur = (i % 10) + 1, nx = C.beatNext(cur, true, r);
+      if (nx === cur || nx < 1 || nx > 10) okAll = false;
+    }
+    return okAll;
+  })());
+  var beatSnap = C.buildSyncState({ tabata: { beat: { idx: 5, auto: false, shuffle: true, on: true }, running: true } }, 'devA', 1700000001000);
+  eq('연동 v42: 스냅샷에 기본 비트', beatSnap.tabata.beat, { idx: 5, auto: false, shuffle: true, on: true });
+  eq('연동 v42: 옛 스냅샷에도 기본 비트 기본값', C.buildSyncState({}, 'd', 1).tabata.beat, { idx: 1, auto: true, shuffle: false, on: true });
+  eq('연동 v42: 잘못된 기본 비트 값 정리', C.buildSyncState({ tabata: { beat: { idx: 'zz', auto: 'yes' } } }, 'd', 1).tabata.beat, { idx: 1, auto: true, shuffle: false, on: true });
+  var beatNorm = C.normalizeSyncState({ tabata: { beat: { idx: 9, auto: false, shuffle: true, on: true }, running: true, elapsed: 10 }, senderId: 's', updatedAt: 5 });
+  eq('연동 v42: 받은 스냅샷에 기본 비트 유지', beatNorm.tabata.beat, { idx: 9, auto: false, shuffle: true, on: true });
+  eq('연동 v42: 기본 비트와 유튜브·노래는 따로 유지', (function () {
+    var s = C.buildSyncState({ tabata: { songId: 's123', ytVideoId: YT, beat: { idx: 4, on: false } } }, 'd', 1);
+    return [s.tabata.songId, s.tabata.ytVideoId, s.tabata.beat];
+  })(), ['s123', YT, { idx: 4, auto: true, shuffle: false, on: false }]);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

@@ -62,7 +62,7 @@
     names: {},
     /* 지금 이름을 고치는 중인 종목 id ('' = 없음) */
     editId: '',
-    tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7, display: 'group' },
+    tabata: { workout: 20, rest: 10, rounds: 8, volume: 0.7, display: 'group', beat: { idx: 1, auto: true, shuffle: false, on: true } },
     tabataQueue: [],
     /* 타바타에서 뒤로 나올 때 돌아갈 카드 모드 ('circuit'/'rope', 홈에서 들어왔으면 '') */
     tabataReturnMode: '',
@@ -183,6 +183,8 @@
       App.mix = C.normalizeMix(s.mix);
     } catch (e) {}
     loadTabata();
+    /* 🎧 v42 — 저장된 기본 비트가 켜져 있으면 배경음악은 기본 비트로 시작 (파일은 ▶ 를 누를 때 불러옴) */
+    Tab.beatOn = !!C.normalizeBeat(App.tabata.beat).on;
     App.custom = readModeMap(LS.custom, LS.customV1, function (x) { return x && x.name && x.target; });
     App.disabled = readModeMap(LS.disabled, LS.disabledV1, function (x) { return typeof x === 'string'; });
     App.disabled.circuit = App.disabled.circuit.map(String);
@@ -237,7 +239,9 @@
         rest: n.rest,
         rounds: n.rounds,
         volume: Math.max(0, Math.min(1, num(s.volume, 0.7))),
-        display: C.normalizeTabataView(s.display)
+        display: C.normalizeTabataView(s.display),
+        /* 🎧 v42: 고른 기본 비트·자동 다음 곡·셔플·켜짐 (없으면 01번·자동 ON) */
+        beat: C.normalizeBeat(s.beat)
       };
     } catch (e) {}
   }
@@ -245,7 +249,8 @@
     safeSet(LS.tabata, JSON.stringify({
       workout: App.tabata.workout, rest: App.tabata.rest,
       rounds: App.tabata.rounds, volume: App.tabata.volume,
-      display: C.normalizeTabataView(App.tabata.display)
+      display: C.normalizeTabataView(App.tabata.display),
+      beat: C.normalizeBeat(App.tabata.beat)
     }));
   }
 
@@ -3780,6 +3785,8 @@
     /* 고른 노래 (우리 도장 노래 목록) */
     songId: '',
     songDuration: 0,
+    /* 🎧 v42 — 기본 비트 10곡이 지금 배경음악인지 (MP3·도장 노래·유튜브와는 하나만) */
+    beatOn: false,
     /* 🔗 v41 — 유튜브 링크 재생 (YouTube IFrame Player API · 링크를 넣을 때만 지연 로드) */
     yt: {
       videoId: '', player: null, ready: false, creating: false, createdId: '',
@@ -3829,14 +3836,147 @@
     a.muted = !App.sound;
     a.addEventListener('loadedmetadata', function () { renderMusicSeek(); });
     a.addEventListener('durationchange', function () { renderMusicSeek(); });
+    /* 🎧 v42 — 기본 비트: 한 곡이 끝나면 자동으로 다음 곡(셔플이면 무작위) */
+    a.addEventListener('ended', function () { onBeatEnded(); });
+    a.addEventListener('error', function () { onBeatError(); });
     Tab.audio = a;
     return a;
   }
 
+  /* ---------- 🎧 기본 비트 10곡 (v42) ---------- */
+  /* 저장된 선택 — {idx, auto, shuffle, on} */
+  function beatState() { return C.normalizeBeat(App.tabata.beat); }
+  function beatSave(next) {
+    App.tabata.beat = C.normalizeBeat(next);
+    saveTabata();
+    return App.tabata.beat;
+  }
+
+  /* 기본 비트를 배경음악으로 (MP3·도장 노래·유튜브는 자동으로 내려감) */
+  function loadBeatSource(n, opts) {
+    opts = opts || {};
+    var b = beatState();
+    var idx = C.normalizeBeat({ idx: n }).idx;
+    var a = ensureAudio();
+    if (Tab.yt.videoId) clearYouTube(true);
+    if (Tab.songId) Tab.songId = '';
+    Tab.beatOn = true;
+    Tab.songDuration = 0;
+    Tab.startAt = 0;
+    Tab.fileName = C.beatTitle(idx);
+    Tab.url = C.beatFile(idx);
+    /* 자동 다음 곡이 꺼져 있으면 고른 한 곡만 반복, 켬이면 곡이 끝날 때 다음 곡 */
+    a.loop = !b.auto;
+    if (a.getAttribute('src') !== Tab.url) {
+      a.src = Tab.url;
+      try { a.load(); } catch (e) {}
+    }
+    a.volume = App.tabata.volume;
+    a.muted = !App.sound;
+    if (opts.autoplay) {
+      try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    renderTabataSettings();
+    renderBeatUI();
+    renderMusicSeek();
+    renderTabataLive();
+  }
+
+  /* 기본 비트를 켜고 고르기 — 지금 타바타가 달리는 중이면 그 자리에서 바로 바꿔 틉니다 */
+  function pickBeat(n, opts) {
+    opts = opts || {};
+    var b = beatState();
+    var idx = C.normalizeBeat({ idx: n }).idx;
+    beatSave({ idx: idx, auto: b.auto, shuffle: b.shuffle, on: true });
+    loadBeatSource(idx, { autoplay: (Tab.running && !Tab.paused) });
+    if (!opts.quiet) Sfx.tap();
+    publishSoon();
+  }
+
+  /* 기본 비트 켜기/끄기 (✕ 로 끄면 타이머·코치만으로 진행) */
+  function setBeatOn(on, opts) {
+    opts = opts || {};
+    var b = beatState();
+    beatSave({ idx: b.idx, auto: b.auto, shuffle: b.shuffle, on: !!on });
+    if (on) {
+      loadBeatSource(b.idx, { autoplay: (Tab.running && !Tab.paused) });
+    } else {
+      if (Tab.beatOn) { stopMusic(true); Tab.beatOn = false; Tab.url = ''; Tab.fileName = ''; }
+      Tab.startAt = 0;
+      renderTabataSettings();
+      renderBeatUI();
+      renderMusicSeek();
+      renderTabataLive();
+    }
+    if (!opts.quiet) Sfx.tap();
+    publishSoon();
+  }
+
+  function playBeat() {
+    var b = beatState();
+    if (!Tab.beatOn || !C.isBeatFile(Tab.url)) { loadBeatSource(b.idx, { autoplay: true }); return; }
+    var a = ensureAudio();
+    a.loop = !b.auto;
+    a.volume = App.tabata.volume;
+    a.muted = !App.sound;
+    try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+
+  /* 한 곡이 끝났을 때 — 자동 다음 곡이 켜져 있으면 이어서, 꺼져 있으면 같은 곡을 처음부터 (loop) */
+  function onBeatEnded() {
+    if (!Tab.beatOn || Tab.yt.videoId) return;
+    var b = beatState();
+    if (!b.auto) return;
+    var live = !!(Tab.running && !Tab.paused);
+    var nx = C.beatNext(b.idx, b.shuffle);
+    beatSave({ idx: nx, auto: b.auto, shuffle: b.shuffle, on: true });
+    loadBeatSource(nx, { autoplay: live });
+    publishSoon();
+  }
+
+  /* 비트 파일을 못 받았을 때 (인터넷 끊김 등) — 한 번만 조용히 안내 */
+  function onBeatError() {
+    if (!Tab.beatOn || !C.isBeatFile(Tab.url)) return;
+    if (App._beatErrShown) return;
+    App._beatErrShown = true;
+    toast('🎧 기본 비트를 불러오지 못했어요 — 인터넷 연결을 확인해 주세요', 3200);
+    setTimeout(function () { App._beatErrShown = false; }, 20000);
+  }
+
+  /* 기본 비트 선택 줄 그리기 (1~10 목록 · 🔁 자동 다음 곡 · 🔀 셔플) */
+  function renderBeatUI() {
+    var b = beatState();
+    if (el.tabBeatSel && !el.tabBeatSel.options.length) {
+      el.tabBeatSel.innerHTML = C.BEATS.map(function (x) {
+        return '<option value="' + x.n + '">' + esc(C.beatTitle(x.n)) + '</option>';
+      }).join('');
+    }
+    if (el.tabBeatSel && el.tabBeatSel.value !== String(b.idx)) el.tabBeatSel.value = String(b.idx);
+    if (el.tabBeatRow) {
+      el.tabBeatRow.classList.toggle('on', !!Tab.beatOn);
+      el.tabBeatRow.classList.toggle('auto', !!b.auto);
+      el.tabBeatRow.classList.toggle('shuf', !!b.shuffle);
+    }
+    if (el.tabBeatAuto) {
+      el.tabBeatAuto.classList.toggle('on', !!b.auto);
+      el.tabBeatAuto.setAttribute('aria-checked', b.auto ? 'true' : 'false');
+    }
+    if (el.tabBeatShuffle) {
+      el.tabBeatShuffle.classList.toggle('on', !!b.shuffle);
+      el.tabBeatShuffle.setAttribute('aria-checked', b.shuffle ? 'true' : 'false');
+    }
+    if (el.tabBeatNow) {
+      var txt = Tab.beatOn ? '🎧 기본 비트' : '🎧 기본 비트 꺼짐';
+      if (el.tabBeatNow.textContent !== txt) el.tabBeatNow.textContent = txt;
+      el.tabBeatNow.classList.toggle('playing', !!Tab.beatOn);
+    }
+  }
+
   /* ---------- 노래 시작·이동 슬라이더 ---------- */
-  /* 배경음악 소스는 하나만 — MP3/도장 노래 또는 🔗 유튜브 */
+  /* 배경음악 소스는 하나만 — 🎧 기본 비트 또는 MP3/도장 노래 또는 🔗 유튜브 */
   function musicKind() {
     if (Tab.yt.videoId) return 'yt';
+    if (Tab.beatOn) return 'beat';
     return (Tab.url && Tab.fileName) ? 'mp3' : '';
   }
   function musicDuration() {
@@ -3957,6 +4097,16 @@
     }
     var d = musicDuration();
     var on = !!musicKind() && d > 0;
+    /* 🎧 v42 — 진행 중에도 지금 나오는 곡(기본 비트·MP3·유튜브)을 한 줄로 보여 주고, 곡이 바뀌면 바로 갱신 */
+    if (el.tabLiveSong) {
+      var kind = musicKind();
+      var sname = '';
+      if (kind === 'beat') sname = '🎧 ' + C.beatTitle(beatState().idx);
+      else if (kind === 'mp3') sname = '🎵 ' + C.songTitle(Tab.fileName, Tab.songDuration || d);
+      else if (kind === 'yt') sname = '🔗 유튜브';
+      if (el.tabLiveSong.hidden === !!sname) el.tabLiveSong.hidden = !sname;
+      if (sname && el.tabLiveSong.textContent !== sname) el.tabLiveSong.textContent = sname;
+    }
     if (el.tabLiveSeekRow) {
       if (el.tabLiveSeekRow.hidden === on) el.tabLiveSeekRow.hidden = !on;
     }
@@ -4018,6 +4168,7 @@
   }
 
   function playMusic() {
+    if (Tab.beatOn) { playBeat(); return; }
     if (Tab.yt.videoId) {
       var y = Tab.yt;
       if (y.error) return;
@@ -4290,6 +4441,8 @@
     Tab.fileName = '';
     Tab.songId = '';
     Tab.songDuration = 0;
+    /* 🎧 v42: 기본 비트도 함께 내립니다 (유튜브·도장 노래와 하나만) */
+    Tab.beatOn = false;
     if (Tab.audio) { try { Tab.audio.removeAttribute('src'); Tab.audio.load(); } catch (e) {} }
   }
 
@@ -4727,19 +4880,24 @@
     if (el.tabSongLabel) {
       el.tabSongLabel.textContent = Tab.yt.videoId
         ? (Tab.yt.error ? '🔗 유튜브 재생 불가' : '🔗 유튜브 재생 중')
-        : (Tab.fileName
-          ? C.songTitle(Tab.fileName, Tab.songDuration || musicDuration())
-          : '노래 고르기');
+        : (Tab.beatOn
+          ? '노래 고르기'
+          : (Tab.fileName
+            ? C.songTitle(Tab.fileName, Tab.songDuration || musicDuration())
+            : '노래 고르기'));
     }
     if (el.tabMusicBtn) {
       el.tabMusicBtn.title = Tab.yt.videoId
         ? '유튜브 링크로 재생 중 — 눌러서 도장 노래 목록 보기'
-        : (Tab.fileName
-          ? ('지금 노래: ' + C.songTitle(Tab.fileName, Tab.songDuration || musicDuration()) + ' — 눌러서 바꾸기')
-          : '우리 도장 노래 목록에서 고르기');
+        : (Tab.beatOn
+          ? ('지금 기본 비트: ' + C.beatTitle(beatState().idx) + ' — 눌러서 우리 도장 노래 목록 보기')
+          : (Tab.fileName
+            ? ('지금 노래: ' + C.songTitle(Tab.fileName, Tab.songDuration || musicDuration()) + ' — 눌러서 바꾸기')
+            : '우리 도장 노래 목록에서 고르기'));
     }
-    el.tabMusicClear.disabled = !Tab.fileName;
+    el.tabMusicClear.disabled = !(Tab.fileName || Tab.beatOn);
     el.tabVol.value = String(Math.round(App.tabata.volume * 100));
+    renderBeatUI();
     renderYtUI();
     renderLapsChips();
     renderMusicSeek();
@@ -5487,7 +5645,9 @@
         elapsed: elapsed, songId: Tab.songId || '', offset: Tab.startAt || 0,
         /* 🔗 v41: 유튜브 영상 id + 마지막 재생 위치 이동 — 폰↔PC 같은 유튜브 */
         ytVideoId: Tab.yt.videoId || '',
-        ytSeek: Tab.ytSeek ? { pos: Tab.ytSeek.pos || 0, at: Tab.ytSeek.at || 0 } : { pos: 0, at: 0 }
+        ytSeek: Tab.ytSeek ? { pos: Tab.ytSeek.pos || 0, at: Tab.ytSeek.at || 0 } : { pos: 0, at: 0 },
+        /* 🎧 v42: 기본 비트 — 고른 곡·자동 다음 곡·셔플·켜짐이 폰↔PC 같이 움직임 */
+        beat: (function () { var b = beatState(); return { idx: b.idx, auto: b.auto, shuffle: b.shuffle, on: !!Tab.beatOn }; })()
       },
       dice: { value: App.dice.value, min: App.dice.min, max: App.dice.max, at: App.dice.at, rolling: App.dice.rolling },
       tool: App.tool,
@@ -6183,14 +6343,33 @@
       Tab.startAt = t.offset || 0;
     } else {
       if (Tab.yt.videoId) clearYouTube(true);
-      if (t.songId && t.songId !== Tab.songId) {
-        remoteLoadSong(t.songId, t.offset || 0, at);
-      } else if (!t.songId && Tab.songId) {
-        clearSong(true);
-      } else if (!live && Tab.songId && Tab.audio) {
-        /* 같은 곡에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
-        var md = musicDuration();
-        if (md > 0) { try { Tab.audio.currentTime = Math.min(md, t.offset || 0); } catch (e) {} }
+      if (t.songId) {
+        /* 도장 공유 노래가 고르져 있으면 노래가 우선 — 기본 비트는 내립니다 */
+        Tab.beatOn = false;
+        if (t.songId !== Tab.songId) {
+          remoteLoadSong(t.songId, t.offset || 0, at);
+        } else if (!live && Tab.songId && Tab.audio) {
+          /* 같은 곡에서 폰이 시작 위치를 옮기면 이 기기의 슬라이더도 같이 */
+          var md = musicDuration();
+          if (md > 0) { try { Tab.audio.currentTime = Math.min(md, t.offset || 0); } catch (e) {} }
+        }
+      } else {
+        /* 🎧 v42: 기본 비트 — 다른 기기에서 고른 곡·자동 다음 곡·셔플·켜짐을 그대로 따름 */
+        var rb = C.normalizeBeat(t.beat);
+        var cb = beatState();
+        var beatChanged = (rb.idx !== cb.idx) || (rb.auto !== cb.auto) || (rb.shuffle !== cb.shuffle) || (!!rb.on !== !!Tab.beatOn);
+        if (Tab.songId) clearSong(true);
+        App.tabata.beat = { idx: rb.idx, auto: rb.auto, shuffle: rb.shuffle, on: rb.on };
+        saveTabata();
+        Tab.beatOn = !!rb.on;
+        if (rb.on) {
+          if (beatChanged || !C.isBeatFile(Tab.url)) loadBeatSource(rb.idx, { autoplay: false });
+        } else if (Tab.url && C.isBeatFile(Tab.url)) {
+          /* 기본 비트도 안 쓰고 노래도 없으면 음악은 소리 없이 */
+          stopMusic(true);
+          Tab.url = '';
+          Tab.fileName = '';
+        }
       }
       Tab.startAt = t.offset || 0;
     }
@@ -6366,8 +6545,10 @@
     opts = opts || {};
     if (Tab.yt.videoId) clearYouTube(true);
     stopMusic(true);
+    Tab.beatOn = false;
     if (Tab.url && Tab.url.indexOf('blob:') === 0) { try { URL.revokeObjectURL(Tab.url); } catch (e) {} }
     var a = ensureAudio();
+    a.loop = true;
     Tab.songId = rec.id;
     Tab.fileName = rec.name;
     Tab.songDuration = rec.duration || 0;
@@ -6404,6 +6585,8 @@
       mp3ClearRaw(false);
     }
     if (!ytOn) Tab.startAt = 0;
+    /* 🎧 v42: ✕ 는 기본 비트도 끕니다 — 노래 없이 타이머·영어 코치만으로 진행 */
+    if (!ytOn && beatState().on) beatSave({ idx: beatState().idx, auto: beatState().auto, shuffle: beatState().shuffle, on: false });
     renderTabataSettings();
     renderMusicSeek();
     renderSongList();
@@ -8647,6 +8830,33 @@
       el.tabMusicFile.value = '';
     });
     el.tabMusicClear.addEventListener('click', function () { setMusicFile(null); });
+    /* 🎧 v42 — 기본 비트 10곡: 골라서 바로 틀기 · ◀▶ 로 한 곡씩 · 🔁 자동 다음 곡 · 🔀 셔플 */
+    if (el.tabBeatSel) el.tabBeatSel.addEventListener('change', function () {
+      pickBeat(num(el.tabBeatSel.value, 1));
+    });
+    if (el.tabBeatPrev) el.tabBeatPrev.addEventListener('click', function () {
+      var b = beatState();
+      pickBeat(b.idx <= 1 ? C.BEATS.length : b.idx - 1);
+    });
+    if (el.tabBeatNext) el.tabBeatNext.addEventListener('click', function () {
+      var b = beatState();
+      pickBeat(b.idx >= C.BEATS.length ? 1 : b.idx + 1);
+    });
+    if (el.tabBeatAuto) el.tabBeatAuto.addEventListener('click', function () {
+      var b = beatState();
+      beatSave({ idx: b.idx, auto: !b.auto, shuffle: b.shuffle, on: b.on });
+      if (Tab.beatOn) { ensureAudio().loop = !beatState().auto; }
+      renderBeatUI();
+      Sfx.tap();
+      publishSoon();
+    });
+    if (el.tabBeatShuffle) el.tabBeatShuffle.addEventListener('click', function () {
+      var b = beatState();
+      beatSave({ idx: b.idx, auto: b.auto, shuffle: !b.shuffle, on: b.on });
+      renderBeatUI();
+      Sfx.tap();
+      publishSoon();
+    });
     /* 🔗 v41 — 유튜브 링크 적용 · 해제 · 미리보기 접기/펼치기 */
     if (el.tabYtApply) el.tabYtApply.addEventListener('click', function () { applyYouTubeFromInput(); });
     if (el.tabYtUrl) el.tabYtUrl.addEventListener('keydown', function (e) {
@@ -9412,6 +9622,14 @@
     el.tabMusicBtn = $('#tabMusicBtn');
     el.tabMusicFile = $('#tabMusicFile');
     el.tabMusicClear = $('#tabMusicClear');
+    /* 🎧 v42 — 기본 비트 10곡 */
+    el.tabBeatRow = $('#tabBeatRow');
+    el.tabBeatSel = $('#tabBeatSel');
+    el.tabBeatPrev = $('#tabBeatPrev');
+    el.tabBeatNext = $('#tabBeatNext');
+    el.tabBeatAuto = $('#tabBeatAuto');
+    el.tabBeatShuffle = $('#tabBeatShuffle');
+    el.tabBeatNow = $('#tabBeatNow');
     el.syncBtn = $('#syncBtn');
     el.syncPill = $('#syncPill');
     el.syncModal = $('#syncModal');
@@ -9447,6 +9665,7 @@
     el.tabLiveSeekRow = $('#tabLiveSeekRow');
     el.tabLiveSeek = $('#tabLiveSeek');
     el.tabLiveTime = $('#tabLiveTime');
+    el.tabLiveSong = $('#tabLiveSong');
     el.tabBadge = $('#tabBadge');
     el.tabCount = $('#tabCount');
     el.tabRound = $('#tabRound');
@@ -9679,7 +9898,24 @@
             liveSeekMax: el.tabLiveSeek ? el.tabLiveSeek.max : '',
             liveSeekRow: !!(el.tabLiveSeekRow && !el.tabLiveSeekRow.hidden),
             liveTime: el.tabLiveTime ? el.tabLiveTime.textContent : '',
-            settingsVol: el.tabVol ? el.tabVol.value : ''
+            liveSong: el.tabLiveSong ? el.tabLiveSong.textContent : '',
+            liveSongShown: !!(el.tabLiveSong && !el.tabLiveSong.hidden),
+            settingsVol: el.tabVol ? el.tabVol.value : '',
+            /* 🎧 v42 — 기본 비트 10곡 */
+            beat: (function () {
+              var b = beatState();
+              return {
+                idx: b.idx, auto: b.auto, shuffle: b.shuffle, on: !!Tab.beatOn,
+                title: C.beatTitle(b.idx), file: C.beatFile(b.idx),
+                isBeatUrl: C.isBeatFile(Tab.url), loop: Tab.audio ? !!Tab.audio.loop : null,
+                select: el.tabBeatSel ? el.tabBeatSel.value : '',
+                selectOptions: el.tabBeatSel ? $$('#tabBeatSel option').map(function (o) { return o.textContent; }) : [],
+                autoOn: !!(el.tabBeatAuto && el.tabBeatAuto.classList.contains('on')),
+                shuffleOn: !!(el.tabBeatShuffle && el.tabBeatShuffle.classList.contains('on')),
+                now: el.tabBeatNow ? el.tabBeatNow.textContent : '',
+                rowOn: !!(el.tabBeatRow && el.tabBeatRow.classList.contains('on'))
+              };
+            })()
           },
           voice: Sfx.voiceInfo ? Sfx.voiceInfo() : { gain: 1, limiter: false },
           spoken: Tab.spoken.slice(),
@@ -10115,6 +10351,28 @@
       ytSimulateError: function (code) {
         ytOnError({ data: Number(code) || 150 });
         return this.state().music;
+      },
+      /* 검증용(v42): 기본 비트 10곡 목록 (번호·제목·파일) */
+      beatList: function () {
+        return C.BEATS.map(function (b) {
+          return { n: b.n, title: C.beatTitle(b.n), file: C.beatFile(b.n), bpm: b.bpm };
+        });
+      },
+      /* 검증용(v42): 곡이 끝난 상황(ended)을 실제 이벤트 경로로 발생시킵니다 */
+      beatEnd: function () {
+        if (!Tab.audio) return this.state().music;
+        try { Tab.audio.dispatchEvent(new Event('ended')); } catch (e) {}
+        return this.state().music;
+      },
+      /* 검증용(v42): 현재 <audio> 상태(소스·재생 중·위치·길이) */
+      beatAudio: function () {
+        var a = Tab.audio;
+        return a ? {
+          src: a.getAttribute('src') || '', currentSrc: a.currentSrc || '',
+          paused: !!a.paused, loop: !!a.loop, volume: Math.round(a.volume * 100) / 100,
+          time: Math.round((Number(a.currentTime) || 0) * 10) / 10,
+          duration: Math.round((Number(a.duration) || 0) * 10) / 10
+        } : null;
       }
     };
 

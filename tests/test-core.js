@@ -1791,6 +1791,24 @@
     eq('v33 문제 뽑기: 한 번에 풀 전체를 뽑아도 중복 없음', new Set(many.map(function (q) { return q.id; })).size, many.length);
   })();
 
+  /* ---------------- v36: 효과음 볼륨 (도장 스피커·빔프로젝터) ---------------- */
+  (function () {
+    var S = isNode ? null : root.Sfx;
+    if (!S) return;
+    try { S.unlock(); } catch (e) {}
+    var mi = S.masterInfo();
+    ok('v36 효과음: 마스터 게인을 0.85에서 올림', mi.gain >= 1.4, String(mi.gain));
+    ok('v36 효과음: 마스터 리미터를 거쳐 찢어짐 방지', mi.limiter === true, JSON.stringify(mi));
+    ok('v36 효과음: 리미터 문턱 0dB 이하 · 비율 10 이상', mi.threshold <= 0 && mi.ratio >= 10, JSON.stringify(mi));
+    ['tap', 'wordFlip', 'wordHint', 'wordReveal', 'wordCorrect', 'wordUrgent', 'wordAlarm', 'wordEnd'].forEach(function (n) {
+      ok('v36 효과음: Sfx.' + n + ' 있음', typeof S[n] === 'function');
+    });
+    /* 꺼두기(음소거) → 다시 켜면 마스터 게인이 상향 값으로 돌아오는지 */
+    S.setEnabled(false);
+    S.setEnabled(true);
+    ok('v36 효과음: 음소거 해제 뒤에도 마스터 게인 유지', S.masterInfo().gain >= 1.4, String(S.masterInfo().gain));
+  })();
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

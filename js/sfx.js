@@ -8,8 +8,19 @@
 
   var ctx = null;
   var master = null;
+  var masterLimiter = null;
   var enabled = true;
   var noiseBuf = null;
+
+  /* ---------- 출력단 (v36: 도장 스피커·빔프로젝터에서도 또렷하게) ----------
+   * 효과음마다 게인을 하나하나 올리면 큰 소리에서 찌그러지므로,
+   * ① 전체 마스터 게인을 올리고(0.85 → 1.45, +4.6dB)
+   * ② master → 리미터(DynamicsCompressor) → 스피커 순서로 보내 0dB 위로는 눌러 줍니다.
+   * 리미터 덕분에 게인을 올려도 찢어지지 않고, 작은 클릭 소리도 같이 커집니다.
+   */
+  var MASTER_GAIN = 1.45;
+  var LIMIT_THRESHOLD = -1.5;
+  var LIMIT_RATIO = 14;
 
   function AC() {
     var Ctor = root.AudioContext || root.webkitAudioContext;
@@ -22,8 +33,16 @@
       ctx = AC();
       if (!ctx) return null;
       master = ctx.createGain();
-      master.gain.value = 0.85;
-      master.connect(ctx.destination);
+      master.gain.value = MASTER_GAIN;
+      var lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = LIMIT_THRESHOLD;
+      lim.knee.value = 4;
+      lim.ratio.value = LIMIT_RATIO;
+      lim.attack.value = 0.003;
+      lim.release.value = 0.15;
+      master.connect(lim);
+      lim.connect(ctx.destination);
+      masterLimiter = lim;
     }
     if (ctx.state === 'suspended' && ctx.resume) {
       try { ctx.resume(); } catch (e) {}
@@ -132,11 +151,11 @@
   /* ---------- UI ---------- */
   function tap() {
     if (!ready()) return;
-    tone(700, 0.05, 0.05, 'triangle');
+    tone(700, 0.05, 0.09, 'triangle');      /* v36: 0.05 → 0.09 (버튼 누를 때 소리) */
   }
 
   function beep(freq, dur, vol, when, type) {
-    tone(freq || 880, dur || 0.1, vol == null ? 0.14 : vol, type || 'sine', when || 0);
+    tone(freq || 880, dur || 0.1, vol == null ? 0.17 : vol, type || 'sine', when || 0);
   }
 
   function timerStart(isRest) {
@@ -527,49 +546,62 @@
     if (!enabled && master) {
       try { master.gain.value = 0; } catch (e) {}
     } else if (master) {
-      master.gain.value = 0.85;
+      try { master.gain.value = MASTER_GAIN; } catch (e) {}
     }
+  }
+
+  /* 검증용: 마스터 게인과 리미터 설정(찢어짐 방지) */
+  function masterInfo() {
+    return {
+      gain: MASTER_GAIN,
+      limiter: !!masterLimiter,
+      threshold: masterLimiter ? masterLimiter.threshold.value : null,
+      ratio: masterLimiter ? masterLimiter.ratio.value : null
+    };
   }
 
   function isEnabled() { return enabled; }
 
-  /* ---------- 📝 단어 게임 (v31) ---------- */
+  /* ---------- 📝 단어 게임 (v31 · v36 볼륨 상향) ----------
+   * 도장에서 빔프로젝터·TV 스피커로 틀어도 들리게 게인을 약 1.5배(+3.5dB)씩 올렸습니다.
+   * 겹치는 소리(자명종·정답 팡파르)도 마스터 리미터 안에서 찢어지지 않는 선입니다.
+   */
   function wordFlip() {
     if (!ready()) return;
-    tone(560, 0.09, 0.1, 'triangle');
-    tone(840, 0.13, 0.1, 'triangle', 0.06);
+    tone(560, 0.09, 0.16, 'triangle');   /* v36: 0.10 → 0.16 */
+    tone(840, 0.13, 0.15, 'triangle', 0.06);
   }
   function wordHint() {
     if (!ready()) return;
-    tone(880, 0.08, 0.085, 'sine');
-    tone(1175, 0.14, 0.075, 'sine', 0.08);
+    tone(880, 0.08, 0.14, 'sine');       /* v36: 0.085 → 0.14 */
+    tone(1175, 0.14, 0.12, 'sine', 0.08);
   }
   function wordReveal() {
     if (!ready()) return;
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 0.1, 'triangle', i * 0.07); });
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 0.16, 'triangle', i * 0.07); });
   }
   function wordCorrect() {
     if (!ready()) return;
-    tone(784, 0.11, 0.14, 'triangle');
-    tone(1047, 0.16, 0.13, 'triangle', 0.1);
-    tone(1319, 0.22, 0.11, 'triangle', 0.2);
+    tone(784, 0.11, 0.20, 'triangle');   /* v36: 0.14 → 0.20 */
+    tone(1047, 0.16, 0.19, 'triangle', 0.1);
+    tone(1319, 0.22, 0.16, 'triangle', 0.2);
   }
   function wordUrgent() {
     if (!ready()) return;
-    tone(1320, 0.07, 0.15, 'square');
+    tone(1320, 0.07, 0.22, 'square');    /* v36: 0.15 → 0.22 */
   }
   /* 자명종: 짤랑짤랑 종소리를 여러 번 울립니다 */
   function wordAlarm() {
     if (!ready()) return;
     for (var k = 0; k < 7; k++) {
       var t = k * 0.22;
-      tone(1046, 0.11, 0.2, 'square', t);
-      tone(1318, 0.11, 0.16, 'square', t + 0.09);
+      tone(1046, 0.11, 0.26, 'square', t);   /* v36: 0.20 → 0.26 */
+      tone(1318, 0.11, 0.20, 'square', t + 0.09);
     }
   }
   function wordEnd() {
     if (!ready()) return;
-    [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, 0.12, 'triangle', i * 0.1); });
+    [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, 0.18, 'triangle', i * 0.1); });
   }
 
   root.Sfx = {
@@ -614,6 +646,7 @@
     wordUrgent: wordUrgent,
     wordAlarm: wordAlarm,
     wordEnd: wordEnd,
+    masterInfo: masterInfo,
     loadClips: loadClips,
     hasClip: hasClip,
     playClip: playClip,

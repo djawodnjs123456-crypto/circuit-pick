@@ -6426,7 +6426,14 @@
     st.hints = (st.hints || 0) + 1;
     Sfx.wordHint();
     renderWordQuiz();
-    if (el.wgQuizHints) el.wgQuizHints.scrollTop = el.wgQuizHints.scrollHeight;
+    /* v36: 새 힌트가 맨 아래에 붙으면 최신 힌트가 보이도록 부드럽게 내려갑니다 */
+    if (el.wgQuizHints) {
+      var hb = el.wgQuizHints;
+      try {
+        if (hb.scrollTo) hb.scrollTo({ top: hb.scrollHeight, behavior: 'smooth' });
+        else hb.scrollTop = hb.scrollHeight;
+      } catch (e) { hb.scrollTop = hb.scrollHeight; }
+    }
   }
 
   function wordQuizAnswer() {

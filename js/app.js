@@ -8038,6 +8038,13 @@
         (el.songModal && el.songModal.classList.contains('show')) ||
         drawCfgOpen()) return;
 
+      /* 🔊 v37 — 어느 화면에서든 S = 소리 설정 팝업 (홈 포함) */
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        openSnd();
+        return;
+      }
+
       /* 홈: 1·2·3·4 로 모드 선택 */
       if (App.view === 'home') {
         if (/^[1-4]$/.test(e.key)) {
@@ -8073,8 +8080,6 @@
           setTabataView(tabataView() === 'stations' ? 'group' : 'stations');
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault(); toggleFull();
-        } else if (e.key === 's' || e.key === 'S') {
-          e.preventDefault(); openSnd();
         }
         return;
       }
@@ -8091,8 +8096,6 @@
         if (Timer.running) stopTimer(); else startTimer();
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault(); toggleFull();
-      } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault(); openSnd();
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault(); openManager();
       } else if (/^[1-8]$/.test(e.key)) {

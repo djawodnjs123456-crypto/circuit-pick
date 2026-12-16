@@ -231,11 +231,29 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     check("효과음 ON 복귀", snd(pg)["sfxOn"] is True)
 
+    # 🔊 아이콘: 둘 다 켜짐 🔊 · 하나만 켜짐 🔉 · 둘 다 꺼짐 🔇
+    check(f"둘 다 켜짐 → 아이콘 🔊 ({pg.inner_text('#soundBtn')})", pg.inner_text("#soundBtn").strip() == "🔊")
+    pg.click("#sndBgmSw")
+    pg.wait_for_timeout(150)
+    check(f"BGM만 꺼짐 → 아이콘 🔉 ({pg.inner_text('#soundBtn')})", pg.inner_text("#soundBtn").strip() == "🔉")
+    pg.click("#sndSfxSw")
+    pg.wait_for_timeout(150)
+    check(f"둘 다 꺼짐 → 아이콘 🔇 ({pg.inner_text('#soundBtn')})", pg.inner_text("#soundBtn").strip() == "🔇")
+    pg.click("#sndSfxSw"); pg.click("#sndBgmSw")
+    pg.wait_for_timeout(180)
+    check("다시 둘 다 켜짐", snd(pg)["sfxOn"] is True and snd(pg)["bgmOn"] is True)
+
     set_range(pg, "#sndBgmVol", 100)
     check(f"BGM 슬라이더 100% = 최대 ({snd(pg)['bgmVolume']})", abs(snd(pg)["bgmVolume"] - 1.0) < 0.001)
     saved = pg.evaluate("() => JSON.parse(localStorage.getItem('cp_settings_v1') || '{}')")
     check(f"localStorage cp_settings_v1 저장 ({saved.get('bgmVolume')}, {saved.get('sfxVolume')})",
           abs(float(saved.get("bgmVolume", -1)) - 1.0) < 0.001 and abs(float(saved.get("sfxVolume", -1)) - 1.0) < 0.001, str(saved))
+    close_snd(pg)
+    # S 키로도 팝업이 열립니다
+    pg.click("body")
+    pg.keyboard.press("s")
+    pg.wait_for_timeout(250)
+    check("키보드 S → 소리 설정 팝업", snd(pg)["open"] is True, str(snd(pg)["open"]))
     close_snd(pg)
     pg.reload(wait_until="load")
     wait_ready(pg)

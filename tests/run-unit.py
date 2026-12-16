@@ -34,7 +34,7 @@ with sync_playwright() as p:
     b.close()
 httpd.shutdown()
 
-# v34: 모든 art 키 → assets/word-art/{키}.webp 실제 파일 존재 · 0바이트 아님 · WebP 헤더
+# v35: 단어 300개 모두 → assets/word-art/{키}.webp 실제 파일 존재 · 0바이트 아님 · WebP 헤더
 import re
 wordart = open(os.path.join(ROOT, "js", "word-art.js"), encoding="utf-8").read()
 keys = re.findall(r"'([^']+)'", re.search(r"var WORDS = \[(.*?)\];", wordart, re.S).group(1))
@@ -48,7 +48,7 @@ for k in keys:
     if len(data) < 500 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
         bad_assets.append(k + f":{len(data)}B")
 print("📚 단어 그림 WebP 자산: %d / %d 존재 · 0바이트 아님" % (len(keys) - len(bad_assets), len(keys)))
-if len(keys) != 104 or bad_assets:
+if len(keys) != 300 or bad_assets:
     print("  ✗ 자산 검증 실패:", bad_assets[:10])
 
 print("\n--- 최종 ---")
@@ -58,4 +58,4 @@ for x in r["results"]:
         print("  ✗", x["name"], "|", x["detail"])
 if errs:
     print("콘솔 오류:", errs[:5])
-sys.exit(0 if r["failed"] == 0 and not bad_assets and len(keys) == 104 and not errs else 1)
+sys.exit(0 if r["failed"] == 0 and not bad_assets and len(keys) == 300 and not errs else 1)

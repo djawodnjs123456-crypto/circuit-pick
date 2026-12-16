@@ -5834,18 +5834,19 @@
     doneTeams: [],
     prevRanks: null,
     roundEnded: false,
-    rankKind: ''
+    rankKind: '',
+    solved: 0
   };
 
-  var WG_SCREENS = ['menu', 'topics', 'setup', 'guess', 'charpick', 'charade'];
+  var WG_SCREENS = ['menu', 'topics', 'setup', 'guess', 'quiz', 'charpick', 'charade'];
 
   function loadWord() {
     var raw = null;
     try { raw = JSON.parse(safeGet(LS.word) || 'null'); } catch (e) {}
     var st = C.wordNormalizeStore(raw);
     App.word = {
-      mode: (raw && raw.mode === 'charades') ? 'charades' : 'guess',
-      topic: st.topic, diff: st.diff, count: st.count, time: st.time,
+      mode: wordNormalizeMode((raw && raw.mode) || 'guess'),
+      topic: st.topic, diff: st.diff, count: st.count, time: st.time, teamless: !!st.teamless,
       teams: st.teams.map(function (t) { return { id: t.id, name: t.name, score: 0 }; })
     };
   }
@@ -5854,13 +5855,21 @@
     var w = App.word;
     if (!w) return;
     safeSet(LS.word, JSON.stringify({
-      v: 1, mode: w.mode, topic: w.topic, diff: w.diff, count: w.count,
+      v: 1, mode: w.mode, topic: w.topic, diff: w.diff, count: w.count, teamless: !!w.teamless,
       teams: (w.teams || []).map(function (t) { return { name: t.name }; }),
       time: { on: !!w.time.on, sec: w.time.sec }
     }));
   }
 
-  function wordModeLabel(mode) { return mode === 'charades' ? '🤸 몸으로 말해요' : '🔤 단어 맞추기'; }
+  /* 팀 없이 (점수·순위표 없이) 즐기기 */
+  function wordTeamless() { return !!(App.word && App.word.teamless); }
+
+  function wordModeLabel(mode) {
+    return mode === 'charades' ? '🤸 몸으로 말해요' : (mode === 'quiz' ? '❓ 스무고개' : '🔤 단어 맞추기');
+  }
+  function wordNormalizeMode(m) {
+    return m === 'charades' ? 'charades' : (m === 'quiz' ? 'quiz' : 'guess');
+  }
   function wordTopicLabel(topic) {
     if (topic === 'random') return '🎲 랜덤';
     var t = C.wordTopic(topic);
@@ -5870,7 +5879,7 @@
     var d = C.wordDiff(diff);
     return d ? (d.emoji + ' ' + d.label) : '';
   }
-  function wordFreshState() { return { revealed: false, chars: false, hints: 0, answer: false, awarded: '' }; }
+  function wordFreshState() { return { revealed: false, chars: false, hints: 0, answer: false, awarded: '', flip: false }; }
   function wordCur() { return Wg.questions[Wg.qi] || null; }
   function wordCurState() { return Wg.qstate[Wg.qi] || null; }
   function wordTeamById(id) {
@@ -5880,7 +5889,7 @@
   /* ---------- 화면 전환 ---------- */
   function wordSetScreen(name) {
     Wg.screen = name;
-    var map = { menu: el.wgMenu, topics: el.wgTopics, setup: el.wgSetup, guess: el.wgGuess, charpick: el.wgCharPick, charade: el.wgCharade };
+    var map = { menu: el.wgMenu, topics: el.wgTopics, setup: el.wgSetup, guess: el.wgGuess, quiz: el.wgQuiz, charpick: el.wgCharPick, charade: el.wgCharade };
     WG_SCREENS.forEach(function (k) { if (map[k]) map[k].hidden = (k !== name); });
     if (el.viewWord) el.viewWord.dataset.screen = name;
     renderWord();
@@ -5892,6 +5901,7 @@
     if (Wg.screen === 'setup') renderWordSetup();
     else if (Wg.screen === 'topics') el.wgTopicsMode.textContent = wordModeLabel(App.word.mode);
     else if (Wg.screen === 'guess') renderWordGuess();
+    else if (Wg.screen === 'quiz') renderWordQuiz();
     else if (Wg.screen === 'charpick') renderWordCharPick();
     else if (Wg.screen === 'charade') renderWordCharade();
   }
@@ -5929,7 +5939,7 @@
   }
 
   function wordPickMode(mode) {
-    App.word.mode = (mode === 'charades') ? 'charades' : 'guess';
+    App.word.mode = wordNormalizeMode(mode);
     saveWord();
     wordSetScreen('topics');
   }
@@ -5944,18 +5954,26 @@
   function renderWordSetup() {
     var w = App.word;
     el.wgSetupInfo.textContent = wordModeLabel(w.mode) + ' · ' + wordTopicLabel(w.topic);
-    el.wgCountVal.textContent = String(w.count);
+    el.wgCountVal.value = String(w.count);
     el.wgCountMinus.disabled = w.count <= C.WORD_COUNT_MIN;
     el.wgCountPlus.disabled = w.count >= C.WORD_COUNT_MAX;
     $$('#wgDiffChips button').forEach(function (b) { b.classList.toggle('on', b.dataset.diff === w.diff); });
     var teams = w.teams || [];
+    var off = wordTeamless();
     el.wgTeamList.innerHTML = teams.map(function (t) {
       return '<div class="wg-team-row" data-team="' + esc(t.id) + '">' +
         '<input type="text" maxlength="' + C.WORD_TEAM_NAME_MAX + '" value="' + esc(t.name) + '" aria-label="팀 이름" autocomplete="off" spellcheck="false">' +
         '<button type="button" class="wg-team-del" aria-label="' + esc(t.name) + ' 삭제"' + (teams.length <= C.WORD_TEAM_MIN ? ' disabled' : '') + '>✕</button>' +
         '</div>';
     }).join('');
-    el.wgTeamAdd.disabled = teams.length >= C.WORD_TEAM_MAX;
+    el.wgTeamList.classList.toggle('off', off);
+    el.wgTeamAdd.disabled = off || teams.length >= C.WORD_TEAM_MAX;
+    if (el.wgTeamNone) {
+      el.wgTeamNone.classList.toggle('on', off);
+      el.wgTeamNone.setAttribute('aria-pressed', off ? 'true' : 'false');
+      el.wgTeamNone.textContent = off ? '🚫 팀 없이 하는 중' : '🚫 팀 없음 (개인전)';
+    }
+    if (el.wgTeamNoneHint) el.wgTeamNoneHint.hidden = !off;
     el.wgTimeCard.hidden = w.mode !== 'charades';
     var parts = C.wordTimeParts(w.time.sec);
     el.wgTimeMin.value = String(parts.min);
@@ -5968,6 +5986,21 @@
   function wordNudgeCount(d) {
     App.word.count = C.wordNormalizeCount((App.word.count || 0) + d);
     saveWord(); Sfx.tap(); renderWordSetup();
+  }
+
+  /* 문제 개수 숫자를 직접 입력 (3 ~ 100) */
+  function wordSetCountInput(raw) {
+    App.word.count = C.wordNormalizeCount(raw);
+    saveWord();
+    if (el.wgCountVal) el.wgCountVal.value = String(App.word.count);
+    el.wgCountMinus.disabled = App.word.count <= C.WORD_COUNT_MIN;
+    el.wgCountPlus.disabled = App.word.count >= C.WORD_COUNT_MAX;
+  }
+
+  function wordToggleTeamless() {
+    App.word.teamless = !wordTeamless();
+    saveWord(); Sfx.tap();
+    renderWordSetup();
   }
 
   function wordSetDiff(diff) {
@@ -6040,7 +6073,15 @@
     if (el.wgRankModal) el.wgRankModal.hidden = true;
     if (!Wg.questions.length) { toast('이 주제·난이도에는 단어가 없어요'); return; }
     if (App.word.mode === 'charades') {
-      wordSetScreen('charpick');
+      if (wordTeamless()) {
+        /* 개인전: 팀 선택 건너뛰고 바로 시작 */
+        wordStartTurn('');
+      } else {
+        wordSetScreen('charpick');
+      }
+    } else if (App.word.mode === 'quiz') {
+      wordSetScreen('quiz');
+      renderWordQuiz(true);
     } else {
       wordSetScreen('guess');
       wordCountdown();
@@ -6083,21 +6124,37 @@
   }
 
   /* ---------- 🔤 단어 맞추기 ---------- */
-  function renderWordGuess() {
+  /* 문제를 바꿀 때는 애니메이션 없이 바로 뒷면으로 (다음 단어가 절대 보이지 않게) */
+  function wordSnapCard(node) {
+    if (!node) return;
+    node.classList.add('snap');
+    void node.offsetWidth;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { node.classList.remove('snap'); });
+    });
+  }
+
+  function renderWordGuess(instant) {
     var q = wordCur(), st = wordCurState();
     if (!q || !st) return;
     var w = App.word;
+    var teamless = wordTeamless();
     el.wgGuessMeta.textContent = wordTopicLabel(w.topic) + ' · ' + wordDiffLabel(w.diff);
     el.wgGuessProg.textContent = (Wg.qi + 1) + ' / ' + Wg.questions.length;
+    var wasOpen = el.wgGuessCard.classList.contains('open');
+    if (instant || (!st.revealed && wasOpen)) wordSnapCard(el.wgGuessCard);
     el.wgGuessCard.classList.toggle('open', !!st.revealed);
     el.wgGuessCard.classList.toggle('busy', Wg.counting);
     el.wgGuessTopicTag.textContent = wordTopicLabel(q.topic);
     el.wgGuessEmoji.textContent = q.emoji;
     var n = C.wordCharCount(q.word);
-    // 글자수 동그라미
+    // 글자수 동그라미 — 최대 3개 (4글자 이상은 3개 + …)
     el.wgGuessChars.style.setProperty('--n', n);
     if (st.chars) {
-      el.wgGuessChars.innerHTML = C.wordCircles(q.word).map(function () { return '<span>○</span>'; }).join('');
+      var dots = '';
+      C.wordCircles(q.word).forEach(function () { dots += '<span></span>'; });
+      if (C.wordCircleMore(q.word)) dots += '<span class="wg-more">…</span>';
+      el.wgGuessChars.innerHTML = dots;
       el.wgGuessChars.hidden = false;
     } else {
       el.wgGuessChars.innerHTML = '';
@@ -6116,7 +6173,7 @@
     el.wgCharsBtn.classList.toggle('on', !!st.chars);
     el.wgHintBtn.textContent = st.hints >= q.hints.length ? '☁️ 힌트 끝' : '☁️ 힌트';
     el.wgAnswerBtn.classList.toggle('on', !!st.answer);
-    // 구름 힌트 ①~④ (오른쪽 위 ① → 오른쪽 아래 ② → 왼쪽 위 ③ → 왼쪽 아래 ④)
+    // 구름 힌트 ①~④ (① 오른쪽 위 → ② 오른쪽 아래 → ③ 왼쪽 위 → ④ 왼쪽 아래)
     $$('#wgGuessStage .wg-cloud').forEach(function (c) {
       var slot = Number(c.dataset.slot);
       var show = !!st.revealed && st.hints >= slot;
@@ -6126,8 +6183,9 @@
       var badge = c.querySelector('i');
       if (badge) badge.textContent = String(slot);
     });
-    // 정답 팀 버튼
-    if (st.answer) {
+    // 점수 현황 버튼 · 정답 팀 버튼 (팀 없이 할 때는 둘 다 없음)
+    if (el.wgGuessScoreBtn) el.wgGuessScoreBtn.hidden = teamless;
+    if (st.answer && !teamless) {
       el.wgTeamAward.hidden = false;
       el.wgTeamAward.innerHTML = (App.word.teams || []).map(function (t) {
         return '<button type="button" class="wg-award-btn' + (st.awarded === t.id ? ' on' : '') + '" data-team="' + esc(t.id) + '">' +
@@ -6139,7 +6197,7 @@
     }
     el.wgGuessPrev.disabled = Wg.counting || Wg.qi <= 0;
     el.wgGuessNext.disabled = Wg.counting;
-    el.wgGuessNext.textContent = Wg.qi >= Wg.questions.length - 1 ? '결과 보기 ▶' : '다음 ▶';
+    el.wgGuessNext.textContent = Wg.qi >= Wg.questions.length - 1 ? (teamless ? '끝 ▶' : '결과 보기 ▶') : '다음 ▶';
     el.viewWord.dataset.card = st.revealed ? 'open' : 'closed';
   }
 
@@ -6178,21 +6236,25 @@
   }
 
   function wordGuessAward(teamId) {
+    if (wordTeamless()) return;
     var st = wordCurState();
     if (!st || !st.answer) return;
     if (!wordTeamById(teamId)) return;
     clearTimeout(Wg.finishTimer);
-    if (st.awarded === teamId) return;
-    if (st.awarded) App.word.teams = C.wordAddScore(App.word.teams, st.awarded, -1);
-    App.word.teams = C.wordAddScore(App.word.teams, teamId, 1);
-    st.awarded = teamId;
-    Sfx.wordCorrect();
-    renderWordGuess();
-    if (Wg.qi >= Wg.questions.length - 1) {
-      Wg.finishTimer = setTimeout(function () {
-        if (Wg.screen === 'guess' && Wg.qi >= Wg.questions.length - 1) wordShowRank('guess');
-      }, 950);
+    if (st.awarded !== teamId) {
+      if (st.awarded) App.word.teams = C.wordAddScore(App.word.teams, st.awarded, -1);
+      App.word.teams = C.wordAddScore(App.word.teams, teamId, 1);
+      st.awarded = teamId;
+      Sfx.wordCorrect();
     }
+    renderWordGuess();
+    /* 점수를 주면 확인 연출 0.45초 뒤 자동으로 다음 문제 (마지막 문제면 결과) */
+    var at = Wg.qi;
+    Wg.finishTimer = setTimeout(function () {
+      if (Wg.screen !== 'guess' || Wg.qi !== at) return;
+      if (Wg.qi >= Wg.questions.length - 1) wordEndGuess();
+      else wordGuessNav(1);
+    }, 450);
   }
 
   function wordGuessNav(d) {
@@ -6201,17 +6263,170 @@
     var next = Wg.qi + d;
     if (next < 0) return;
     if (next >= Wg.questions.length) {
-      wordShowRank('guess');
+      wordEndGuess();
       return;
     }
     Wg.qi = next;
+    /* 문제마다 상태를 깨끗하게 — 앞 문제의 정답·힌트가 따라오지 않게 */
+    Wg.qstate[Wg.qi] = wordFreshState();
     Sfx.tap();
-    renderWordGuess();
+    renderWordGuess(true);
   }
 
-  /* ---------- 점수 현황 모달 ---------- */
+  /* 모든 문제가 끝났을 때 — 팀이 있으면 순위표, 없으면 완료 화면 */
+  function wordEndGuess() {
+    if (wordTeamless()) wordShowDone('guess');
+    else wordShowRank('guess');
+  }
+
+  /* ---------- ❓ 스무고개 ---------- */
+  function wordConfetti(host) {
+    if (!host) return;
+    var old = host.querySelector('.wg-confetti');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.className = 'wg-confetti';
+    var colors = ['#fbbf24','#ef4444','#22c55e','#3b82f6','#a855f7','#f97316','#06b6d4'];
+    for (var i = 0; i < 28; i++) {
+      var s = document.createElement('i');
+      s.style.left = (3 + Math.random() * 94).toFixed(1) + '%';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.28).toFixed(2) + 's';
+      box.appendChild(s);
+    }
+    host.appendChild(box);
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 2200);
+  }
+
+  function renderWordQuiz(instant) {
+    var q = wordCur(), st = wordCurState();
+    if (!q || !st) return;
+    var w = App.word, teamless = wordTeamless();
+    var list = C.wordQuizHints(q);
+    var shown = Math.min(st.hints || 0, list.length);
+    el.wgQuizMeta.textContent = wordTopicLabel(w.topic) + ' · ' + wordDiffLabel(w.diff);
+    el.wgQuizProg.textContent = (Wg.qi + 1) + ' / ' + Wg.questions.length;
+    if (el.wgQuizScoreBtn) el.wgQuizScoreBtn.hidden = teamless;
+    el.wgQuizTopicTag.textContent = wordTopicLabel(q.topic);
+    el.wgQuizEmoji.textContent = q.emoji;
+    el.wgQuizAnswer.textContent = q.word;
+    el.wgQuizAnswer.style.setProperty('--n', C.wordCharCount(q.word));
+    if (st.answer) {
+      /* 정답 공개: 힌트는 사라지고 카드가 뒷면 → 앞면 */
+      el.wgQuizHints.hidden = true;
+      el.wgQuizHints.innerHTML = '';
+      el.wgQuizEmpty.hidden = true;
+      el.wgQuizStage.hidden = false;
+      el.wgQuizCard.hidden = false;
+      if (!st.flip) {
+        el.wgQuizCard.classList.remove('open');
+        wordSnapCard(el.wgQuizCard);
+      } else {
+        el.wgQuizCard.classList.add('open');
+      }
+    } else {
+      el.wgQuizHints.hidden = false;
+      el.wgQuizStage.hidden = true;
+      el.wgQuizCard.hidden = true;
+      el.wgQuizCard.classList.remove('open');
+      el.wgQuizEmpty.hidden = shown > 0;
+      el.wgQuizHints.innerHTML = list.slice(0, shown).map(function (h, i) {
+        return '<div class="wg-quiz-hint' + (i === shown - 1 ? ' new' : '') + '" role="listitem">' +
+          '<b>' + (i + 1) + '.</b><span>' + esc(h) + '</span></div>';
+      }).join('');
+    }
+    el.wgQuizHintBtn.disabled = !!st.answer || shown >= list.length;
+    el.wgQuizHintBtn.textContent = shown >= list.length ? '💡 힌트 끝' : ('💡 힌트 ' + shown + '/' + list.length);
+    el.wgQuizAnswerBtn.disabled = !!st.answer;
+    el.wgQuizAnswerBtn.classList.toggle('on', !!st.answer);
+    if (st.answer && !teamless) {
+      el.wgQuizAward.hidden = false;
+      el.wgQuizAward.innerHTML = (App.word.teams || []).map(function (t) {
+        return '<button type="button" class="wg-award-btn' + (st.awarded === t.id ? ' on' : '') + '" data-team="' + esc(t.id) + '">' +
+          esc(t.name) + ' <b>+1</b></button>';
+      }).join('');
+    } else {
+      el.wgQuizAward.hidden = true;
+      el.wgQuizAward.innerHTML = '';
+    }
+    el.wgQuizPrev.disabled = Wg.qi <= 0;
+    el.wgQuizNext.disabled = false;
+    el.wgQuizNext.textContent = Wg.qi >= Wg.questions.length - 1 ? (teamless ? '끝 ▶' : '결과 보기 ▶') : '다음 ▶';
+    el.viewWord.dataset.card = st.answer ? 'open' : 'closed';
+  }
+
+  function wordQuizHint() {
+    var q = wordCur(), st = wordCurState();
+    if (!q || !st || st.answer) return;
+    var list = C.wordQuizHints(q);
+    if ((st.hints || 0) >= list.length) return;
+    st.hints = (st.hints || 0) + 1;
+    Sfx.wordHint();
+    renderWordQuiz();
+    if (el.wgQuizHints) el.wgQuizHints.scrollTop = el.wgQuizHints.scrollHeight;
+  }
+
+  function wordQuizAnswer() {
+    var st = wordCurState();
+    if (!st || st.answer) return;
+    st.answer = true;
+    st.flip = false;
+    renderWordQuiz(true);
+    var at = Wg.qi;
+    /* 카드 뒷면이 잠깐 나타난 뒤 3D로 빙글 돌아 앞면 공개 + 축하 이펙트 */
+    setTimeout(function () {
+      var s2 = wordCurState();
+      if (Wg.screen !== 'quiz' || Wg.qi !== at || !s2 || !s2.answer) return;
+      s2.flip = true;
+      el.wgQuizCard.classList.add('open');
+      Sfx.wordReveal();
+      wordConfetti(el.wgQuizStage);
+      setTimeout(function () { if (Wg.screen === 'quiz' && Wg.qi === at) Sfx.wordCorrect(); }, 380);
+    }, 240);
+  }
+
+  function wordQuizNav(d) {
+    clearTimeout(Wg.finishTimer);
+    var next = Wg.qi + d;
+    if (next < 0) return;
+    if (next >= Wg.questions.length) { wordEndQuiz(); return; }
+    Wg.qi = next;
+    Wg.qstate[Wg.qi] = wordFreshState();
+    Sfx.tap();
+    renderWordQuiz(true);
+  }
+
+  function wordEndQuiz() {
+    if (wordTeamless()) wordShowDone('quiz');
+    else wordShowRank('quiz');
+  }
+
+  function wordQuizAward(teamId) {
+    if (wordTeamless()) return;
+    var st = wordCurState();
+    if (!st || !st.answer) return;
+    if (!wordTeamById(teamId)) return;
+    clearTimeout(Wg.finishTimer);
+    if (st.awarded !== teamId) {
+      if (st.awarded) App.word.teams = C.wordAddScore(App.word.teams, st.awarded, -1);
+      App.word.teams = C.wordAddScore(App.word.teams, teamId, 1);
+      st.awarded = teamId;
+      Sfx.wordCorrect();
+    }
+    renderWordQuiz();
+    var at = Wg.qi;
+    Wg.finishTimer = setTimeout(function () {
+      if (Wg.screen !== 'quiz' || Wg.qi !== at) return;
+      if (Wg.qi >= Wg.questions.length - 1) wordEndQuiz();
+      else wordQuizNav(1);
+    }, 450);
+  }
+
+  /* ---------- 점수 현황 모달 (실시간 순위 점수표) ---------- */
+  var WORD_TEAM_COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#475569'];
   function wordScoreOpen() {
-    if (Wg.screen !== 'guess' && Wg.screen !== 'charade') return;
+    if (Wg.screen !== 'guess' && Wg.screen !== 'charade' && Wg.screen !== 'quiz') return;
+    if (wordTeamless()) return;
     if (Wg.timer.status === 'running') wordTimerToggle(); /* 타이머는 멈춰 두고 점수 고치기 */
     el.wgScoreModal.hidden = false;
     wordRenderScore();
@@ -6221,15 +6436,32 @@
   }
   function wordRenderScore() {
     if (!el.wgScoreList) return;
-    el.wgScoreSub.textContent = Wg.screen === 'guess'
-      ? '잘못 줬으면 옆의 − / + 로 바로 고칠 수 있어요'
-      : '잘못 줬으면 옆의 − / + 로 바로 고칠 수 있어요 (타이머는 멈춰 있어요)';
-    el.wgScoreList.innerHTML = (App.word.teams || []).map(function (t) {
-      return '<div class="wg-score-row" data-team="' + esc(t.id) + '">' +
-        '<span class="wg-sr-name">' + esc(t.name) + '</span>' +
-        '<button type="button" class="wg-sr-step minus" data-delta="-1" aria-label="' + esc(t.name) + ' 점수 줄이기"' + (t.score <= 0 ? ' disabled' : '') + '>−</button>' +
-        '<b class="wg-sr-val">' + t.score + '</b>' +
-        '<button type="button" class="wg-sr-step plus" data-delta="1" aria-label="' + esc(t.name) + ' 점수 늘리기">+</button>' +
+    var teamless = wordTeamless();
+    el.wgScoreSub.textContent = Wg.screen === 'charade'
+      ? '지금 순위예요 · 잘못 줬으면 − / + 로 바로 고칠 수 있어요 (타이머는 멈춰 있어요)'
+      : '지금 순위예요 · 잘못 줬으면 − / + 로 바로 고칠 수 있어요';
+    if (el.wgScoreHead) el.wgScoreHead.hidden = teamless;
+    if (teamless) {
+      el.wgScoreList.innerHTML = '<div class="wg-score-empty">🚫 팀 없음 (개인전)이라 점수가 없어요</div>';
+      return;
+    }
+    var teams = App.word.teams || [];
+    var colorOf = {};
+    teams.forEach(function (t, i) { colorOf[t.id] = WORD_TEAM_COLORS[i % WORD_TEAM_COLORS.length]; });
+    var ranking = C.wordRanking(teams);
+    el.wgScoreList.innerHTML = ranking.map(function (t, i) {
+      var medalTxt = t.medal === 'gold' ? '🥇' : (t.medal === 'silver' ? '🥈' : (t.medal === 'bronze' ? '🥉' : String(t.rank)));
+      var cls = 'wg-score-row' + (t.medal ? ' ' + t.medal : '') + (i === 0 ? ' top' : '');
+      return '<div class="' + cls + '" data-team="' + esc(t.id) + '" data-rank="' + t.rank + '">' +
+        '<span class="wg-sr-rank">' + medalTxt + '</span>' +
+        '<span class="wg-sr-name"><i class="wg-sr-chip" style="background:' + colorOf[t.id] + '"></i>' +
+          (t.rank === 1 && t.score > 0 ? '👑 ' : '') + esc(t.name) +
+          (t.tied ? '<span class="wg-rk-tag">공동 ' + t.rank + '등</span>' : '') + '</span>' +
+        '<b class="wg-sr-val">' + t.score + '<small>점</small></b>' +
+        '<span class="wg-sr-edit">' +
+          '<button type="button" class="wg-sr-step minus" data-delta="-1" aria-label="' + esc(t.name) + ' 점수 줄이기"' + (t.score <= 0 ? ' disabled' : '') + '>−</button>' +
+          '<button type="button" class="wg-sr-step plus" data-delta="1" aria-label="' + esc(t.name) + ' 점수 늘리기">+</button>' +
+        '</span>' +
         '</div>';
     }).join('');
   }
@@ -6237,8 +6469,36 @@
     App.word.teams = C.wordAddScore(App.word.teams, teamId, delta);
     Sfx.tap();
     wordRenderScore();
-    if (Wg.screen === 'guess') renderWordGuess(); else if (Wg.screen === 'charade') renderWordCharade();
-    if (el.wgRankModal && !el.wgRankModal.hidden) wordShowRank(Wg.rankKind || 'guess');
+    if (Wg.screen === 'guess') renderWordGuess(); else if (Wg.screen === 'charade') renderWordCharade(); else if (Wg.screen === 'quiz') renderWordQuiz();
+    if (el.wgRankModal && !el.wgRankModal.hidden && Wg.rankKind !== 'done') wordShowRank(Wg.rankKind || 'guess');
+  }
+
+  /* ---------- 🎉 완료 (팀 없음 · 개인전) ---------- */
+  function wordShowDone(kind) {
+    Wg.rankKind = 'done';
+    el.wgRankModal.hidden = false;
+    el.wgRankIco.textContent = '🎉';
+    el.wgRankIco.classList.remove('shake');
+    el.wgRankTitle.textContent = '🎉 완료!';
+    if (kind === 'charade') {
+      el.wgRankSub.textContent = '이번 차례 끝! 수고했어요';
+      el.wgRankList.innerHTML = '<div class="wg-done-box">' +
+        '<span class="wg-done-big">' + (Wg.solved || 0) + '개</span>' +
+        '<span class="wg-done-line">맞힌 개수예요</span>' +
+        '</div>';
+    } else {
+      el.wgRankSub.textContent = '모든 문제를 다 풀었어요! 수고했어요';
+      el.wgRankList.innerHTML = '<div class="wg-done-box">' +
+        '<span class="wg-done-big">' + Wg.questions.length + '문제</span>' +
+        '<span class="wg-done-line">끝까지 풀었어요</span>' +
+        '</div>';
+    }
+    el.wgRankGuessActs.hidden = true;
+    el.wgRankCharActs.hidden = false;
+    el.wgRankNextTeam.hidden = true;
+    el.wgRankHomeChar.hidden = false;
+    el.wgRankHomeChar.textContent = '🏠 메인메뉴로';
+    Sfx.wordEnd();
   }
 
   /* ---------- 🏆 순위표 (최종 · 라운드 종료) ---------- */
@@ -6250,7 +6510,7 @@
     C.wordRankDiff(prevMap, teams).forEach(function (d) { diffs[d.id] = d; });
     Wg.rankKind = kind;
     el.wgRankModal.hidden = false;
-    if (kind === 'guess') {
+    if (kind === 'guess' || kind === 'quiz') {
       el.wgRankIco.textContent = '🏆';
       el.wgRankIco.classList.remove('shake');
       el.wgRankTitle.textContent = '🏆 최종 점수표';
@@ -6324,13 +6584,16 @@
   }
 
   function wordStartTurn(teamId) {
-    var t = wordTeamById(teamId);
-    if (!t || Wg.doneTeams.indexOf(teamId) >= 0) return;
+    var teamless = wordTeamless();
+    if (teamless) teamId = '';
+    var t = teamless ? null : wordTeamById(teamId);
+    if (!teamless && (!t || Wg.doneTeams.indexOf(teamId) >= 0)) return;
     Wg.turnTeam = teamId;
+    Wg.solved = 0;
     Wg.qi = 0;
     Wg.qstate = Wg.questions.map(function () { return wordFreshState(); });
     /* 이번 턴이 끝난 뒤 '이전 턴 대비' 등수 변동을 보여 주려고 시작 전 순위를 기억 (첫 턴은 없음) */
-    Wg.prevRanks = Wg.doneTeams.length ? C.wordRankMap(App.word.teams) : null;
+    Wg.prevRanks = (!teamless && Wg.doneTeams.length) ? C.wordRankMap(App.word.teams) : null;
     Wg.roundEnded = false;
     Wg.rankKind = '';
     clearTimeout(Wg.finishTimer);
@@ -6338,7 +6601,11 @@
     if (el.wgScoreModal) el.wgScoreModal.hidden = true;
     wordTimerReset();
     wordSetScreen('charade');
-    wordCountdown();
+    /* 3·2·1·시작! 이 끝나자마자 타이머가 저절로 흐릅니다 */
+    wordCountdown(function () {
+      if (Wg.roundEnded || Wg.screen !== 'charade') return;
+      if (wordTimerTotalMs() > 0) wordTimerStart();
+    });
     renderWordCharade();
   }
 
@@ -6393,6 +6660,18 @@
     wordTimerPaint();
     Wg.timer.loop = setTimeout(wordTimerLoop, 100);
   }
+  function wordTimerStart() {
+    var t = Wg.timer;
+    if (Wg.roundEnded || wordTimerTotalMs() <= 0) return;
+    var ms = (t.status === 'paused' && t.leftMs > 0) ? t.leftMs : wordTimerTotalMs();
+    t.leftMs = ms;
+    t.endsAt = Date.now() + ms;
+    t.status = 'running';
+    t.lastSec = -1;
+    wordTimerPaint();
+    Sfx.timerStart(false);
+    wordTimerLoop();
+  }
   function wordTimerToggle() {
     var t = Wg.timer;
     if (Wg.roundEnded || Wg.counting) return;
@@ -6405,14 +6684,7 @@
       wordTimerPaint();
       Sfx.tap();
     } else {
-      var ms = (t.status === 'paused' && t.leftMs > 0) ? t.leftMs : wordTimerTotalMs();
-      t.leftMs = ms;
-      t.endsAt = Date.now() + ms;
-      t.status = 'running';
-      t.lastSec = -1;
-      wordTimerPaint();
-      Sfx.timerStart(false);
-      wordTimerLoop();
+      wordTimerStart();
     }
   }
   function wordTimerResetClick() {
@@ -6426,10 +6698,14 @@
   function renderWordCharade() {
     var q = wordCur(), st = wordCurState();
     if (!q || !st) return;
-    var t = wordTeamById(Wg.turnTeam) || { name: '', score: 0 };
-    el.wgCharTeam.textContent = '🤸 ' + t.name;
-    el.wgCharScore.textContent = t.score + '점';
+    var teamless = wordTeamless();
+    var t = teamless ? null : (wordTeamById(Wg.turnTeam) || { name: '', score: 0 });
+    if (el.wgCharTeam) el.wgCharTeam.hidden = teamless;
+    if (el.wgCharScoreBtn) el.wgCharScoreBtn.hidden = teamless;
+    el.wgCharTeam.textContent = '🤸 ' + (t ? t.name : '');
+    el.wgCharScore.textContent = teamless ? ('⭕ ' + (Wg.solved || 0) + '개') : (t.score + '점');
     el.wgCharProg.textContent = (Wg.qi + 1) + ' / ' + Wg.questions.length;
+    if (!st.revealed && el.wgCharCard.classList.contains('open')) wordSnapCard(el.wgCharCard);
     el.wgCharCard.classList.toggle('open', !!st.revealed);
     var lock = Wg.counting || Wg.roundEnded;
     el.wgCharCard.classList.toggle('busy', lock);
@@ -6460,11 +6736,18 @@
     if (Wg.qi >= Wg.questions.length - 1) { wordEndRound(); return; }
     Wg.qi++;
     Wg.qstate[Wg.qi] = wordFreshState(); /* 다음 문제는 뒤집힌 채로 */
+    wordSnapCard(el.wgCharCard);
     renderWordCharade();
   }
 
   function wordCharCorrect() {
     if (Wg.counting || Wg.roundEnded) return;
+    if (wordTeamless()) {
+      Wg.solved = (Wg.solved || 0) + 1;
+      Sfx.wordCorrect();
+      wordCharAdvance();
+      return;
+    }
     if (!Wg.turnTeam) return;
     App.word.teams = C.wordAddScore(App.word.teams, Wg.turnTeam, 1);
     Sfx.wordCorrect();
@@ -6483,6 +6766,8 @@
     if (next < 0) return;
     if (next >= Wg.questions.length) { wordEndRound(); return; }
     Wg.qi = next;
+    Wg.qstate[Wg.qi] = wordFreshState();
+    wordSnapCard(el.wgCharCard);
     Sfx.tap();
     renderWordCharade();
   }
@@ -6490,7 +6775,7 @@
   /* 라운드 종료: 시간 종료 또는 설정 문제 수 모두 완료 */
   function wordEndRound() {
     if (Wg.roundEnded) return;
-    if (!Wg.turnTeam) return;
+    if (!Wg.turnTeam && !wordTeamless()) return;
     Wg.roundEnded = true;
     clearTimeout(Wg.timer.loop);
     if (Wg.timer.status === 'running') {
@@ -6498,10 +6783,11 @@
       Wg.timer.status = 'ended';
     }
     wordCancelCountdown();
-    if (Wg.doneTeams.indexOf(Wg.turnTeam) < 0) Wg.doneTeams.push(Wg.turnTeam);
+    if (Wg.turnTeam && Wg.doneTeams.indexOf(Wg.turnTeam) < 0) Wg.doneTeams.push(Wg.turnTeam);
     renderWordCharade();
     wordTimerPaint();
-    wordShowRank('charade');
+    if (wordTeamless()) wordShowDone('charade');
+    else wordShowRank('charade');
   }
 
   function wordRankNext() {
@@ -6522,6 +6808,14 @@
     if (el.wgSetupBack) el.wgSetupBack.addEventListener('click', function () { Sfx.tap(); wordSetScreen('topics'); });
     if (el.wgCountMinus) el.wgCountMinus.addEventListener('click', function () { wordNudgeCount(-1); });
     if (el.wgCountPlus) el.wgCountPlus.addEventListener('click', function () { wordNudgeCount(1); });
+    if (el.wgCountVal) {
+      el.wgCountVal.addEventListener('change', function () { wordSetCountInput(el.wgCountVal.value); });
+      el.wgCountVal.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); wordSetCountInput(el.wgCountVal.value); el.wgCountVal.blur(); }
+      });
+      el.wgCountVal.addEventListener('blur', function () { el.wgCountVal.value = String(App.word.count); });
+    }
+    if (el.wgTeamNone) el.wgTeamNone.addEventListener('click', function () { wordToggleTeamless(); });
     $$('#wgDiffChips button').forEach(function (b) {
       b.addEventListener('click', function () { wordSetDiff(b.dataset.diff); });
     });
@@ -6568,6 +6862,18 @@
     if (el.wgGuessNext) el.wgGuessNext.addEventListener('click', function () { wordGuessNav(1); });
     if (el.wgGuessScoreBtn) el.wgGuessScoreBtn.addEventListener('click', function () { Sfx.unlock(); wordScoreOpen(); });
 
+    /* ❓ 스무고개 */
+    if (el.wgQuizBack) el.wgQuizBack.addEventListener('click', function () { clearTimeout(Wg.finishTimer); Sfx.tap(); wordSetScreen('setup'); });
+    if (el.wgQuizHintBtn) el.wgQuizHintBtn.addEventListener('click', function () { Sfx.unlock(); wordQuizHint(); });
+    if (el.wgQuizAnswerBtn) el.wgQuizAnswerBtn.addEventListener('click', function () { Sfx.unlock(); wordQuizAnswer(); });
+    if (el.wgQuizAward) el.wgQuizAward.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wg-award-btn');
+      if (b) { Sfx.unlock(); wordQuizAward(b.dataset.team); }
+    });
+    if (el.wgQuizPrev) el.wgQuizPrev.addEventListener('click', function () { wordQuizNav(-1); });
+    if (el.wgQuizNext) el.wgQuizNext.addEventListener('click', function () { wordQuizNav(1); });
+    if (el.wgQuizScoreBtn) el.wgQuizScoreBtn.addEventListener('click', function () { Sfx.unlock(); wordScoreOpen(); });
+
     /* 🤸 몸으로 말해요 */
     if (el.wgCharPickBack) el.wgCharPickBack.addEventListener('click', function () { Sfx.tap(); wordSetScreen('setup'); });
     if (el.wgCharTeams) el.wgCharTeams.addEventListener('click', function (ev) {
@@ -6583,11 +6889,11 @@
         Wg.timer.status = 'paused';
       }
       Sfx.tap();
-      if (!Wg.roundEnded && Wg.turnTeam) {
+      if (!Wg.roundEnded && (Wg.turnTeam || wordTeamless())) {
         /* 이번 턴을 그만두고 팀 선택으로 (완료 팀으로 넣지 않음) */
         Wg.roundEnded = true;
       }
-      wordSetScreen('charpick');
+      wordSetScreen(wordTeamless() ? 'setup' : 'charpick');
     });
     if (el.wgCharScoreBtn) el.wgCharScoreBtn.addEventListener('click', function () { Sfx.unlock(); wordScoreOpen(); });
     if (el.wgTimerToggle) el.wgTimerToggle.addEventListener('click', function () { Sfx.unlock(); wordTimerToggle(); });
@@ -6627,14 +6933,16 @@
       };
     });
     return {
-      screen: Wg.screen, mode: App.word.mode,
+      screen: Wg.screen, mode: App.word.mode, teamless: wordTeamless(),
       topic: App.word.topic, diff: App.word.diff, count: App.word.count,
+      countInput: el.wgCountVal ? el.wgCountVal.value : '',
+      solved: Wg.solved || 0,
       time: { on: !!App.word.time.on, sec: App.word.time.sec, active: C.wordTimeActive(App.word.time) },
       teams: (App.word.teams || []).map(function (t) { return { id: t.id, name: t.name, score: t.score }; }),
       questions: Wg.questions.map(function (x) { return x.word; }),
       qi: Wg.qi, total: Wg.questions.length,
       q: q ? { id: q.id, word: q.word, emoji: q.emoji, topic: q.topic, diff: q.diff, hints: q.hints.slice() } : null,
-      qstate: st ? { revealed: !!st.revealed, chars: !!st.chars, hints: st.hints, answer: !!st.answer, awarded: st.awarded || '' } : null,
+      qstate: st ? { revealed: !!st.revealed, chars: !!st.chars, hints: st.hints, answer: !!st.answer, awarded: st.awarded || '', flip: !!st.flip } : null,
       counting: Wg.counting,
       countShown: !!(el.wgCount && !el.wgCount.hidden),
       countText: el.wgCountNum ? el.wgCountNum.textContent : '',
@@ -6643,7 +6951,24 @@
       clouds: clouds,
       charsShown: !!(el.wgGuessChars && !el.wgGuessChars.hidden),
       chars: el.wgGuessChars ? el.wgGuessChars.textContent : '',
-      charsN: el.wgGuessChars ? el.wgGuessChars.children.length : 0,
+      charsN: el.wgGuessChars ? el.wgGuessChars.querySelectorAll('span:not(.wg-more)').length : 0,
+      charsMore: !!(el.wgGuessChars && el.wgGuessChars.querySelector('.wg-more')),
+      quiz: {
+        hintCount: el.wgQuizHints ? el.wgQuizHints.children.length : 0,
+        hints: el.wgQuizHints ? $$('#wgQuizHints .wg-quiz-hint span').map(function (s) { return s.textContent; }) : [],
+        hintTotal: q ? C.wordQuizHints(q).length : 0,
+        hintBtn: el.wgQuizHintBtn ? el.wgQuizHintBtn.textContent : '',
+        emptyShown: !!(el.wgQuizEmpty && !el.wgQuizEmpty.hidden),
+        cardShown: !!(el.wgQuizCard && !el.wgQuizCard.hidden),
+        cardOpen: !!(el.wgQuizCard && el.wgQuizCard.classList.contains('open')),
+        answerShown: !!(el.wgQuizAnswer && !el.wgQuizAnswer.closest('.wg-quiz-card').hidden),
+        answerText: el.wgQuizAnswer ? el.wgQuizAnswer.textContent : '',
+        awardShown: !!(el.wgQuizAward && !el.wgQuizAward.hidden),
+        awardTeams: $$('#wgQuizAward .wg-award-btn').map(function (b) { return { team: b.dataset.team, on: b.classList.contains('on') }; }),
+        scoreBtnShown: !!(el.wgQuizScoreBtn && !el.wgQuizScoreBtn.hidden),
+        confetti: $$('#wgQuizStage .wg-confetti i').length,
+        prog: el.wgQuizProg ? el.wgQuizProg.textContent : ''
+      },
       answerShown: !!(el.wgGuessAnswer && !el.wgGuessAnswer.hidden),
       answerText: el.wgGuessAnswer ? el.wgGuessAnswer.textContent : '',
       awardShown: !!(el.wgTeamAward && !el.wgTeamAward.hidden),
@@ -6656,7 +6981,12 @@
       scoreModal: {
         shown: !!(el.wgScoreModal && !el.wgScoreModal.hidden),
         rows: $$('#wgScoreList .wg-score-row').map(function (r) {
-          return { team: r.dataset.team, name: (r.querySelector('.wg-sr-name') || {}).textContent || '', score: Number((r.querySelector('.wg-sr-val') || {}).textContent || 0) };
+          return {
+            team: r.dataset.team, rank: Number(r.dataset.rank || 0), cls: r.className,
+            medal: (r.querySelector('.wg-sr-rank') || {}).textContent || '',
+            name: (r.querySelector('.wg-sr-name') || {}).textContent || '',
+            score: parseInt(((r.querySelector('.wg-sr-val') || {}).textContent || '0'), 10) || 0
+          };
         })
       },
       rank: {
@@ -7432,6 +7762,13 @@
     el.wgRankModal = $('#wgRankModal'); el.wgRankCard = $('#wgRankCard'); el.wgRankIco = $('#wgRankIco'); el.wgRankTitle = $('#wgRankTitle'); el.wgRankSub = $('#wgRankSub'); el.wgRankList = $('#wgRankList');
     el.wgRankGuessActs = $('#wgRankGuessActs'); el.wgRankEdit = $('#wgRankEdit'); el.wgRankHome = $('#wgRankHome');
     el.wgRankCharActs = $('#wgRankCharActs'); el.wgRankNextTeam = $('#wgRankNextTeam'); el.wgRankHomeChar = $('#wgRankHomeChar');
+    el.wgTeamNone = $('#wgTeamNone'); el.wgTeamNoneHint = $('#wgTeamNoneHint');
+    el.wgQuiz = $('#wgQuiz'); el.wgQuizBack = $('#wgQuizBack'); el.wgQuizMeta = $('#wgQuizMeta'); el.wgQuizProg = $('#wgQuizProg');
+    el.wgQuizScoreBtn = $('#wgQuizScoreBtn'); el.wgQuizTitle = $('.wg-quiz-title'); el.wgQuizBody = $('.wg-quiz-body');
+    el.wgQuizHints = $('#wgQuizHints'); el.wgQuizEmpty = $('#wgQuizEmpty'); el.wgQuizStage = $('#wgQuizStage'); el.wgQuizCard = $('#wgQuizCard');
+    el.wgQuizTopicTag = $('#wgQuizTopicTag'); el.wgQuizEmoji = $('#wgQuizEmoji'); el.wgQuizAnswer = $('#wgQuizAnswer');
+    el.wgQuizHintBtn = $('#wgQuizHintBtn'); el.wgQuizAnswerBtn = $('#wgQuizAnswerBtn'); el.wgQuizAward = $('#wgQuizAward');
+    el.wgQuizPrev = $('#wgQuizPrev'); el.wgQuizNext = $('#wgQuizNext');
     el.dodgeBoard = $('#dodgeBoard');
     el.dodgeGrid = $('#dodgeGrid');
     el.dodgeEmpty = $('#dodgeEmpty');

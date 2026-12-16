@@ -1540,14 +1540,16 @@
     eq('v30 연동: 옛 스냅샷(경기 타이머 없음)은 5분 대기', C.dodgeSnapshot({ hand: [] }).matchTimer.durationSec, 300);
   })();
 
-  /* ---------------- v31: 📝 단어 게임 ---------------- */
+  /* ---------------- v31·v32: 📝 단어 게임 ---------------- */
   (function () {
     var W = C.WORD_ITEMS;
-    ok('v31 단어: 모두 130~180개 (실제 ' + W.length + ')', W.length >= 130 && W.length <= 180, String(W.length));
+    ok('v32 단어: 모두 300개 (실제 ' + W.length + ')', W.length === 300, String(W.length));
     ['fruit', 'animal', 'thing'].forEach(function (t) {
+      var n = W.filter(function (x) { return x.topic === t; }).length;
+      ok('v32 단어: ' + t + ' 정확히 100개 (' + n + ')', n === 100, String(n));
       ['easy', 'normal', 'hard'].forEach(function (d) {
-        var n = W.filter(function (x) { return x.topic === t && x.diff === d; }).length;
-        ok('v31 단어: ' + t + '/' + d + ' 15개 이상 (' + n + ')', n >= 15, String(n));
+        var m = W.filter(function (x) { return x.topic === t && x.diff === d; }).length;
+        ok('v32 단어: ' + t + '/' + d + ' 33~34개 (' + m + ')', m >= 33 && m <= 34, String(m));
       });
     });
     var ids = {}, words = {}, bad = [];
@@ -1563,9 +1565,12 @@
       });
       if (C.wordCharCount(x.word) !== Array.from(x.word).length) bad.push('글자수 ' + x.word);
     });
-    eq('v31 단어: id·단어 중복 없음 · 그림 · 힌트 4개 · 힌트에 정답 노출 없음', bad, []);
-    eq('v31 주제 3개 (과일·동물·물건) + 랜덤', [C.WORD_TOPICS.map(function (x) { return x.id; }), C.WORD_RANDOM.id], [['fruit', 'animal', 'thing'], 'random']);
-    eq('v31 난이도 3개 (쉬움·보통·어려움)', C.WORD_DIFFS.map(function (x) { return x.label; }), ['쉬움', '보통', '어려움']);
+    eq('v32 단어: id·단어 중복 없음 · 그림 · 힌트 4개 · 힌트에 정답 노출 없음', bad, []);
+    eq('v32 주제 3개 (과일·동물·물건) + 랜덤', [C.WORD_TOPICS.map(function (x) { return x.id; }), C.WORD_RANDOM.id], [['fruit', 'animal', 'thing'], 'random']);
+    eq('v32 난이도 3개 (쉬움·보통·어려움)', C.WORD_DIFFS.map(function (x) { return x.label; }), ['쉬움', '보통', '어려움']);
+    eq('v32 힌트는 글자 힌트까지 자동으로 채워짐', C.WORD_ITEMS.filter(function (x) { return x.hints[0].indexOf('{') >= 0; }).length, 0);
+    eq('v32 초성 힌트 자동 채우기: 바나나 → ㅂㄴㄴ', C.WORD_ITEMS.filter(function (x) { return x.word === '바나나'; })[0].hints.indexOf('초성은 ㅂㄴㄴ이에요') >= 0, true);
+    eq('v32 글자수 힌트 자동 채우기: 포도 → 두 글자', C.WORD_ITEMS.filter(function (x) { return x.word === '포도'; })[0].hints.indexOf('두 글자예요') >= 0, true);
 
     /* 문제 뽑기 */
     var pool = C.wordFilter('fruit', 'easy');
@@ -1580,14 +1585,16 @@
     eq('v31 뽑은 문제는 모두 그 주제·난이도', qs.every(function (x) { return x.topic === 'fruit' && x.diff === 'easy'; }), true);
     var qs30 = C.pickWordQuestions('fruit', 'easy', 30, rnd);
     eq('v31 문제 30개(풀보다 많으면 한 바퀴 더) · 길이 30', qs30.length, 30);
-    eq('v31 문제 수 최소 3 · 최대 30 으로 맞춤', [C.pickWordQuestions('thing', 'hard', 1, rnd).length, C.pickWordQuestions('thing', 'hard', 99, rnd).length], [3, 30]);
+    eq('v32 문제 수 최소 3 · 최대 100 으로 맞춤', [C.pickWordQuestions('thing', 'hard', 1, rnd).length, C.pickWordQuestions('thing', 'hard', 99, rnd).length, C.pickWordQuestions('thing', 'hard', 500, rnd).length], [3, 99, 100]);
+    eq('v32 문제 수 직접 입력 57 그대로', C.wordNormalizeCount(57), 57);
     var rnd6 = C.pickWordQuestions('random', 'easy', 30, rnd);
     eq('v31 랜덤 30문제에 세 주제 모두 나옴', ['fruit', 'animal', 'thing'].map(function (t) { return rnd6.some(function (x) { return x.topic === t; }); }), [true, true, true]);
 
     /* 글자수 */
-    eq('v31 글자수: 사과 2 · 천도복숭아 5 · 방울토마토 5', [C.wordCharCount('사과'), C.wordCharCount('천도복숭아'), C.wordCharCount('방울토마토')], [2, 5, 5]);
-    eq('v31 글자수 동그라미: 사과 → ○ ○', C.wordCircles('사과'), ['○', '○']);
-    eq('v31 글자수 동그라미: 휴대폰 3개', C.wordCircles('휴대폰').length, 3);
+    eq('v32 글자수: 사과 2 · 천도복숭아 5 · 방울토마토 5', [C.wordCharCount('사과'), C.wordCharCount('천도복숭아'), C.wordCharCount('방울토마토')], [2, 5, 5]);
+    eq('v32 글자수 동그라미: 사과 → ○ ○', C.wordCircles('사과'), ['○', '○']);
+    eq('v32 글자수 동그라미는 최대 3개 (휴대폰 3 · 천도복숭아 3)', [C.wordCircles('휴대폰').length, C.wordCircles('천도복숭아').length], [3, 3]);
+    eq('v32 4글자 이상은 3개 + …', [C.wordCircleMore('휴대폰'), C.wordCircleMore('천도복숭아'), C.wordCircleMore('사과')], [false, true, false]);
 
     /* 팀 */
     var tm = C.wordDefaultTeams();
@@ -1638,12 +1645,44 @@
 
     /* 설정 저장값 */
     var st = C.wordNormalizeStore({ topic: 'random', diff: 'hard', count: 50, teams: [{ name: '파랑' }, { name: '파랑' }, { name: '' }], time: { on: false, sec: 45 } });
-    eq('v31 저장값 정리: 주제·난이도·문제 수(최대 30)', [st.topic, st.diff, st.count], ['random', 'hard', 30]);
+    eq('v32 저장값 정리: 주제·난이도·문제 수(최대 100)', [st.topic, st.diff, st.count], ['random', 'hard', 50]);
     eq('v31 저장값 정리: 팀 이름 겹치지 않게', st.teams.map(function (t) { return t.name; }), ['파랑', '파랑 2', '3팀']);
     eq('v31 저장값 정리: 시간 없음 45초 보관', st.time, { on: false, sec: 45 });
     eq('v31 저장값이 깨졌으면 기본값', C.wordNormalizeStore(null).teams.map(function (t) { return t.name; }), ['1팀', '2팀']);
     var snap = C.wordStoreSnapshot(st);
     eq('v31 저장 스냅샷은 이름만 저장(점수 없음)·그대로 복원', [snap.v, 'score' in snap.teams[0], C.wordNormalizeStore(snap).teams[0].name, C.wordNormalizeStore(snap).time.sec], [1, false, '파랑', 45]);
+    eq('v32 팀 없음(개인전) 저장·복원', [C.wordNormalizeStore(null).teamless, C.wordNormalizeStore({ teamless: true }).teamless, C.wordStoreSnapshot({ teamless: true }).teamless], [false, true, true]);
+  })();
+
+  /* ---------------- v32: ❓ 스무고개 20단계 힌트 ---------------- */
+  (function () {
+    var W = C.WORD_ITEMS;
+    var byWord = {};
+    W.forEach(function (x) { byWord[x.word] = x; });
+    var pobo = byWord['포도'];
+    var list = C.wordQuizHints(pobo);
+    ok('v32 스무고개: 포도 힌트 개수 18~20 (' + list.length + ')', list.length >= 18 && list.length <= 20, String(list.length));
+    eq('v32 스무고개: 첫 힌트는 넓은 갈래', list[0], '나는 과일이에요');
+    eq('v32 스무고개: 동물·물건도 갈래가 다름', [C.wordQuizHints(byWord['강아지'])[0], C.wordQuizHints(byWord['가방'])[0]], ['나는 동물이에요', '나는 물건이에요']);
+    eq('v32 스무고개: 힌트는 모두 다름', new Set(list).size, list.length);
+    eq('v32 스무고개: 글자 힌트가 뒤쪽에 나옴', [list.slice(-10).join(' ').indexOf('ㅍㄷ') >= 0, list.slice(0, 5).join(' ').indexOf('ㅍㄷ') < 0], [true, true]);
+    var bad = [];
+    W.forEach(function (x) {
+      var h = C.wordQuizHints(x);
+      if (h.length < 12 || h.length > 20) bad.push('개수 ' + x.word + ' ' + h.length);
+      if (new Set(h).size !== h.length) bad.push('중복 ' + x.word);
+      h.forEach(function (s) {
+        if (!s || !s.trim()) bad.push('빈힌트 ' + x.word);
+        if (Array.from(x.word).length >= 2 && s.indexOf(x.word) >= 0) bad.push('정답노출 ' + x.word + ' ' + s);
+      });
+    });
+    eq('v32 스무고개: 300단어 모두 12~20개 · 중복 없음 · 정답 노출 없음', bad.slice(0, 8), []);
+    eq('v32 스무고개: 3글자 이상은 힌트 18~20개', ['고양이', '휴대폰', '샤인머스캣'].map(function (w) { var n = C.wordQuizHints(byWord[w]).length; return n >= 18 && n <= 20; }), [true, true, true]);
+    var kj = C.wordQuizHints(byWord['키위']);
+    eq('v32 스무고개: 글자 힌트 내용 (키위 — 두 글자 · ㅋㅇ · ㅣ 모음)', [kj.indexOf('이름은 두 글자예요') >= 0, kj.indexOf('초성은 ㅋㅇ이에요') >= 0, kj.indexOf('이름에 ㅣ 모음이 들어 있어요') >= 0, kj.indexOf('첫소리는 "키"예요') >= 0, kj.indexOf('마지막 소리는 "위"예요') >= 0], [true, true, true, true, true]);
+    var bae = C.wordQuizHints(byWord['배']);
+    eq('v32 스무고개: 한 글자 단어는 글자 힌트를 줄임 (배)', [bae.length >= 12 && bae.indexOf('이름은 한 글자예요') >= 0, bae.filter(function (s) { return s.indexOf('첫소리는') === 0; }).length], [true, 0]);
+    eq('v32 스무고개: 받침 힌트 (사과 0개 · 강아지 1개)', [C.wordQuizHints(byWord['사과']).indexOf('이름에 받침이 있는 글자가 하나도 없어요') >= 0, C.wordQuizHints(byWord['강아지']).filter(function (s) { return s.indexOf('받침이 있는 글자가') >= 0; })[0]], [true, '이름에 받침이 있는 글자가 1개 있어요']);
   })();
 
   /* ---------------- 결과 출력 ---------------- */

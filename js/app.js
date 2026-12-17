@@ -110,7 +110,9 @@
     paused: false,
     raf: 0,
     lastSec: -1,
-    rounds: 0
+    rounds: 0,
+    /* v46: 숨은 동안 건너뛴 구간은 소리를 몰아서 내지 않습니다 */
+    quiet: false
   };
 
   var el = {};
@@ -3696,7 +3698,7 @@
 
   function advanceStation() {
     var wasWork = Timer.stations[Timer.idx] && Timer.stations[Timer.idx].type === 'work';
-    if (wasWork) Sfx.stationEnd(); else Sfx.restEnd();
+    if (!Timer.quiet) { if (wasWork) Sfx.stationEnd(); else Sfx.restEnd(); }
     Timer.idx++;
     if (Timer.idx >= Timer.stations.length) {
       Timer.idx = 0;
@@ -4172,6 +4174,8 @@
   }
 
   function playMusic() {
+    /* 📱 v46 — 화면이 숨은 동안(연동 중)에는 이 기기에서 소리를 내지 않습니다 */
+    if (Vis.syncedHidden) return;
     if (Tab.beatOn) { playBeat(); return; }
     if (Tab.yt.videoId) {
       var y = Tab.yt;
@@ -4832,6 +4836,90 @@
       Tab.raf = requestAnimationFrame(step);
     }
     Tab.raf = requestAnimationFrame(step);
+  }
+
+  /* =========================================================
+   * 📱 v46 — 화면이 숨겨졌다 돌아올 때 (폰 홈·카메라·다른 앱)
+   *   · 폰↔PC 연동 중: 교실 PC/TV 는 '절대' 멈추지 않습니다 (일시정지 발행 금지).
+   *     숨은 동안 이 기기만 소리·그리기를 멈추고, 돌아오면 벽시계(startedAt)로
+   *     지나간 시간을 따라잡습니다 — 방에는 아무것도 보내지 않습니다.
+   *   · 단독(연동 없음): 예전처럼 이 기기의 타이머를 일시정지합니다.
+   * ======================================================= */
+  var Vis = { syncedHidden: false };
+
+  function hiddenWhileSynced() {
+    Vis.syncedHidden = true;
+    if (Tab.running) {
+      /* 이 기기 소리만 잠깐 끕니다 — Tab.running·Tab.paused·방 상태는 그대로 */
+      cancelAnimationFrame(Tab.raf);
+      clearTimeout(Tab.speakTimer);
+      clearTimeout(Tab.duckTimer);
+      voiceClear();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      stopMusic(false);
+    }
+    if (Timer.running) cancelAnimationFrame(Timer.raf);
+    /* Wg.timer 는 endsAt 기준이라 숨은 동안에도 시간이 그대로 흐릅니다 — 일시정지하지 않습니다 */
+  }
+
+  function visibleWhileSynced() {
+    Vis.syncedHidden = false;
+    /* 방에서 받은 running/paused 는 건드리지 않고, 이 기기 화면만 지금 시각으로 맞춥니다 */
+    if (Tab.running && !Tab.paused) tabataCatchUpLocal();
+    else if (Tab.running || Tab.paused || Tab.done) renderTabataDisplay();
+    if (Timer.running) timerCatchUpLocal();
+    wordBgmSync();
+  }
+
+  /* 숨은 동안 흐른 시간만큼 다시 맞추고 이어서 그립니다 (일시정지 발행 없음) */
+  function tabataCatchUpLocal() {
+    if (!Tab.timeline) { renderTabataDisplay(); return; }
+    var total = Tab.timeline.total || 0;
+    var at = Tab.startedAt ? (Date.now() - Tab.startedAt) / 1000 : Tab.elapsed;
+    if (!isFinite(at)) at = Tab.elapsed;
+    at = Math.max(0, Math.min(total, at));
+    Tab.elapsed = at;
+    /* 숨은 동안 지나간 구령은 다시 울리지 않고 건너뜁니다 */
+    Tab.cueIdx = 0;
+    while (Tab.cueIdx < Tab.cues.length && Tab.cues[Tab.cueIdx].at <= at - 0.001) Tab.cueIdx++;
+    if (at >= total) { tabataFinishLocal(); return; }
+    playMusic();
+    loopTabata();
+    renderTabataDisplay();
+  }
+
+  /* 다 끝난 뒤에 돌아왔을 때 — 방에는 알리지 않고 이 기기 화면만 완료로 */
+  function tabataFinishLocal() {
+    Tab.elapsed = Tab.timeline ? Tab.timeline.total : Tab.elapsed;
+    Tab.cueIdx = Tab.cues.length;
+    Tab.done = true;
+    Tab.running = false;
+    Tab.paused = false;
+    cancelAnimationFrame(Tab.raf);
+    clearTimeout(Tab.speakTimer);
+    clearTimeout(Tab.duckTimer);
+    voiceClear();
+    stopMusic(false);
+    renderTabataDisplay();
+    Tab.cfgOpen = null;
+    applyTabataChrome();
+  }
+
+  /* 서킷 타이머도 벽시계(endAt)로 지나간 구간을 건너뛰며 따라잡습니다 */
+  function timerCatchUpLocal() {
+    var guard = 0;
+    while (Timer.running && !Timer.paused && Timer.endAt - Date.now() <= 0 && guard++ < 600) {
+      var over = Date.now() - Timer.endAt;
+      /* 오래 지나간 구간은 소리를 몰아서 내지 않고 조용히 넘깁니다 */
+      Timer.quiet = over > 1200;
+      advanceStation();
+      if (!Timer.running) { Timer.quiet = false; return; }
+      if (over > 0) Timer.endAt -= over;
+    }
+    Timer.quiet = false;
+    if (!Timer.running) return;
+    renderTimerBar();
+    loopTimer();
   }
 
   /* ---------- 설정 ---------- */
@@ -6332,7 +6420,7 @@
     Tab.paused = !!t.paused;
     Tab.done = !!t.done;
     Tab.startAt = t.offset || 0;
-    var live = Tab.running && !Tab.paused && App.view === 'tabata';
+    var live = Tab.running && !Tab.paused && App.view === 'tabata' && !Vis.syncedHidden;
     /* 🔗 v41: 같은 방의 폰↔PC 가 같은 유튜브 영상을 세팅·제어 (볼륨·음소거는 기기별 독립) */
     var ytId = C.normalizeYouTubeId(t.ytVideoId);
     var ys = (t.ytSeek && typeof t.ytSeek === 'object') ? t.ytSeek : {};
@@ -9348,11 +9436,17 @@
       if (document.hidden) {
         /* 🔊 v37 — 바탕화면·다른 앱·다른 탭으로 나가면 단어 게임 배경음악을 '즉시' 멈춥니다 */
         if (typeof Bgm !== 'undefined') Bgm.hardStop();
+        /* 📱 v46 — 폰↔PC 연동 중에는 이 기기가 숨는다고 방의 타이머를 멈추지 않습니다.
+           (사진 찍으려고 홈으로 나가는 순간 교실 PC/TV 의 타바타까지 멈추던 문제)
+           이 기기의 소리·그리기만 잠깐 멈추고 running/paused 와 방 상태는 그대로 둡니다. */
+        if (Sync.connected) { hiddenWhileSynced(); return; }
         if (Timer.running && !Timer.paused) togglePause();
         if (Tab.running && !Tab.paused) tabataPause();
         if (Wg.timer.status === 'running') wordTimerToggle();
         return;
       }
+      /* 연동 중에 숨었다 돌아오면 방의 벽시계에 이 기기 화면만 맞춥니다 (아무것도 보내지 않음) */
+      if (Vis.syncedHidden) { visibleWhileSynced(); return; }
       /* 돌아오면 단어 게임 중일 때만 다시 흐릅니다 */
       wordBgmSync();
     });
@@ -9956,6 +10050,22 @@
             navAt: history.state && history.state.d,
             pill: el.syncPill ? el.syncPill.textContent : ''
           },
+          /* 📱 v46 — 화면이 숨었다 돌아올 때: 이 기기 상태·연동 상태 */
+          vis: {
+            hidden: !!document.hidden,
+            syncedHidden: !!Vis.syncedHidden
+          },
+          timer: {
+            running: !!Timer.running,
+            paused: !!Timer.paused,
+            idx: Timer.idx,
+            rounds: Timer.rounds,
+            total: Timer.total,
+            leftMs: Timer.running ? (Timer.paused ? Timer.remain : Math.max(0, Timer.endAt - Date.now())) : 0,
+            bar: el.timerBar ? !el.timerBar.hidden : false,
+            clock: el.tbTime ? el.tbTime.textContent : ''
+          },
+          wordTimerStatus: Wg.timer.status,
           dice: {
             value: App.dice.value,
             min: App.dice.min,

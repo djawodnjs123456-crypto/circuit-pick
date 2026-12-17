@@ -1716,6 +1716,28 @@
     eq('v33 스무고개: 받침 힌트 (사과 0개 · 강아지 1개)', [C.wordQuizHints(byWord['사과']).indexOf('이름에 받침이 있는 글자가 하나도 없어요') >= 0, C.wordQuizHints(byWord['강아지']).filter(function (s) { return s.indexOf('받침이 있는 글자가') >= 0; })[0]], [true, '이름에 받침이 있는 글자가 1개 있어요']);
   })();
 
+  /* ---------------- v46: 🍇 청포도는 씨가 있는 품종 — 샤인머스캣(씨 없음)과 섮지 않게 ---------------- */
+  (function () {
+    var byWord = {};
+    C.WORD_ITEMS.forEach(function (x) { byWord[x.word] = x; });
+    var cp = byWord['청포도'];
+    var qh = C.wordQuizHints(cp);
+    eq('v46 청포도: 스무고개에 "씨가 없다"는 힌트 없음', qh.some(function (s) { return s.indexOf('씨가 없') >= 0; }), false);
+    eq('v46 청포도: 스무고개에 "속에 작은 씨가 있어요"', qh.some(function (s) { return s.indexOf('작은 씨가 있') >= 0; }), true);
+    eq('v46 청포도: 카드 힌트에 "알이 훨씬 굵다"(샤인머스캣 설명) 없음',
+      cp.hints.join('|').indexOf('훨씬 굵'), -1);
+    eq('v46 청포도: 카드 힌트에 에이드·주스로 많이 만든다는 사실',
+      cp.hints.some(function (h) { return h.indexOf('에이드나 주스로도') >= 0; }), true);
+    /* 300개 전수: 과실 갈래에서 "씨가 없어요"라고 단정하는 단어는 없음 */
+    var noSeed = [];
+    C.WORD_ITEMS.forEach(function (x) {
+      C.wordQuizHints(x).forEach(function (h) {
+        if (/씨가 없(어요|다)/.test(h)) noSeed.push(x.word + ' | ' + h);
+      });
+    });
+    eq('v46 300단어: 씨가 없다고 단정하는 스무고개 힌트 0', noSeed, []);
+  })();
+
   /* ---------------- v45: 🤔 스무고개 힌트 전면 정리 — 겹치는 뜻 0 · 이름 힌트는 15~20번만 ---------------- */
   (function () {
     var W = C.WORD_ITEMS;

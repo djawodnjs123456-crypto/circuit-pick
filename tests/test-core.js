@@ -1570,19 +1570,19 @@
       ids[x.id] = 1;
       if (words[x.word]) bad.push('단어중복 ' + x.word);
       words[x.word] = 1;
-      if (!x.word || !x.emoji || !Array.isArray(x.hints) || x.hints.length !== 4) bad.push('모양 ' + x.id);
+      if (!x.word || !x.emoji || !Array.isArray(x.hints) || x.hints.length < 3 || x.hints.length > 4) bad.push('모양 ' + x.id);
       x.hints.forEach(function (h) {
         if (!h || typeof h !== 'string') bad.push('힌트 ' + x.word);
         if (Array.from(x.word).length >= 2 && h.indexOf(x.word) >= 0) bad.push('힌트에 정답 ' + x.word + ' ' + h);
       });
       if (C.wordCharCount(x.word) !== Array.from(x.word).length) bad.push('글자수 ' + x.word);
     });
-    eq('v32 단어: id·단어 중복 없음 · 그림 · 힌트 4개 · 힌트에 정답 노출 없음', bad, []);
+    eq('v32 단어: id·단어 중복 없음 · 그림 · 기본 힌트 3~4개 · 힌트에 정답 노출 없음', bad, []);
     eq('v32 주제 3개 (과일·동물·물건) + 랜덤', [C.WORD_TOPICS.map(function (x) { return x.id; }), C.WORD_RANDOM.id], [['fruit', 'animal', 'thing'], 'random']);
     eq('v32 난이도 3개 (쉬움·보통·어려움)', C.WORD_DIFFS.map(function (x) { return x.label; }), ['쉬움', '보통', '어려움']);
     eq('v32 힌트는 글자 힌트까지 자동으로 채워짐', C.WORD_ITEMS.filter(function (x) { return x.hints[0].indexOf('{') >= 0; }).length, 0);
-    eq('v32 초성 힌트 자동 채우기: 바나나 → ㅂㄴㄴ', C.WORD_ITEMS.filter(function (x) { return x.word === '바나나'; })[0].hints.indexOf('초성은 ㅂㄴㄴ이에요') >= 0, true);
-    eq('v32 글자수 힌트 자동 채우기: 포도 → 두 글자', C.WORD_ITEMS.filter(function (x) { return x.word === '포도'; })[0].hints.indexOf('두 글자예요') >= 0, true);
+    eq('v45 초성 힌트는 스무고개 20번째에서 자동으로: 바나나 → ㅂㄴㄴ', (function () { var h = C.wordQuizHints(C.WORD_ITEMS.filter(function (x) { return x.word === '바나나'; })[0]); return [h.length, h[19]]; })(), [20, '초성은 ㅂㄴㄴ이에요']);
+    eq('v45 글자수 힌트는 스무고개 15번째: 포도 → 두 글자', (function () { var h = C.wordQuizHints(C.WORD_ITEMS.filter(function (x) { return x.word === '포도'; })[0]); return h[14]; })(), '이름은 두 글자예요');
 
     /* 문제 뽑기 */
     var pool = C.wordFilter('fruit', 'easy');
@@ -1714,6 +1714,64 @@
     var bae = C.wordQuizHints(byWord['배']);
     eq('v33 스무고개: 한 글자 단어도 20개 (배)', [bae.length, bae.indexOf('이름은 한 글자예요') >= 0, bae.filter(function (s) { return s.indexOf('첫소리는') === 0; }).length], [20, true, 0]);
     eq('v33 스무고개: 받침 힌트 (사과 0개 · 강아지 1개)', [C.wordQuizHints(byWord['사과']).indexOf('이름에 받침이 있는 글자가 하나도 없어요') >= 0, C.wordQuizHints(byWord['강아지']).filter(function (s) { return s.indexOf('받침이 있는 글자가') >= 0; })[0]], [true, '이름에 받침이 있는 글자가 1개 있어요']);
+  })();
+
+  /* ---------------- v45: 🤔 스무고개 힌트 전면 정리 — 겹치는 뜻 0 · 이름 힌트는 15~20번만 ---------------- */
+  (function () {
+    var W = C.WORD_ITEMS;
+    var byWord = {};
+    W.forEach(function (x) { byWord[x.word] = x; });
+    var NAME = /이름|초성|글자|모음|받침|자모/;
+
+    /* ① 사용자가 짚어 준 세 단어 — 같은 뜻 힌트가 사라졌는지 */
+    var ar = C.wordQuizHints(byWord['아로니아']);
+    eq('v45 아로니아: 떫은 맛 힌트는 한 번만', ar.filter(function (s) { return s.indexOf('떫') >= 0; }).length, 1);
+    var ta = C.wordQuizHints(byWord['타마릴로']);
+    eq('v45 타마릴로: 달걀 모양 힌트는 한 번만', ta.filter(function (s) { return s.indexOf('달걀') >= 0; }).length, 1);
+    var mg = C.wordQuizHints(byWord['망고스틴']);
+    eq('v45 망고스틴: 이름·글자 힌트는 15번부터', [mg.slice(0, 14).filter(function (s) { return NAME.test(s); }).length, NAME.test(mg[14]), mg[14]], [0, true, '이름은 네 글자예요']);
+
+    /* ② 300개 × 단일·랜덤 전수 검사 */
+    var bad = [], near = [], ladder = [];
+    W.forEach(function (x) {
+      [false, true].forEach(function (rnd) {
+        var h = C.wordQuizHints(x, rnd);
+        var tag = x.word + (rnd ? '/랜덤' : '');
+        if (h.length !== 20) bad.push('개수 ' + tag + ' ' + h.length);
+        if (new Set(h).size !== h.length) bad.push('같은 문장 ' + tag);
+        h.forEach(function (s, i) {
+          if (!s || !s.trim()) bad.push('빈힌트 ' + tag);
+          if (NAME.test(s) && i < 14) bad.push('이른 이름힌트 ' + tag + ' ' + (i + 1) + ' ' + s);
+          if (!NAME.test(s) && i >= 14) bad.push('뒤에 사실힌트 ' + tag + ' ' + (i + 1) + ' ' + s);
+          if (Array.from(x.word).length >= 2 && s.indexOf(x.word) >= 0) bad.push('정답노출 ' + tag + ' ' + s);
+        });
+        for (var i = 0; i < 14; i++) {
+          for (var j = i + 1; j < 14; j++) if (C.wordHintSame(h[i], h[j])) near.push(tag + ' | ' + h[i] + ' ↔ ' + h[j]);
+        }
+        if (!rnd && h.some(function (s) { return s.indexOf('나는 과일이에요') === 0 || s.indexOf('나는 동물이에요') === 0 || s.indexOf('나는 물건이에요') === 0; })) bad.push('단일주제 주제힌트 ' + tag);
+        if (rnd && h[0].indexOf('나는 ') !== 0) bad.push('랜덤 첫힌트 ' + tag);
+        /* ③ 15~20번 이름 힌트 사다리 — 글자수 → 모음 → 받침 → 소리 → 첫 글자 → 초성 */
+        if (h[14].indexOf('이름은 ') !== 0 || h[14].indexOf(' 글자예요') < 0) ladder.push(tag + ' 15 ' + h[14]);
+        if (h[15].indexOf('이름에 ') !== 0 || h[15].indexOf('모음이 들어 있어요') < 0) ladder.push(tag + ' 16 ' + h[15]);
+        if (h[16].indexOf('이름에 받침이 있는 글자가') !== 0) ladder.push(tag + ' 17 ' + h[16]);
+        if (h[17].indexOf('이름에 ') !== 0 || h[17].indexOf('소리가 들어 있어요') < 0) ladder.push(tag + ' 18 ' + h[17]);
+        if (h[18].indexOf('글자 모음은 ') < 0) ladder.push(tag + ' 19 ' + h[18]);
+        if (h[19].indexOf('초성은 ') !== 0 || h[19].indexOf('이에요') < 0) ladder.push(tag + ' 20 ' + h[19]);
+      });
+    });
+    eq('v45 스무고개: 300단어 × 단일·랜덤 모두 20개 · #1~14 사실 힌트 · #15~20 이름 힌트 · 정답노출 없음', bad.slice(0, 6), []);
+    eq('v45 스무고개: 300단어 모든 사실 힌트(#1~14)가 뜻이 겹치지 않음', near.slice(0, 6), []);
+    eq('v45 스무고개: 이름 힌트 사다리(글자수→모음→받침→소리→첫 글자→초성) 300단어 모두', ladder.slice(0, 6), []);
+
+    /* ④ 단어마다 사실 힌트가 최소 8개는 되고, 넓은 힌트는 15번 앞에서만 */
+    eq('v45 스무고개: 모든 단어가 사실 힌트 8개 이상', W.filter(function (x) {
+      var h = C.wordQuizHints(x);
+      return h.slice(0, 14).filter(function (s) { return s.indexOf('나는 ') !== 0; }).length < 8;
+    }).map(function (x) { return x.word; }), []);
+
+    /* ⑤ 난이도·그림은 그대로 */
+    eq('v45 난이도 3종 그대로', C.WORD_DIFFS.map(function (x) { return x.label; }), ['쉬움', '보통', '어려움']);
+    eq('v45 300개 모두 3D 그림 경로 그대로', W.filter(function (x) { return x.art !== 'assets/word-art/' + x.word + '.webp'; }).map(function (x) { return x.word; }), []);
   })();
 
   /* ---------------- v35: 🖼️ 그림과 단어 1:1 — 300개 전부 3D 일러스트(WebP) ---------------- */

@@ -155,19 +155,19 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
 
     # ------------------------------------------------------------------ 1. 파일·버전
-    section("1. 버전 · 파일 (Patch 1.0.36 / circuitpick-v36 / ?v=36 / 그림 300장)")
+    section("1. 버전 · 파일 (Patch 1.0.45 / circuitpick-v45 / ?v=45 / 그림 300장)")
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     swtxt = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
     sfxtxt = open(os.path.join(ROOT, "js", "sfx.js"), encoding="utf-8").read()
     apptxt = open(os.path.join(ROOT, "js", "app.js"), encoding="utf-8").read()
 
-    check("index.html: Patch 1.0.36 배지", "Patch 1.0.36" in idx)
-    check("index.html: 스크립트 ?v=36 (word-art → core → sfx → app)",
-          all(f"js/{n}.js?v=36" in idx for n in ("word-art", "core", "sfx", "app"))
-          and idx.index("js/sfx.js?v=36") < idx.index("js/app.js?v=36"))
-    check("sw.js: CACHE = circuitpick-v36", "circuitpick-v36" in swtxt and "circuitpick-v35" not in swtxt)
-    check("sw.js: 프리캐시도 ?v=36 (sfx 포함)",
-          all(f"'./js/{n}.js?v=36'" in swtxt for n in ("word-art", "core", "sfx", "app")))
+    check("index.html: Patch 1.0.45 배지", "Patch 1.0.45" in idx)
+    check("index.html: 스크립트 ?v=45 (word-art → core → sfx → app)",
+          all(f"js/{n}.js?v=45" in idx for n in ("word-art", "core", "sfx", "app"))
+          and idx.index("js/sfx.js?v=45") < idx.index("js/app.js?v=45"))
+    check("sw.js: CACHE = circuitpick-v45", "circuitpick-v45" in swtxt and "circuitpick-v44" not in swtxt)
+    check("sw.js: 프리캐시도 ?v=45 (sfx 포함)",
+          all(f"'./js/{n}.js?v=45'" in swtxt for n in ("word-art", "core", "sfx", "app")))
     art = re.findall(r"'\./assets/word-art/([^']+)\.webp'", swtxt)
     check(f"sw.js: 단어 그림 300장 프리캐시 유지 ({len(art)}장)", len(art) == 300, str(len(art)))
     check("sw.js: 300장 파일이 실제로 있음 (0바이트 아님)",

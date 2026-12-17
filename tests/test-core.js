@@ -1955,6 +1955,172 @@
     return C.tabataLiveShown({ running: true, paused: pz, cfgOpen: true });
   }), [false, false]);
 
+  /* =========================================================
+   * 🛡️ v44 — 방의 시트를 덮어쓰지 않는 합치기 (뽑기 · 피구)
+   *   새 PC/브라우저가 방에 들어와도 사용자가 만든 시트가 사라지지 않아야 합니다.
+   * ======================================================= */
+  function mkSheet(id, title, open) {
+    var b = '01234012340123401234012340123401234012340123401234';
+    return {
+      id: id, title: title, theme: 'classic',
+      names: C.DRAW.NAMES.slice(), counts: C.DRAW.COUNTS.slice(),
+      board: b, open: open || b.replace(/[0-9]/g, '0'), ev: { i: 0, r: 0, at: 0 }
+    };
+  }
+  function mkDodgeSheet(id, title, hand) {
+    return { id: id, title: title, drawCount: 3, hand: hand || [] };
+  }
+  /* 방에 올리는 스냅샷 모양(draw) */
+  function roomDraw(actSheet, sheets, extra) {
+    var o = {
+      theme: actSheet.theme, names: actSheet.names, counts: actSheet.counts,
+      board: actSheet.board, open: actSheet.open, ev: actSheet.ev,
+      sheetId: actSheet.id, sheetTitle: actSheet.title, sheets: sheets
+    };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
+    return o;
+  }
+
+  /* 기본값(손대지 않은) 판별 */
+  var freshDraw = C.normalizeDrawStore({});
+  eq('v44 뽑기: 처음 저장값은 손대지 않은 기본 한 장', C.drawStorePristine(freshDraw), true);
+  eq('v44 뽑기: 저장값이 아예 없어도 기본 한 장', C.drawStorePristine({}), true);
+  var pickedDraw = JSON.parse(JSON.stringify(freshDraw));
+  pickedDraw.sheets[0].open = '1' + pickedDraw.sheets[0].open.slice(1);
+  eq('v44 뽑기: 한 칸이라도 뽑았으면 기본값 아님', C.drawStorePristine(pickedDraw), false);
+  var renamedDraw = JSON.parse(JSON.stringify(freshDraw));
+  renamedDraw.sheets[0].title = '8시부';
+  eq('v44 뽑기: 이름을 바꿨으면 기본값 아님', C.drawStorePristine(renamedDraw), false);
+  var twoDraw = JSON.parse(JSON.stringify(freshDraw));
+  twoDraw.sheets.push(mkSheet('s8si01', '8시부'));
+  eq('v44 뽑기: 시트가 두 장이면 기본값 아님', C.drawStorePristine(twoDraw), false);
+
+  /* 새 기기(기본 한 장) + 방에 시트 3장 → 방의 시트를 그대로 받아옴 (기본 시트는 버림) */
+  var phoneStore = C.normalizeDrawStore({
+    sheets: [mkSheet('sAaaaa1', '8시부', '10000000000000000000000000000000000000000000000000'),
+             mkSheet('sBbbbb2', '7시부'), mkSheet('sCcccc3', '6시부')],
+    activeId: 'sBbbbb2'
+  });
+  var pcFresh = C.normalizeDrawStore({});
+  var pcMerged = C.drawStoreMerge(pcFresh, roomDraw(C.drawStoreSheet(phoneStore, 'sBbbbb2'), phoneStore.sheets, { pristine: 0 }));
+  eq('v44 뽑기: 새 기기가 방의 시트 3장을 그대로 받아옴', pcMerged.sheets.map(function (s) { return s.title; }), ['8시부', '7시부', '6시부']);
+  eq('v44 뽑기: 새 기기에는 기본 시트가 남지 않음', pcMerged.sheets.some(function (s) { return s.title === '기본 뽑기'; }), false);
+  eq('v44 뽑기: 새 기기도 방에서 고른 시트를 봄', pcMerged.activeId, 'sBbbbb2');
+  eq('v44 뽑기: 새 기기가 받은 판의 뽑힌 칸도 그대로', C.drawStoreSheet(pcMerged, 'sAaaaa1').open.charAt(0), '1');
+
+  /* 쓰던 기기 + 새 기기가 올린 기본 한 장 → 쓰던 시트가 그대로 살아남음 (핵심 버그) */
+  var pcDefault = C.normalizeDrawStore({});
+  var afterDefault = C.drawStoreMerge(phoneStore, roomDraw(C.drawStoreSheet(pcDefault, pcDefault.activeId),
+    pcDefault.sheets, { pristine: 1 }));
+  eq('v44 뽑기: 새 기기의 기본 한 장이 시트를 지우지 않음', afterDefault.sheets.map(function (s) { return s.title; }), ['8시부', '7시부', '6시부']);
+  eq('v44 뽑기: 기본 한 장은 목록에 끼지 않음', afterDefault.sheets.length, 3);
+  eq('v44 뽑기: 쓰던 기기의 고른 시트·뽑힌 칸 그대로', [afterDefault.activeId, C.drawStoreSheet(afterDefault, 'sAaaaa1').open.charAt(0)], ['sBbbbb2', '1']);
+
+  /* 방의 새 시트는 더하고, 이 기기에만 있는 시트는 남김 */
+  var roomStore2 = C.normalizeDrawStore({
+    sheets: [mkSheet('sBbbbb2', '7시부'), mkSheet('sDdddd4', '5시부')], activeId: 'sDdddd4'
+  });
+  var both = C.drawStoreMerge(phoneStore, roomDraw(C.drawStoreSheet(roomStore2, 'sDdddd4'), roomStore2.sheets, { pristine: 0 }));
+  eq('v44 뽑기: 이 기기 시트 + 방의 새 시트가 함께', both.sheets.map(function (s) { return s.title; }), ['8시부', '7시부', '6시부', '5시부']);
+  eq('v44 뽑기: 방에서 고른 새 시트로 이동', [both.activeId, C.drawStoreSheet(both, both.activeId).title], ['sDdddd4', '5시부']);
+  eq('v44 뽑기: 같은 id 시트는 방의 판으로 맞춰짐', C.drawStoreMerge(phoneStore, roomDraw(
+    mkSheet('sBbbbb2', '7시부', '11000000000000000000000000000000000000000000000000'),
+    phoneStore.sheets, { pristine: 0 })).sheets.length, 3);
+  eq('v44 뽑기: 같은 id 시트의 뽑힌 칸이 방 값으로', C.drawStoreSheet(C.drawStoreMerge(phoneStore, roomDraw(
+    mkSheet('sBbbbb2', '7시부', '11000000000000000000000000000000000000000000000000'),
+    phoneStore.sheets, { pristine: 0 })), 'sBbbbb2').open.slice(0, 2), '11');
+  eq('v44 뽑기: 시트는 최대 10장', (function () {
+    var many = [], i;
+    for (i = 0; i < 12; i++) many.push(mkSheet('sMax' + i + '0', '시트' + i));
+    var m = C.drawStoreMerge(C.normalizeDrawStore({ sheets: many }), roomDraw(many[0], many, { pristine: 0 }));
+    return m.sheets.length;
+  })(), 10);
+
+  /* 지우기 — deletedIds 에 적힌 시트만 지운다 */
+  var delPhone = JSON.parse(JSON.stringify(phoneStore));
+  C.drawStoreRemove(delPhone, 'sCcccc3');
+  eq('v44 뽑기: 지운 시트 id 가 삭제 기록에 남음', C.normalizeDeletedIds(delPhone.deletedIds), ['sCcccc3']);
+  var afterRemoteDel = C.drawStoreMerge(C.normalizeDrawStore({ sheets: phoneStore.sheets, activeId: 'sBbbbb2' }),
+    roomDraw(C.drawStoreSheet(delPhone, delPhone.activeId), delPhone.sheets, { deletedIds: delPhone.deletedIds, pristine: 0 }));
+  eq('v44 뽑기: 다른 기기에서 지운 시트만 사라짐', afterRemoteDel.sheets.map(function (s) { return s.title; }), ['8시부', '7시부']);
+  eq('v44 뽑기: 지운 기록도 함께 받음', C.normalizeDeletedIds(afterRemoteDel.deletedIds), ['sCcccc3']);
+  var ghost = C.drawStoreMerge(C.normalizeDrawStore({ sheets: phoneStore.sheets, deletedIds: ['sCcccc3'] }),
+    roomDraw(C.drawStoreSheet(phoneStore, 'sBbbbb2'), phoneStore.sheets, { pristine: 0 }));
+  eq('v44 뽑기: 지운 시트는 방에서 다시 와도 되살아나지 않음', ghost.sheets.map(function (s) { return s.title; }), ['8시부', '7시부']);
+  var reAdd = C.normalizeDrawStore({ sheets: phoneStore.sheets, deletedIds: ['sCcccc3'] });
+  C.drawStoreAdd(reAdd, { id: 'sCcccc3', title: '6시부' });
+  eq('v44 뽑기: 같은 id 로 다시 만들면 삭제 기록에서 빠짐', C.normalizeDeletedIds(reAdd.deletedIds), []);
+  eq('v44 뽑기: 다시 만든 시트는 살아 있음', reAdd.sheets.some(function (s) { return s.id === 'sCcccc3'; }), true);
+  eq('v44 뽑기: 삭제 기록은 최근 20개까지만', (function () {
+    var list = [];
+    for (var i = 0; i < 25; i++) list = C.deletedIdAdd(list, 'sDel' + i + '00');
+    return [list.length, list[list.length - 1]];
+  })(), [20, 'sDel2400']);
+  eq('v44 뽑기: 삭제 기록에 이상한 값은 안 들어감', C.normalizeDeletedIds(['', 'a', 'sGood01', 5, 'sGood01']), ['sGood01']);
+
+  /* 연동 스냅샷에 삭제 기록·기본값 표시가 실려 왕복 */
+  var v44act = C.drawStoreSheet(phoneStore, 'sAaaaa1');
+  var v44snap = C.buildSyncState({
+    view: 'dice', tool: 'draw',
+    draw: roomDraw(v44act, phoneStore.sheets, { deletedIds: ['sOld009'], pristine: 0 })
+  }, 'devPh', 1700000009000);
+  eq('v44 연동: 스냅샷에 지운 시트 기록', C.normalizeDeletedIds(v44snap.draw.deletedIds), ['sOld009']);
+  eq('v44 연동: 스냅샷에 기본값 아님 표시', v44snap.draw.pristine, 0);
+  var v44back = C.normalizeSyncState(JSON.parse(JSON.stringify(v44snap)));
+  eq('v44 연동: 받은 쪽에도 기록·표시가 남음', [C.normalizeDeletedIds(v44back.draw.deletedIds), v44back.draw.pristine], [['sOld009'], 0]);
+  var v44freshSnap = C.buildSyncState({
+    view: 'home', draw: roomDraw(C.drawStoreSheet(pcDefault, pcDefault.activeId), pcDefault.sheets, { pristine: 1 })
+  }, 'devPC', 1700000010000);
+  eq('v44 연동: 새 기기 스냅샷에 기본값 표시', v44freshSnap.draw.pristine, 1);
+  eq('v44 연동: 기본값 표시가 없으면 0', C.buildSyncState({ view: 'home', draw: { theme: 'classic' } }, 'd', 1).draw.pristine, 0);
+  /* v44 이전 앱(표시 없음)이 보낸 기본 한 장도 같은 규칙으로 걸러집니다 */
+  eq('v44 뽑기: v43 이하가 보낸 기본 한 장도 시트를 지우지 않음', C.drawStoreMerge(phoneStore, {
+    theme: 'classic', names: C.DRAW.NAMES, counts: C.DRAW.COUNTS,
+    board: pcDefault.sheets[0].board, open: pcDefault.sheets[0].open, ev: pcDefault.sheets[0].ev,
+    sheetId: pcDefault.sheets[0].id, sheetTitle: pcDefault.sheets[0].title, sheets: pcDefault.sheets
+  }).sheets.map(function (s) { return s.title; }), ['8시부', '7시부', '6시부']);
+
+  /* ⚡ 피구 — 같은 규칙 */
+  var freshDodge = C.normalizeDodgeStore({});
+  eq('v44 피구: 처음 저장값은 손대지 않은 기본 두 팀', C.dodgeStorePristine(freshDodge), true);
+  var dodgePhone = C.normalizeDodgeStore({ sheets: [
+    mkDodgeSheet('tAaaaa1', '🔵 청팀', [{ id: 'magnet', used: 1 }]),
+    mkDodgeSheet('tBbbbb2', '🔴 1반'), mkDodgeSheet('tCcccc3', '🔴 2반')
+  ], activeId: 'tBbbbb2' });
+  eq('v44 피구: 카드를 뽑았거나 팀을 바꿨으면 기본값 아님', C.dodgeStorePristine(dodgePhone), false);
+  var dodgeFreshPC = C.normalizeDodgeStore({});
+  var dodgeAdopt = C.dodgeStoreMerge(dodgeFreshPC, {
+    sheetId: 'tBbbbb2', sheetTitle: '🔴 1반', drawCount: 3, hand: [],
+    sheets: dodgePhone.sheets, vs: dodgePhone.vs, pristine: 0
+  });
+  eq('v44 피구: 새 기기가 방의 팀 시트 3장을 그대로 받아옴', dodgeAdopt.sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 1반', '🔴 2반']);
+  eq('v44 피구: 새 기기에 기본 청팀·홍팀이 겹쳐 생기지 않음', dodgeAdopt.sheets.length, 3);
+  var dodgeKeep = C.dodgeStoreMerge(dodgePhone, {
+    sheetId: C.dodgeStoreSheet(dodgeFreshPC, dodgeFreshPC.activeId).id, sheetTitle: '🔵 청팀',
+    drawCount: 3, hand: [], sheets: dodgeFreshPC.sheets, vs: dodgeFreshPC.vs, pristine: 1
+  });
+  eq('v44 피구: 새 기기의 기본 두 팀이 쓰던 팀을 지우지 않음', dodgeKeep.sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 1반', '🔴 2반']);
+  eq('v44 피구: 쓰던 손패도 그대로', (C.dodgeStoreSheet(dodgeKeep, 'tAaaaa1').hand[0] || {}).used, 1);
+  eq('v44 피구: 쓰던 기기의 고른 팀 그대로', dodgeKeep.activeId, 'tBbbbb2');
+  var dodgeDel = JSON.parse(JSON.stringify(dodgePhone));
+  C.dodgeStoreRemove(dodgeDel, 'tCcccc3');
+  var dodgeAfterDel = C.dodgeStoreMerge(dodgePhone, {
+    sheetId: dodgeDel.activeId, sheetTitle: '🔴 1반', drawCount: 3, hand: [],
+    sheets: dodgeDel.sheets, vs: dodgeDel.vs, deletedIds: dodgeDel.deletedIds, pristine: 0
+  });
+  eq('v44 피구: 다른 기기에서 지운 팀만 사라짐', dodgeAfterDel.sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 1반']);
+  eq('v44 피구: 지운 팀 기록이 스냅샷에 실림', (function () {
+    var s = C.buildSyncState({ view: 'dice', tool: 'dodge', dodge: {
+      id: dodgeDel.activeId, title: '🔴 1반', drawCount: 3, hand: [], sheets: dodgeDel.sheets,
+      deletedIds: dodgeDel.deletedIds, pristine: 0, vs: dodgeDel.vs } }, 'devPh', 1700000009100);
+    return C.normalizeDeletedIds(s.dodge.deletedIds);
+  })(), ['tCcccc3']);
+  eq('v44 피구: 옛 저장값(삭제 기록 없음)도 그대로 읽힘', C.normalizeDeletedIds(C.normalizeDodgeStore({ sheets: dodgePhone.sheets }).deletedIds), []);
+  eq('v44 피구: v43 이하가 보낸 기본 두 팀도 쓰던 팀을 지우지 않음', C.dodgeStoreMerge(dodgePhone, {
+    sheetId: dodgeFreshPC.sheets[0].id, sheetTitle: '🔵 청팀', drawCount: 3, hand: [],
+    sheets: dodgeFreshPC.sheets, vs: dodgeFreshPC.vs
+  }).sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 1반', '🔴 2반']);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

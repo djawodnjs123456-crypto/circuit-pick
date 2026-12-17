@@ -1568,6 +1568,48 @@
     return String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
   }
 
+  /* =========================================================
+   * 🗑️ 시트 삭제 기록 (v44) — 방에 함께 올려, 지운 시트만 다른 기기에서도 지웁니다
+   *   · deletedIds = [시트 id …] 최근 20개만 남깁니다 (오래된 것은 방에서도 이미 내려갔습니다)
+   *   · 뽑기(draw)·피구(dodge) 시트 id 모두 같은 규칙으로 다룹니다
+   * ======================================================= */
+  var SHEET_DEL_MAX = 20;
+
+  function sheetIdClean(v) {
+    var s = String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+    return s.length >= 2 ? s : '';
+  }
+
+  /* 저장값·방에서 받은 삭제 기록 → 믿을 수 있는 목록 (중복 없음 · 최근 20개) */
+  function normalizeDeletedIds(raw) {
+    var arr = Array.isArray(raw) ? raw : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var id = sheetIdClean(arr[i]);
+      if (!id || seen[id]) continue;
+      seen[id] = 1;
+      out.push(id);
+    }
+    return out.slice(-SHEET_DEL_MAX);
+  }
+
+  /* 지운 시트 id 하나를 기록에 더합니다 (이미 있으면 맨 뒤로 옮김) */
+  function deletedIdAdd(raw, id) {
+    var list = normalizeDeletedIds(raw), want = sheetIdClean(id);
+    if (!want) return list;
+    var out = [];
+    for (var i = 0; i < list.length; i++) if (list[i] !== want) out.push(list[i]);
+    out.push(want);
+    return out.slice(-SHEET_DEL_MAX);
+  }
+
+  /* 방금 만든 시트의 id 가 삭제 기록에 남아 있으면 지웁니다 (다시 만든 시트는 살아나야) */
+  function deletedIdDrop(raw, id) {
+    var want = sheetIdClean(id), list = normalizeDeletedIds(raw), out = [];
+    for (var i = 0; i < list.length; i++) if (list[i] !== want) out.push(list[i]);
+    return out;
+  }
+
   /* 새 시트 id — 이미 쓰는 id(seen)는 피해서 */
   function drawSheetId(rand, seen) {
     var r = typeof rand === 'function' ? rand : Math.random;
@@ -1658,7 +1700,7 @@
         sheets[j].ev = { i: 0, r: 0, at: 0 };
       }
     }
-    return { v: 2, activeId: activeId, sheets: sheets };
+    return { v: 2, activeId: activeId, sheets: sheets, deletedIds: normalizeDeletedIds(raw.deletedIds) };
   }
 
   /* 지금 고른 시트 (없으면 첫 시트) */
@@ -1691,6 +1733,8 @@
     store.sheets.push(sh);
     store.v = 2;
     store.activeId = sh.id;
+    /* v44: 예전에 지운 id 와 같은 id 를 다시 만들었다면 삭제 기록에서 빼야 살아납니다 */
+    store.deletedIds = deletedIdDrop(store.deletedIds, sh.id);
     return sh;
   }
 
@@ -1703,7 +1747,7 @@
     return sh;
   }
 
-  /* 시트 지우기 (마지막 한 장은 못 지움) */
+  /* 시트 지우기 (마지막 한 장은 못 지움) — 지운 id 는 삭제 기록에 남겨 다른 기기에도 알립니다 */
   function drawStoreRemove(store, id) {
     var list = (store && Array.isArray(store.sheets)) ? store.sheets : [];
     if (list.length <= 1) return false;
@@ -1712,6 +1756,7 @@
     if (idx < 0) return false;
     list.splice(idx, 1);
     if (store.activeId === want) store.activeId = list[Math.min(idx, list.length - 1)].id;
+    store.deletedIds = deletedIdAdd(store.deletedIds, want);
     return true;
   }
 
@@ -1736,8 +1781,102 @@
       else list.unshift(act);
       list = list.slice(0, DRAW.SHEET_MAX);
     }
-    var store = normalizeDrawStore({ v: 2, activeId: act.id, sheets: list });
+    var store = normalizeDrawStore({ v: 2, activeId: act.id, sheets: list, deletedIds: d.deletedIds });
     return store;
+  }
+
+  /* 시트 한 장이 '아직 손대지 않은 기본 시트'인지 — 이름·테마·상품·개수가 기본값이고 뽑은 칸이 없음 */
+  function drawSheetDefault(raw) {
+    var s0 = normalizeDrawSheet(raw, 0);
+    var def = normalizeDraw({});
+    if (String(s0.title) !== normalizeDrawSheetTitle('', 0)) return false;
+    if (s0.theme !== def.theme) return false;
+    for (var i = 0; i < DRAW.RANK_N; i++) {
+      if (String(s0.names[i]) !== String(def.names[i])) return false;
+      if (Number(s0.counts[i]) !== Number(def.counts[i])) return false;
+    }
+    if (String(s0.open || '').indexOf('1') >= 0) return false;   /* 한 칸이라도 뽑았으면 손댄 것 */
+    if (s0.ev && s0.ev.i >= 1) return false;
+    return true;
+  }
+
+  /* 이 기기의 뽑기 저장값이 '아직 손대지 않은 기본 한 장'인지 (v44)
+     — 새 PC·브라우저·폰이 방에 들어올 때 방의 시트를 덮어쓰지 않게 가르는 기준입니다. */
+  function drawStorePristine(store) {
+    var raw = (store && typeof store === 'object') ? store : {};
+    var list = Array.isArray(raw.sheets) ? raw.sheets : null;
+    if (!list || !list.length) return true;            /* 첫 실행 = 기본 한 장과 같습니다 */
+    if (list.length !== 1) return false;
+    return drawSheetDefault(list[0]);
+  }
+
+  /* 방에서 받은 뽑기 스냅샷(d)을 이 기기 저장값과 합칩니다 (v44)
+     · 시트는 id 로 합칩니다 — 이 기기에만 있는 시트도, 방에만 있는 시트도 살아남습니다.
+     · 지우기는 deletedIds 에 적힌 id 만 지웁니다 (다른 기기의 시트를 실수로 지우지 않음).
+     · 아직 기본 한 장뿐인 기기는 방의 시트를 그대로 받아 옵니다 (기본 시트를 올려 덮어쓰지 않음).
+     · 손대지 않은 기기가 보낸 스냅샷(d.pristine)은 쓰던 기기의 판·시트를 건드리지 않습니다. */
+  function drawStoreMerge(local, d) {
+    d = (d && typeof d === 'object') ? d : {};
+    var loc = normalizeDrawStore(local);
+    var remoteArr = normalizeDrawSheetList(Array.isArray(d.sheets) ? d.sheets : []);
+    var actId = drawSheetIdOf(d.sheetId);
+    var act = actId ? normalizeDrawSheet({
+      id: actId,
+      title: d.sheetTitle,
+      theme: d.theme,
+      names: d.names,
+      counts: d.counts,
+      board: d.board,
+      open: d.open,
+      ev: d.ev
+    }, 0) : null;
+    var remoteDel = normalizeDeletedIds(d.deletedIds);
+    var delIds = normalizeDeletedIds((loc.deletedIds || []).concat(remoteDel));
+    var deleted = {}, i, j, s, r;
+    for (i = 0; i < delIds.length; i++) deleted[delIds[i]] = 1;
+    /* v44 이전 버전이 보낸 스냅샷에는 표시가 없으니, 내용이 기본 한 장뿐이면 마찬가지로 봅니다 */
+    var remotePristine = !!d.pristine || (remoteArr.length === 1 && drawSheetDefault(remoteArr[0]));
+    var localPristine = drawStorePristine(local);
+    /* 새 기기(기본 한 장뿐) + 방에 시트가 있음 → 방의 시트를 그대로 따라갑니다 */
+    var adopt = remoteArr.length > 0 && localPristine;
+    /* 손대지 않은 새 기기가 보낸 시트는 이 기기의 시트·판을 건드리지 않습니다 */
+    var trusted = !(remotePristine && !localPristine);
+    var out = [], seen = {}, pos = {};
+
+    /* 1) 이 기기의 시트 — 쓰던 순서 그대로 (지우기로 한 시트만 빼고) */
+    if (!adopt) {
+      for (i = 0; i < loc.sheets.length; i++) {
+        s = loc.sheets[i];
+        if (deleted[s.id] || seen[s.id]) continue;
+        seen[s.id] = 1;
+        pos[s.id] = out.length;
+        out.push(s);
+      }
+    }
+    /* 2) 방의 시트 — 아는 id 는 방의 내용으로 맞추고, 이 기기에 없는 시트는 더합니다 */
+    for (i = 0; i < remoteArr.length; i++) {
+      r = remoteArr[i];
+      if (deleted[r.id]) continue;                       /* 지운 시트는 되살리지 않음 */
+      if (!trusted) continue;
+      if (seen[r.id]) { out[pos[r.id]] = r; continue; }
+      if (!adopt && remotePristine) continue;            /* 손대지 않은 기기의 기본 시트는 들이지 않음 */
+      if (out.length >= DRAW.SHEET_MAX) continue;
+      seen[r.id] = 1;
+      pos[r.id] = out.length;
+      out.push(r);
+    }
+    /* 3) 방에서 지금 고른 시트의 판 — 그 시트만 방의 것으로 맞춥니다 */
+    var activeId = '';
+    if (act && act.board && trusted) {
+      if (seen[act.id]) { out[pos[act.id]] = act; activeId = act.id; }
+      else if (!deleted[act.id] && out.length < DRAW.SHEET_MAX) { out.push(act); activeId = act.id; }
+    }
+    if (!activeId) {
+      for (j = 0; j < out.length; j++) if (out[j].id === loc.activeId) activeId = out[j].id;
+    }
+    if (!activeId && out.length) activeId = out[0].id;
+    var merged = normalizeDrawStore({ v: 2, activeId: activeId, sheets: out, deletedIds: delIds });
+    return merged;
   }
 
   /* 방에 올릴 뽑기 스냅샷 — 지금 시트의 판 + 시트 목록(다른 기기도 시트를 바꿀 수 있게) */
@@ -1747,6 +1886,9 @@
     d.sheetId = drawSheetIdOf(raw.sheetId || raw.id);
     d.sheetTitle = normalizeDrawSheetTitle(raw.sheetTitle || raw.title);
     d.sheets = normalizeDrawSheetList(raw.sheets);
+    /* v44: 지운 시트 기록 + '아직 손대지 않은 기본 한 장' 표시 — 받는 기기가 시트를 지키는 데 씁니다 */
+    d.deletedIds = normalizeDeletedIds(raw.deletedIds);
+    d.pristine = raw.pristine ? 1 : 0;
     return d;
   }
 
@@ -2030,7 +2172,8 @@
     }
     return {
       v: 1, activeId: sheets[0].id, sheets: sheets,
-      vs: { on: 0, a: sheets[0].id, b: sheets[1].id }
+      vs: { on: 0, a: sheets[0].id, b: sheets[1].id },
+      deletedIds: normalizeDeletedIds(opts.deletedIds)
     };
   }
 
@@ -2039,13 +2182,20 @@
     opts = (opts && typeof opts === 'object') ? opts : {};
     raw = (raw && typeof raw === 'object') ? raw : {};
     var list = Array.isArray(raw.sheets) ? raw.sheets : null;
-    if (!list || !list.length) return defaultDodgeStore(opts);
+    var fallback = function () {
+      var d0 = defaultDodgeStore({ rng: opts.rng, deletedIds: raw.deletedIds });
+      return d0;
+    };
+    if (!list || !list.length) return fallback();
     var sheets = normalizeDodgeSheetList(list, opts);
-    if (!sheets.length) return defaultDodgeStore(opts);
+    if (!sheets.length) return fallback();
     var activeId = dodgeSheetIdOf(raw.activeId), hit = false;
     for (var k = 0; k < sheets.length; k++) if (sheets[k].id === activeId) hit = true;
     if (!hit) activeId = sheets[0].id;
-    return { v: 1, activeId: activeId, sheets: sheets, vs: dodgeVsPair(raw.vs, sheets) };
+    return {
+      v: 1, activeId: activeId, sheets: sheets, vs: dodgeVsPair(raw.vs, sheets),
+      deletedIds: normalizeDeletedIds(raw.deletedIds)
+    };
   }
 
   function dodgeStoreSheet(store, id) {
@@ -2070,6 +2220,8 @@
     }, store.sheets.length);
     store.sheets.push(sh);
     store.activeId = sh.id;
+    /* v44: 지운 id 를 다시 만들었다면 삭제 기록에서 빼야 살아납니다 */
+    store.deletedIds = deletedIdDrop(store.deletedIds, sh.id);
     return sh;
   }
 
@@ -2089,6 +2241,7 @@
     if (idx < 0) return false;
     list.splice(idx, 1);
     if (store.activeId === want) store.activeId = list[Math.min(idx, list.length - 1)].id;
+    store.deletedIds = deletedIdAdd(store.deletedIds, want);
     return true;
   }
 
@@ -2290,6 +2443,9 @@
     d.sheets = normalizeDodgeSheetList(raw.sheets);
     /* v28: ⚔️ VS 보기 상태(두 팀)도 함께 보냅니다 */
     d.vs = dodgeVsPair(raw.vs, d.sheets);
+    /* v44: 지운 시트 기록 + '아직 손대지 않은 기본값' 표시 — 받는 기기가 팀 시트를 지키는 데 씁니다 */
+    d.deletedIds = normalizeDeletedIds(raw.deletedIds);
+    d.pristine = raw.pristine ? 1 : 0;
     /* v30: ⏱ 피구 경기 타이머 + 카드 일시정지 상태도 함께 (폰↔PC 100% 동일) */
     d.matchTimer = normalizeMatchTimer(raw.matchTimer);
     d.ev = {
@@ -2316,7 +2472,93 @@
       else list.unshift(act);
       list = list.slice(0, DODGE.SHEET_MAX);
     }
-    return normalizeDodgeStore({ v: 1, activeId: act.id, sheets: list, vs: d.vs });
+    return normalizeDodgeStore({ v: 1, activeId: act.id, sheets: list, vs: d.vs, deletedIds: d.deletedIds });
+  }
+
+  /* 팀 시트 한 장이 '아직 손대지 않은 기본 팀'인지 (이름·뽑을 장수 기본 · 손패 없음) */
+  function dodgeSheetDefault(raw, i) {
+    var idx = (typeof i === 'number' && i >= 0) ? Math.round(i) : 0;
+    var sh = normalizeDodgeSheet(raw, idx);
+    if (String(sh.title) !== String(DODGE.NAMES[idx] || ('팀 ' + (idx + 1)))) return false;
+    if (Number(sh.drawCount) !== DODGE.DEFAULT_HAND) return false;
+    if ((sh.hand || []).length) return false;
+    return true;
+  }
+
+  /* 이 기기의 피구 저장값이 '아직 손대지 않은 기본 두 팀'인지 (v44) */
+  function dodgeStorePristine(store) {
+    var raw = (store && typeof store === 'object') ? store : {};
+    var list = Array.isArray(raw.sheets) ? raw.sheets : null;
+    if (!list || !list.length) return true;
+    if (list.length !== DODGE.NAMES.length) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (!dodgeSheetDefault(list[i], i)) return false;
+    }
+    return true;
+  }
+
+  /* 방에서 받은 팀 시트 묶음이 '아직 손대지 않은 기본 두 팀'인지 (v44 이전 스냅샷 대비) */
+  function dodgeListDefault(list) {
+    var arr = Array.isArray(list) ? list : [];
+    if (arr.length !== DODGE.NAMES.length) return false;
+    for (var i = 0; i < arr.length; i++) if (!dodgeSheetDefault(arr[i], i)) return false;
+    return true;
+  }
+
+  /* 방에서 받은 피구 스냅샷(d)을 이 기기 저장값과 합칩니다 (v44) — 뽑기와 같은 규칙:
+     시트는 id 로 합치고, 지우기는 deletedIds 에 적힌 id 만, 기본값뿐인 기기는 방의 팀 시트를 따라갑니다. */
+  function dodgeStoreMerge(local, d) {
+    d = (d && typeof d === 'object') ? d : {};
+    var loc = normalizeDodgeStore(local);
+    var remoteArr = normalizeDodgeSheetList(Array.isArray(d.sheets) ? d.sheets : []);
+    var actId = dodgeSheetIdOf(d.sheetId);
+    var act = actId ? normalizeDodgeSheet({
+      id: actId, title: d.sheetTitle, drawCount: d.drawCount, hand: d.hand
+    }, 0) : null;
+    var remoteDel = normalizeDeletedIds(d.deletedIds);
+    var delIds = normalizeDeletedIds((loc.deletedIds || []).concat(remoteDel));
+    var deleted = {}, i, j, s, r;
+    for (i = 0; i < delIds.length; i++) deleted[delIds[i]] = 1;
+    /* v44 이전 버전이 보낸 스냅샷에는 표시가 없으니, 내용이 기본 두 팀뿐이면 마찬가지로 봅니다 */
+    var remotePristine = !!d.pristine || dodgeListDefault(remoteArr);
+    var localPristine = dodgeStorePristine(local);
+    var adopt = remoteArr.length > 0 && localPristine;
+    /* 손대지 않은 새 기기가 보낸 팀 시트는 이 기기의 팀·손패를 건드리지 않습니다 */
+    var trusted = !(remotePristine && !localPristine);
+    var out = [], seen = {}, pos = {};
+
+    if (!adopt) {
+      for (i = 0; i < loc.sheets.length; i++) {
+        s = loc.sheets[i];
+        if (deleted[s.id] || seen[s.id]) continue;
+        seen[s.id] = 1;
+        pos[s.id] = out.length;
+        out.push(s);
+      }
+    }
+    for (i = 0; i < remoteArr.length; i++) {
+      r = remoteArr[i];
+      if (deleted[r.id]) continue;
+      if (!trusted) continue;
+      if (seen[r.id]) { out[pos[r.id]] = r; continue; }
+      if (!adopt && remotePristine) continue;
+      if (out.length >= DODGE.SHEET_MAX) continue;
+      seen[r.id] = 1;
+      pos[r.id] = out.length;
+      out.push(r);
+    }
+    /* 지금 고른 팀 — 방의 손패(카드 발동·소각)까지 그대로 맞춥니다 */
+    var activeId = '';
+    if (act && trusted) {
+      if (seen[act.id]) { out[pos[act.id]] = act; activeId = act.id; }
+      else if (!deleted[act.id] && out.length < DODGE.SHEET_MAX) { out.push(act); activeId = act.id; }
+    }
+    if (!activeId) {
+      for (j = 0; j < out.length; j++) if (out[j].id === loc.activeId) activeId = out[j].id;
+    }
+    if (!activeId && out.length) activeId = out[0].id;
+    var vs = (!trusted || !(d.vs && typeof d.vs === 'object')) ? loc.vs : d.vs;
+    return normalizeDodgeStore({ v: 1, activeId: activeId, sheets: out, vs: vs, deletedIds: delIds });
   }
 
   /* 지금 화면 상태 → 방에 올릴 스냅샷 */
@@ -3685,6 +3927,11 @@
     drawStoreRename: drawStoreRename,
     drawStoreRemove: drawStoreRemove,
     drawStoreFromSnapshot: drawStoreFromSnapshot,
+    drawStorePristine: drawStorePristine,
+    drawStoreMerge: drawStoreMerge,
+    normalizeDeletedIds: normalizeDeletedIds,
+    deletedIdAdd: deletedIdAdd,
+    deletedIdDrop: deletedIdDrop,
     drawSnapshot: drawSnapshot,
     makeDrawBoard: makeDrawBoard,
     DODGE: DODGE,
@@ -3705,6 +3952,8 @@
     dodgeStoreAdd: dodgeStoreAdd,
     dodgeStoreRename: dodgeStoreRename,
     dodgeStoreRemove: dodgeStoreRemove,
+    dodgeStorePristine: dodgeStorePristine,
+    dodgeStoreMerge: dodgeStoreMerge,
     dodgeDuration: dodgeDuration,
     dodgeLeft: dodgeLeft,
     matchClampSec: matchClampSec,

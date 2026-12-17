@@ -3324,6 +3324,9 @@
     return {
       id: d.id, title: d.title, drawCount: d.drawCount, hand: d.hand,
       sheets: App.dodgeStore.sheets, vs: App.dodgeStore.vs,
+      /* v44: 지운 팀 시트 기록 + 아직 손대지 않은 기본 두 팀인지 */
+      deletedIds: C.normalizeDeletedIds(App.dodgeStore.deletedIds),
+      pristine: C.dodgeStorePristine(App.dodgeStore) ? 1 : 0,
       /* v30: ⏱ 경기 타이머 상태도 함께 (폰↔PC 100% 동일) */
       matchTimer: matchEnsure(),
       ev: Dodge.ev || { kind: '', i: 0, at: 0 }
@@ -5668,7 +5671,10 @@
     var d = App.draw;
     return {
       theme: d.theme, names: d.names, counts: d.counts, board: d.board, open: d.open, ev: d.ev,
-      sheetId: d.id, sheetTitle: d.title, sheets: App.drawStore.sheets
+      sheetId: d.id, sheetTitle: d.title, sheets: App.drawStore.sheets,
+      /* v44: 지운 시트 기록 + 아직 손대지 않은 기본 한 장인지 — 받는 기기가 시트를 지키는 데 씁니다 */
+      deletedIds: C.normalizeDeletedIds(App.drawStore.deletedIds),
+      pristine: C.drawStorePristine(App.drawStore) ? 1 : 0
     };
   }
 
@@ -5687,6 +5693,20 @@
       Sync.timer = 0;
       if (!Sync.applying) publishNow();
     }, 120);
+  }
+
+  /* v44: 방의 시트·판이 '아직 손대지 않은 새 기기' 것으로 바뀌었을 때,
+     쓰던 이 기기가 자기 상태를 다시 올려 방을 채웁니다 (기기마다 3초에 한 번만) */
+  function scheduleSyncHeal() {
+    if (!Sync.connected || !Sync.stateRef) return;
+    var now = Date.now();
+    if (Draw.healAt && now - Draw.healAt < 3000) return;
+    Draw.healAt = now;
+    clearTimeout(Draw.healTimer);
+    Draw.healTimer = setTimeout(function () {
+      Draw.healTimer = 0;
+      if (Sync.connected && !Sync.applying) publishNow();
+    }, 500);
   }
 
   /* ---------- 받기 ---------- */
@@ -5960,34 +5980,25 @@
     var sheetSig = sheets ? sheets.map(function (s) {
       return [s.id, s.title, s.theme, s.board, s.open, (s.names || []).join('/'), (s.counts || []).join('/')].join(':');
     }).join('|') : '';
+    /* v44: 지운 시트 기록·기본값 여부도 서명에 넣어, 시트를 지우기만 한 스냅샷도 반영합니다 */
+    var delSig = C.normalizeDeletedIds(d.deletedIds).join(',');
     var sig = d.theme + '|' + d.board + '|' + d.open + '|' + d.names.join(',') + '|' + d.counts.join(',') +
-      '|' + (d.sheetId || '') + '|' + (d.sheetTitle || '') + '|' + sheetSig;
+      '|' + (d.sheetId || '') + '|' + (d.sheetTitle || '') + '|' + sheetSig +
+      '|del:' + delSig + '|pr:' + (d.pristine ? 1 : 0);
     var boardChanged = String(d.board) !== String(App.draw.board);
     var sheetChanged = !!d.sheetId && d.sheetId !== App.draw.id;
     if (sig !== (App._syncDrawSig || '')) {
       App._syncDrawSig = sig;
+      var wasPristine = C.drawStorePristine(App.drawStore);
       if (d.sheetId) {
-        /* v21: 폰이 가진 시트 전체를 그대로 받아 옵니다 (이 화면에서도 시트 전환이 됩니다) */
-        if (sheets) {
-          App.drawStore = C.drawStoreFromSnapshot(d);
-        } else {
-          /* 목록은 없고 고른 시트만 온 경우 — 이 기기 목록에서 그 시트를 찾아 채웁니다 */
-          var sh = null, list = App.drawStore.sheets || [];
-          for (var i = 0; i < list.length; i++) if (list[i].id === d.sheetId) sh = list[i];
-          if (!sh) {
-            sh = C.createDrawSheet({ id: d.sheetId, title: d.sheetTitle, index: list.length });
-            list.push(sh);
-            App.drawStore.sheets = list;
-          }
-          sh.title = d.sheetTitle || sh.title;
-          sh.theme = d.theme;
-          sh.names = d.names.slice();
-          sh.counts = d.counts.slice();
-          sh.board = d.board;
-          sh.open = d.open;
-          sh.ev = d.ev;
-          App.drawStore.activeId = sh.id;
-        }
+        /* v44: 방의 시트를 이 기기 시트와 id 로 합칩니다 — 쓰던 시트·시트 목록을 통째로 덜어내지 않습니다 */
+        App.drawStore = C.drawStoreMerge(App.drawStore, {
+          sheets: sheets,
+          sheetId: d.sheetId, sheetTitle: d.sheetTitle,
+          theme: d.theme, names: d.names, counts: d.counts,
+          board: d.board, open: d.open, ev: d.ev,
+          deletedIds: d.deletedIds, pristine: d.pristine
+        });
         bindActiveDraw();
       } else {
         /* v20 이하: 시트 정보 없이 판만 옵니다 — 지금 시트에 그대로 적용 */
@@ -5999,6 +6010,8 @@
         App.draw.ev = d.ev;
       }
       saveDraw();
+      /* v44: 손대지 않은 새 기기의 스냅샷에 방의 뽑기 상태가 덮였으면, 쓰던 이 기기가 방을 다시 채웁니다 */
+      if (d.pristine && !wasPristine) scheduleSyncHeal();
       /* v40: 다른 기기에서 새 뽑기판을 만들면 수신 기기에서도 섞는 소리 */
       if (sfxF && boardChanged && !sheetChanged) { Sfx.unlock(); Sfx.riffle(); }
       if (boardChanged || sheetChanged) {
@@ -6053,8 +6066,11 @@
       return [sh.id, sh.title, sh.drawCount, handSig(sh.hand)].join(':');
     }).join('|');
     var vsSig = (d.vs && typeof d.vs === 'object') ? [d.vs.on ? 1 : 0, d.vs.a || '', d.vs.b || ''].join(',') : '';
+    /* v44: 지운 팀 시트 기록·기본값 여부도 서명에 */
+    var delSig = C.normalizeDeletedIds(d.deletedIds).join(',');
     var sig = (d.sheetId || '') + '|' + handSig(d.hand) +
-      '|' + (d.drawCount || '') + '|' + sheetSig + '|vs:' + vsSig;
+      '|' + (d.drawCount || '') + '|' + sheetSig + '|vs:' + vsSig +
+      '|del:' + delSig + '|pr:' + (d.pristine ? 1 : 0);
 
     /* v28: 받은 스냅샷을 '마지막으로 받은 값'이 아니라 '지금 이 기기 값'과 비교합니다.
        (이 기기에서 VS 보기를 껐다 켜는 등 로컬 변경 뒤에 같은 스냅샷이 다시 와도
@@ -6068,23 +6084,15 @@
       [lvs.on ? 1 : 0, lvs.a || '', lvs.b || ''].join(',');
 
     if (sig !== localSig) {
+      var wasPristineD = C.dodgeStorePristine(App.dodgeStore);
       if (d.sheetId) {
-        if (d.sheets && d.sheets.length) {
-          App.dodgeStore = C.dodgeStoreFromSnapshot(d);
-        } else {
-          /* 목록 없이 고른 팀만 온 경우 — 이 기기 목록에서 찾아 채웁니다 */
-          var sh = C.dodgeStoreSheet(App.dodgeStore, d.sheetId);
-          var list = App.dodgeStore.sheets || [];
-          if (!sh || sh.id !== C.normalizeDodgeSheet({ id: d.sheetId }, 0).id) {
-            sh = C.normalizeDodgeSheet({ id: d.sheetId, title: d.sheetTitle }, list.length);
-            list.push(sh);
-            App.dodgeStore.sheets = list;
-          }
-          sh.title = d.sheetTitle || sh.title;
-          sh.drawCount = d.drawCount;
-          sh.hand = C.normalizeDodgeHand(d.hand);
-          App.dodgeStore.activeId = sh.id;
-        }
+        /* v44: 방의 팀 시트를 이 기기 시트와 id 로 합칩니다 — 쓰던 팀·손패를 통째로 덜어내지 않습니다 */
+        App.dodgeStore = C.dodgeStoreMerge(App.dodgeStore, {
+          sheets: (d.sheets && d.sheets.length) ? d.sheets : null,
+          sheetId: d.sheetId, sheetTitle: d.sheetTitle,
+          drawCount: d.drawCount, hand: d.hand, vs: d.vs,
+          deletedIds: d.deletedIds, pristine: d.pristine
+        });
         bindActiveDodge();
       } else {
         /* 아주 옛 스냅샷: 지금 팀에 그대로 적용 */
@@ -6092,6 +6100,8 @@
         if (d.drawCount) App.dodge.drawCount = C.normalizeDodgeSheet({ drawCount: d.drawCount }, 0).drawCount;
       }
       saveDodge();
+      /* v44: 손대지 않은 새 기기의 스냅샷에 방의 팀 시트·손패가 덮였으면, 쓰던 이 기기가 방을 다시 채웁니다 */
+      if (d.pristine && !wasPristineD) scheduleSyncHeal();
       Dodge.gridSig = '';
       renderDodgeSheets();
       renderDodgeCounts();

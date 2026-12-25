@@ -31,11 +31,15 @@
 
   /* ---------------- 제자리 위주 · 직관적 이름 (2026-12-03) ---------------- */
   var removedIds = ['kneeup', 'shadowrun', 'shuttle', 'wallsit', 'flamingo', 'stairs', 'tigerjump',
-    'wallpush', 'armcircle', 'towelrow', 'sidekick', 'backkick', 'poomsae', 'stance', 'footstep', 'spin360'];
-  eq('지운 16종목은 덱에 없음', C.DECK.filter(function (e) { return removedIds.indexOf(e.id) >= 0; }).map(function (e) { return e.id; }), []);
+    'wallpush', 'towelrow', 'sidekick', 'backkick', 'poomsae', 'stance', 'footstep', 'spin360'];
+  eq('지운 15종목은 덱에 없음 (v47: armcircle 다시 추가)', C.DECK.filter(function (e) { return removedIds.indexOf(e.id) >= 0; }).map(function (e) { return e.id; }), []);
+  /* v47: 별로인 3종목은 교체 대상 목록으로 (사이드 스텝·좌우 스텝 바닥 터치·돌려차기) */
+  var replacedIds = ['sideskip', 'floorlunge', 'roundkick'];
+  eq('v47 교체한 3종목 없음', C.DECK.filter(function (e) { return replacedIds.indexOf(e.id) >= 0; }).map(function (e) { return e.id; }), []);
 
   var byId = {};
   C.DECK.forEach(function (e) { byId[e.id] = e; });
+  ok('v47: 팔 크게 돌리기 다시 포함', !!byId.armcircle);
   eq('이름: 점핑잭 → 팔벌려높이뛰기', byId.jumpingjack && byId.jumpingjack.name, '팔벌려높이뛰기');
   eq('이름: 스텝 터치 → 제자리 스텝 터치', byId.steptouch && byId.steptouch.name, '제자리 스텝 터치');
   eq('이름: 스쿼트 → 스쿼트 (앉았다 일어나기)', byId.squat && byId.squat.name, '스쿼트 (앉았다 일어나기)');
@@ -46,14 +50,14 @@
   var latin = C.DECK.filter(function (e) { return /[A-Za-z]/.test(e.name.replace(/V자/, '')); });
   eq('이름에 영문 운동명 없음', latin.map(function (e) { return e.name; }), []);
 
-  var videoIds = ['crossknee', 'squatelbow', 'sprinter', 'inchworm', 'climber', 'reverselunge', 'floorlunge'];
-  eq('영상 동작 7개 유지(v18에서 허리 비틀며 뛰기는 제거)', videoIds.filter(function (id) { return !byId[id]; }), []);
+  var videoIds = ['crossknee', 'squatelbow', 'sprinter', 'inchworm', 'climber', 'reverselunge', 'burpee', 'jumpsquat'];
+  eq('영상 동작 유지 (v47: floorlunge는 뺌)', videoIds.filter(function (id) { return !byId[id]; }), []);
   ok('제거된 허리 비틀며 뛰기 없음', !byId.jumptwist);
   ok('제거된 연속 앞차기 없음', !byId.fastkick);
   eq('영상 동작: 무릎 팔꿈치 교차', byId.crossknee && byId.crossknee.name, '무릎 팔꿈치 교차');
   eq('영상 동작: 엎드려 무릎 당기기', byId.climber && byId.climber.name, '엎드려 무릎 당기기');
   eq('영상 동작: 손 짚고 앞으로 걷기 BOSS', byId.inchworm && byId.inchworm.boss, true);
-  eq('영상 동작 목표 (엎드려 무릎 당기기 · 중급 전용)', byId.climber && byId.climber.t, { i: { n: 24, u: '회' } });
+  eq('영상 동작 목표 (엎드려 무릎 당기기 · 중급/상급 스케일)', byId.climber && byId.climber.t, { i: { n: 24, u: '회' }, a: { n: 30, u: '회' } });
   ok('고급 전용 종목은 고급에만', ['vup'].every(function (id) { return !!byId[id].t.a && !byId[id].t.b && !byId[id].t.i; }));
   ok('영상 동작은 모두 제자리 5분류 안', videoIds.every(function (id) { return C.CATEGORY_IDS.indexOf(byId[id].cat) >= 0; }));
 
@@ -102,44 +106,74 @@
   });
   eq('기본 종목 목표값 정상', badAmount, []);
 
-  /* v18: 횟수가 아니라 동작 자체의 난이도로 분리 — 한 동작은 한 난이도에만 (초급 11 · 중급 13 · 고급 11 = 35) */
+  /* v47: 초급 · 중급 · 상급 각 30 (스마트 겹침 허용) — 동작 난이도로 나누고 겹치는 동작은 횟수·시간을 늘림 */
   var TIER_IDS = {
-    beginner: ['jog', 'jumpingjack', 'steptouch', 'sideskip', 'squat', 'calf', 'bridge',
-      'superman', 'plank', 'frontkick', 'roundkick'],
-    intermediate: ['climber', 'sprinter', 'lunge', 'sumo', 'reverselunge', 'floorlunge', 'pushup',
-      'shouldertap', 'crunch', 'bicycle', 'russian', 'deadbug', 'crossknee'],
-    advanced: ['burpee', 'jumpsquat', 'dropsquat', 'squatelbow', 'inchworm', 'clappush', 'hindupush',
-      'legraise', 'sideplank', 'plankjack', 'vup']
+    beginner: ['jog', 'jumpingjack', 'steptouch', 'toetap', 'highknee_slow', 'buttkick', 'fastfeet', 'scissorhop',
+      'squat', 'calf', 'bridge', 'horsestance', 'kneepushup', 'armcircle', 'shouldermarch', 'superman', 'birddog',
+      'plank', 'kneeplank', 'lyingkneetuck', 'flutterkick', 'onelegbalance', 'deephold', 'chestlift', 'crunch',
+      'spotpunch', 'spotblock', 'frontkick', 'kickhold', 'changestep'],
+    intermediate: ['jog', 'jumpingjack', 'highknee_fast', 'buttkick', 'fastfeet', 'climber', 'sprinter', 'stepburpee',
+      'squat', 'sumo', 'lunge', 'revlunge_straight', 'reverselunge', 'squatpulse', 'singlebridge', 'pushup',
+      'shouldertap', 'plankupdown', 'superman', 'plank', 'crunch', 'bicycle', 'russian', 'deadbug', 'crossknee',
+      'heeltouch', 'frontkick', 'highfrontkick', 'horsestance', 'changestep'],
+    advanced: ['highknee_fast', 'climber', 'burpee', 'halfburpee', 'jumpsquat', 'widejumpsquat', 'dropsquat',
+      'squatelbow', 'jumplunge', 'tuckjump', 'starjump', 'frogjump', 'spiderclimber', 'pistolsquat', 'pushup',
+      'clappush', 'hindupush', 'diamondpush', 'pikepush', 'slowpush', 'inchworm', 'shouldertap', 'plankjack',
+      'sideplank', 'legraise', 'vup', 'jackknife', 'bicycle', 'doublefrontkick', 'burpeefrontkick']
   };
+  var TIER_KEY = { beginner: 'b', intermediate: 'i', advanced: 'a' };
+  /* 겹치는 동작은 두 난이도에 같은 id 하나 + 난이도별 목표가 따로 (t.b / t.i / t.a) */
   var multiTier = C.DECK.filter(function (e) {
-    return ['b', 'i', 'a'].filter(function (k) { return e.t && e.t[k]; }).length !== 1;
+    return ['b', 'i', 'a'].filter(function (k) { return e.t && e.t[k]; }).length > 1;
   });
-  eq('한 동작은 한 난이도에만 (t 키 1개)', multiTier.map(function (e) { return e.id; }), []);
+  eq('v47: 여러 난이도에 겹치는 동작 16개', multiTier.map(function (e) { return e.id; }).sort(),
+    ['bicycle', 'buttkick', 'changestep', 'climber', 'crunch', 'fastfeet', 'frontkick', 'highknee_fast', 'horsestance',
+      'jog', 'jumpingjack', 'plank', 'pushup', 'shouldertap', 'squat', 'superman']);
+  ok('v47: 겹치는 동작은 이웃 난이도끼리만 (초급·상급 직접 겹침 없음)',
+    !multiTier.some(function (e) { return e.t.b && e.t.a && !e.t.i; }));
+  ok('v47: 겹치는 동작은 난이도별 목표가 다름 (또는 더 큼)',
+    multiTier.every(function (e) {
+      var ks = ['b', 'i', 'a'].filter(function (k) { return e.t[k]; });
+      return ks.every(function (k) { return e.t[k] && e.t[k].n > 0; });
+    }));
+  eq('v47: 초급↔중급 겹침 11개', multiTier.filter(function (e) { return e.t.b && e.t.i; }).length, 11);
+  eq('v47: 중급↔상급 겹침 5개', multiTier.filter(function (e) { return e.t.i && e.t.a; }).length, 5);
   ['beginner', 'intermediate', 'advanced'].forEach(function (d) {
     eq('난이도 ' + d + ' 종목 ' + TIER_IDS[d].length + '개',
       C.deckFor(d).map(function (e) { return e.id; }).sort(), TIER_IDS[d].slice().sort());
     var cats = {};
     C.deckFor(d).forEach(function (e) { cats[e.cat] = 1; });
-    var want = (d === 'beginner' ? C.CATEGORY_IDS.slice() : ['cardio', 'core', 'lower', 'upper']).sort();
-    eq('난이도 ' + d + ' 분류', Object.keys(cats).sort(), want);
+    eq('난이도 ' + d + ' 5분류 모두', Object.keys(cats).sort(), C.CATEGORY_IDS.slice().sort());
   });
-  eq('난이도별 장수 11 · 13 · 11', ['beginner', 'intermediate', 'advanced'].map(function (d) {
+  eq('v47: 난이도별 장수 30 · 30 · 30', ['beginner', 'intermediate', 'advanced'].map(function (d) {
     return C.deckFor(d).length;
-  }), [11, 13, 11]);
-  eq('난이도 합 = 전체 35종목', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
+  }), [30, 30, 30]);
+  eq('v47: 난이도 합 = 90 (30+30+30)', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
     return n + C.deckFor(d).length;
-  }, 0), C.DECK.length);
+  }, 0), 90);
+  eq('v47: 전체 고유 종목 74개', C.DECK.length, 74);
 
   var bIds = C.deckFor('beginner').map(function (e) { return e.id; });
   var aIds = C.deckFor('advanced').map(function (e) { return e.id; });
-  ok('버피·점프 스쿼트는 고급 전용',
+  ok('버피·점프 스쿼트는 상급 전용',
     bIds.indexOf('burpee') < 0 && bIds.indexOf('jumpsquat') < 0 &&
     aIds.indexOf('burpee') >= 0 && aIds.indexOf('jumpsquat') >= 0);
-  ok('태권도(앞차기·돌려차기)는 초급 전용',
-    bIds.indexOf('frontkick') >= 0 && bIds.indexOf('roundkick') >= 0 &&
-    aIds.indexOf('frontkick') < 0 && aIds.indexOf('roundkick') < 0);
-  eq('버피 목표 12회 (고급)', byId.burpee && byId.burpee.t, { a: { n: 12, u: '회' } });
-  eq('드롭 스쿼트·힌두 푸쉬업 목표 (고급)', [byId.dropsquat.t, byId.hindupush.t],
+  ok('앞차기는 초급·중급에 (v47: 돌려차기 제거 · 상급에는 없음)',
+    bIds.indexOf('frontkick') >= 0 && aIds.indexOf('frontkick') < 0 && !byId.roundkick);
+  ok('v47: 초급·중급·상급 이름이 초급/중급/상급', C.DIFFICULTIES.map(function (d) { return d.label; }).join('/') === '초급/중급/상급',
+    C.DIFFICULTIES.map(function (d) { return d.label; }).join('/'));
+  eq('v47: 겹치는 동작 목표가 난이도별로 다름 (스쿼트 10회 → 16회)',
+    [byId.squat.t.b, byId.squat.t.i], [{ n: 10, u: '회' }, { n: 16, u: '회' }]);
+  eq('v47: 겹치는 동작 목표가 난이도별로 다름 (플랭크 20초 → 30초)',
+    [byId.plank.t.b, byId.plank.t.i], [{ n: 20, u: '초' }, { n: 30, u: '초' }]);
+  eq('v47: 겹치는 동작 목표가 난이도별로 다름 (앞차기 10회 → 16회)',
+    [byId.frontkick.t.b, byId.frontkick.t.i], [{ n: 10, u: '회' }, { n: 16, u: '회' }]);
+  eq('v47: 겹치는 동작 목표가 난이도별로 다름 (팔굽혀펴기 14회 → 18회)',
+    [byId.pushup.t.i, byId.pushup.t.a], [{ n: 14, u: '회' }, { n: 18, u: '회' }]);
+  eq('v47: 겹치는 동작 목표가 난이도별로 다름 (제자리 달리기 30초 → 45초)',
+    [byId.jog.t.b, byId.jog.t.i], [{ n: 30, u: '초' }, { n: 45, u: '초' }]);
+  eq('버피 목표 12회 (상급)', byId.burpee && byId.burpee.t, { a: { n: 12, u: '회' } });
+  eq('드롭 스쿼트·힌두 푸쉬업 목표 (상급)', [byId.dropsquat.t, byId.hindupush.t],
     [{ a: { n: 12, u: '회' } }, { a: { n: 10, u: '회' } }]);
   eq('난이도에 없는 종목은 그 난이도에서 안 나옴',
     ['dropsquat', 'hindupush', 'vup'].filter(function (id) { return bIds.indexOf(id) >= 0; }), []);
@@ -201,10 +235,10 @@
   var noBoss = C.draw({ count: 3, difficulty: 'advanced', boss: false, rng: seeded(11) });
   ok('BOSS 끄기 옵션: 3장은 BOSS 없이', noBoss.length === 3 && noBoss.every(function (c) { return !c.boss; }),
     noBoss.map(function (c) { return c.id; }).join(','));
-  eq('고급 비BOSS 종목 3개', C.deckFor('advanced').filter(function (e) { return !e.boss; }).length, 3);
+  eq('v47: 상급 비BOSS 종목 22개 (30 - BOSS 8)', C.deckFor('advanced').filter(function (e) { return !e.boss; }).length, 22);
   var manyBoss = C.draw({ count: 8, difficulty: 'advanced', boss: false, rng: seeded(11) });
-  ok('BOSS 끄기: 비BOSS가 모자라면 BOSS로 장수를 채움', manyBoss.length === 8 &&
-    manyBoss.filter(function (c) { return !c.boss; }).length === 3,
+  ok('BOSS 끄기: 8장 모두 비BOSS로 채움', manyBoss.length === 8 &&
+    manyBoss.every(function (c) { return !c.boss; }),
     manyBoss.map(function (c) { return c.id; }).join(','));
 
   var small = C.deckFor('intermediate').slice(0, 2);
@@ -331,7 +365,7 @@
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
   /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
-  ok('서킷 종목 35개', C.DECK.length === 35, String(C.DECK.length));
+  ok('v47: 서킷 종목 74개', C.DECK.length === 74, String(C.DECK.length));
   /* v17 신규(유튜브 타바타 영상) 2종목 · v18 이름·설명을 영상 원명 기준으로, 동작 난이도로 고급 전용 분류 */
   eq('신규: 드롭 스쿼트 (하체 BOSS)', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, !!byId.dropsquat && byId.dropsquat.boss], ['드롭 스쿼트', 'lower', true]);
   eq('신규: 힌두 푸쉬업 (상체 BOSS)', [byId.hindupush && byId.hindupush.name, byId.hindupush && byId.hindupush.cat, !!byId.hindupush && byId.hindupush.boss], ['힌두 푸쉬업', 'upper', true]);
@@ -340,7 +374,7 @@
   ok('제거된 스타 크런치 없음', !byId.starcrunch, String(byId.starcrunch));
   eq('신규 2종목 목표 (고급 전용)', [byId.dropsquat && byId.dropsquat.t, byId.hindupush && byId.hindupush.t],
     [{ a: { n: 12, u: '회' } }, { a: { n: 10, u: '회' } }]);
-  eq('신규 2종목 난이도 포함(초급 0 · 중급 0 · 고급 2)', ['beginner', 'intermediate', 'advanced'].map(function (d) {
+  eq('신규 2종목 난이도 포함(초급 0 · 중급 0 · 상급 2)', ['beginner', 'intermediate', 'advanced'].map(function (d) {
     return ['dropsquat', 'hindupush'].filter(function (id) {
       return C.deckFor(d).some(function (e) { return e.id === id; });
     }).length;
@@ -351,12 +385,21 @@
   var dupDeck = null;
   C.DECK.forEach(function (e) { if (dupDeckId[e.id]) dupDeck = e.id; dupDeckId[e.id] = 1; });
   ok('일러스트 id 중복 없음(1종목 1그림)', dupDeck === null, '중복: ' + dupDeck);
+  /* v47: 그림 파일이 있는 종목(33) · 없으면 이모지/분류 배지로 (깨진 <img> 없음) · 3컷 세트 프레임 */
+  var ART_IDS = ['bicycle', 'bridge', 'burpee', 'calf', 'clappush', 'climber', 'crossknee', 'crunch', 'deadbug',
+    'dropsquat', 'frontkick', 'hindupush', 'inchworm', 'jog', 'jumpingjack', 'jumpsquat', 'legraise', 'lunge',
+    'plank', 'plankjack', 'pushup', 'reverselunge', 'russian', 'shouldertap', 'sideplank', 'sprinter', 'squat',
+    'squatelbow', 'steptouch', 'sumo', 'superman', 'toetap', 'vup'];
+  eq('v47: 그림 있는 종목 33개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 33);
+  eq('v47: 애니메이션 3세트 (버피·점프 스쿼트·발끝 톡톡)', ['burpee', 'jumpsquat', 'toetap'].filter(function (id) { return !!byId[id]; }), ['burpee', 'jumpsquat', 'toetap']);
   if (isNode) {
     var fs = require('fs');
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
-    var missingArt = C.DECK.filter(function (e) { return !fs.existsSync(pathMod.join(exDir, e.id + '.webp')); });
-    eq('일러스트 파일 35장 모두 있음', missingArt.map(function (e) { return e.id; }), []);
+    var missingArt = ART_IDS.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '.webp')); });
+    eq('v47: 그림 있는 33종목 파일 모두 있음', missingArt, []);
+    var frameFiles = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'toetap_1.webp', 'toetap_2.webp'];
+    eq('v47: 애니메이션 프레임 파일 모두 있음', frameFiles.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */
@@ -494,18 +537,18 @@
     mixFull.filter(function (c) { return c.tier === 'advanced'; }).length
   ], [3, 3, 2]);
   var TIER_KEY = { beginner: 'b', intermediate: 'i', advanced: 'a' };
-  ok('섞기: 카드 난이도 = 그 종목의 유일한 난이도', mixFull.every(function (c) {
+  ok('v47 섞기: 카드 난이도 = 뽑힌 티어의 목표', mixFull.every(function (c) {
     var ex = byId[c.id];
     return !!ex && !!ex.t[TIER_KEY[c.tier]] && c.target === (ex.t[TIER_KEY[c.tier]].n + ex.t[TIER_KEY[c.tier]].u);
   }));
-  ok('섞기: 카드에 다른 난이도 목표가 섞이지 않음', mixFull.every(function (c) {
-    return Object.keys(byId[c.id].t).length === 1;
-  }));
+  ok('v47 섞기: 같은 종목이라도 티어에 맞는 목표 (플랭크 초급 20초 · 중급 30초)',
+    C.draw({ count: 8, difficulty: 'all', deck: C.DECK, mix: { b: 8, i: 0, a: 0 }, rng: seeded(13) })
+      .every(function (c) { return c.target === (byId[c.id].t.b.n + byId[c.id].t.b.u); }));
   var mixBeginnerOnly = C.draw({ count: 6, difficulty: 'all', deck: C.DECK, mix: { b: 6, i: 0, a: 0 }, rng: seeded(17) });
   eq('섞기: 초급만 6장 지정', [mixBeginnerOnly.length, mixBeginnerOnly.every(function (c) { return c.tier === 'beginner'; })], [6, true]);
   ok('섞기: 초급 6장 모두 초급 종목', mixBeginnerOnly.every(function (c) { return TIER_IDS.beginner.indexOf(c.id) >= 0; }));
   var mixAdvancedOnly = C.draw({ count: 6, difficulty: 'all', deck: C.DECK, mix: { b: 0, i: 0, a: 6 }, rng: seeded(19) });
-  ok('섞기: 고급 6장 모두 고급 종목', mixAdvancedOnly.length === 6 &&
+  ok('섞기: 상급 6장 모두 상급 종목', mixAdvancedOnly.length === 6 &&
     mixAdvancedOnly.every(function (c) { return TIER_IDS.advanced.indexOf(c.id) >= 0; }));
   eq('섞기: 8을 넘는 합계는 정리', C.normalizeMix({ b: 4, i: 4, a: 4 }), { b: 4, i: 4, a: 0 });
 

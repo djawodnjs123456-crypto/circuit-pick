@@ -1193,6 +1193,7 @@
   .mrow:last-child{border-bottom:0}
   .mrow:hover{background:#f8fafc}
   .remoji{font-size:19px; flex:0 0 auto; width:26px; text-align:center}
+  .remoji img{width:26px; height:26px; object-fit:contain; display:block; margin:0 auto; filter:drop-shadow(0 1px 2px rgba(15,23,42,.12))}
   .rmain{flex:1 1 auto; min-width:0}
   .rmain b{display:block; font-size:13.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink)}
   .rmain small{display:block; font-size:11px; color:var(--dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -3949,7 +3950,7 @@
     <div class="hub" id="hubCards">
       <button class="hub-card" data-mode="circuit">
         <span class="hub-ico i-circuit">🏋️</span>
-        <span class="hub-txt"><b>서킷 트레이닝</b><small>35종목 랜덤 카드 뽑기</small></span>
+        <span class="hub-txt"><b>서킷 트레이닝</b><small>74종목 랜덤 카드 뽑기</small></span>
         <span class="hub-go">›</span>
       </button>
       <button class="hub-card" data-mode="rope">
@@ -3969,7 +3970,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.46 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.47 🔄</span>
     </div>
   </section>
 
@@ -3995,7 +3996,7 @@
       <div class="diffs" id="diffs">
         <button class="diff" data-diff="beginner">🐣 <span>초급</span> <small>유치·저학년</small></button>
         <button class="diff" data-diff="intermediate">⚡ <span>중급</span> <small>초등·고학년</small></button>
-        <button class="diff" data-diff="advanced">🔥 <span>고급</span> <small>시범단·중고등</small></button>
+        <button class="diff" data-diff="advanced">🔥 <span>상급</span> <small>시범단·중고등</small></button>
         <button class="diff" data-diff="all">🎲 <span>랜덤</span> <small>전체 섞기</small></button>
       </div>
     </div>
@@ -4859,7 +4860,7 @@
           <div class="chips" id="fTiers">
             <button data-tier="beginner">🐣 초급</button>
             <button data-tier="intermediate">⚡ 중급</button>
-            <button data-tier="advanced">🔥 고급</button>
+            <button data-tier="advanced">🔥 상급</button>
           </div>
         </div>
         <div class="fld" id="fEmojiField"><span>아이콘</span>
@@ -4868,7 +4869,7 @@
         <div class="fld wide"><span>옵션</span>
           <div class="checks">
             <label><input type="checkbox" id="fBoss"> 🔥 BOSS 카드로 (강한 종목 · 불꽃 연출)</label>
-            <label><input type="checkbox" id="fScale"> 난이도별로 목표 자동 조정 (초급 75% · 고급 130%)</label>
+            <label><input type="checkbox" id="fScale"> 난이도별로 목표 자동 조정 (초급 75% · 상급 130%)</label>
           </div>
         </div>
       </div>
@@ -4959,10 +4960,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=46"></script>
-<script src="js/core.js?v=46"></script>
-<script src="js/sfx.js?v=46"></script>
-<script src="js/bgm.js?v=46"></script>
-<script src="js/app.js?v=46"></script>
+<script src="js/word-art.js?v=47"></script>
+<script src="js/core.js?v=47"></script>
+<script src="js/sfx.js?v=47"></script>
+<script src="js/bgm.js?v=47"></script>
+<script src="js/app.js?v=47"></script>
 </body>
 </html>

@@ -147,8 +147,10 @@ def draw(pg):
     pg.wait_for_timeout(300)
 
 
-BEGINNER = ["jog", "jumpingjack", "steptouch", "sideskip", "squat", "calf",
-            "bridge", "superman", "plank", "frontkick", "roundkick"]
+BEGINNER = ["jog", "jumpingjack", "steptouch", "toetap", "highknee_slow", "buttkick", "fastfeet", "scissorhop",
+            "squat", "calf", "bridge", "horsestance", "kneepushup", "armcircle", "shouldermarch", "superman",
+            "birddog", "plank", "kneeplank", "lyingkneetuck", "flutterkick", "onelegbalance", "deephold",
+            "chestlift", "crunch", "spotpunch", "spotblock", "frontkick", "kickhold", "changestep"]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--mute-audio"])

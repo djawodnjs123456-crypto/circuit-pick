@@ -8,17 +8,67 @@
   var C = window.CircuitCore;
   var Sfx = window.Sfx;
 
-  /* 기본 종목 일러스트 (img/ex/{id}.webp) — 내 종목은 그림 없이 배지로 표시 */
+  /* 기본 종목 일러스트 (img/ex/{id}.webp) — 내 종목·그림 없는 종목은 이모지 배지로 표시 */
+  /* v47: 지금 실제 그림 파일이 있는 종목만 싱글 그림으로 (없는 파일을 <img> 로 걸지 않음) */
+  var EX_ART_IDS = {
+    bicycle: 1, bridge: 1, burpee: 1, calf: 1, clappush: 1, climber: 1, crossknee: 1, crunch: 1,
+    deadbug: 1, dropsquat: 1, frontkick: 1, hindupush: 1, inchworm: 1, jog: 1, jumpingjack: 1,
+    jumpsquat: 1, legraise: 1, lunge: 1, plank: 1, plankjack: 1, pushup: 1, reverselunge: 1,
+    russian: 1, shouldertap: 1, sideplank: 1, sprinter: 1, squat: 1, squatelbow: 1, steptouch: 1,
+    sumo: 1, superman: 1, toetap: 1, vup: 1
+  };
   var EX_ART = {};
-  C.DECK.forEach(function (e) { EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
+  C.DECK.forEach(function (e) { if (EX_ART_IDS[e.id]) EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
+
+  /* v47: 2~3컷 애니메이션 캐릭터 (data-frames 를 가진 <img> 를 480ms 마다 순환) */
+  var EX_FRAMES = {
+    burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
+    jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
+    toetap: ['img/ex/toetap_1.webp', 'img/ex/toetap_2.webp']
+  };
+  var EX_FRAME_MS = 480;
+  function frameAttr(id) {
+    var f = EX_FRAMES[id];
+    return f ? ' data-frames="' + f.join('|') + '"' : '';
+  }
+  function artSrcOf(id) {
+    var f = EX_FRAMES[id];
+    if (f) return f[0];
+    return EX_ART[id] || '';
+  }
+  /* 미리 받아 두기 — 첫 프레임 바뀔 때 깜빡임 없이 (zero flicker) */
+  Object.keys(EX_FRAMES).forEach(function (id) {
+    EX_FRAMES[id].forEach(function (u) { var im = new Image(); im.src = u; });
+  });
+  function tickFrames() {
+    var imgs = document.querySelectorAll('img[data-frames]');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      /* 보이는 그림만 순환 (숨은 탭·숨은 카드 뒤에서는 멈춰 둠) */
+      if (!img.getClientRects || img.getClientRects().length === 0) continue;
+      var frames = (img.getAttribute('data-frames') || '').split('|');
+      if (frames.length < 2) continue;
+      var idx = img._cpFrame || 0;
+      idx = (idx + 1) % frames.length;
+      img._cpFrame = idx;
+      if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
+    }
+  }
+  setInterval(tickFrames, EX_FRAME_MS);
 
   function exerciseArt(c) {
-    var src = EX_ART[c.id];
+    var src = artSrcOf(c.id);
     if (src) {
-      return '<img class="ex-art" src="' + src + '" alt="' + esc(c.name) + '"' +
+      return '<img class="ex-art" src="' + src + '"' + frameAttr(c.id) + ' alt="' + esc(c.name) + '"' +
         ' width="512" height="512" loading="eager" decoding="async" draggable="false">';
     }
     return '<span class="ex-badge" aria-hidden="true">' + (c.emoji || '🥋') + '</span>';
+  }
+  /* 종목 관리 줄의 작은 미리보기 (그림이 있으면 그림·애니메이션, 없으면 이모지) */
+  function exerciseThumb(id, emoji) {
+    var src = artSrcOf(id);
+    if (src) return '<img src="' + src + '"' + frameAttr(id) + ' alt="" width="32" height="32" decoding="async" draggable="false">';
+    return esc(emoji || '🥋');
   }
 
   var LS = {
@@ -294,13 +344,13 @@
       b.classList.toggle('on', b.dataset.diff === App.difficulty);
     });
     var advBtn = document.querySelector('#diffs .diff[data-diff="advanced"] span');
-    if (advBtn) advBtn.textContent = App.mode === 'rope' ? '상급' : '고급';
-    if (el.mixALabel) el.mixALabel.textContent = App.mode === 'rope' ? '상급' : '고급';
+    if (advBtn) advBtn.textContent = '상급';
+    if (el.mixALabel) el.mixALabel.textContent = '상급';
     el.heroTitle.innerHTML = App.mode === 'rope'
       ? '오늘의 줄넘기는 <span>카드로 정한다</span>'
       : '오늘의 서킷은 <span>카드로 정한다</span>';
     el.heroDesc.innerHTML = App.mode === 'rope'
-      ? '초급·중급·고급 스킬을 카드로 뽑아요. <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여 펼쳐집니다. 하나씩 뒤집거나, 한 번에 모두 뒤집으세요.'
+      ? '초급·중급·상급 스킬을 카드로 뽑아요. <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여 펼쳐집니다. 하나씩 뒤집거나, 한 번에 모두 뒤집으세요.'
       : '카드 수와 난이도를 고르고 <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여서 펼쳐집니다. 하나씩 눌러 뒤집거나, 한 번에 모두 뒤집으세요.';
     el.timerBtn.textContent = timerLabel();
     renderMix();
@@ -335,10 +385,10 @@
     el.mixReset.disabled = sum === 0;
   }
 
-  /* 줄넘기 모드에서는 고급을 '상급'으로 부릅니다 */
+  /* 난이도 이름 — 초급 / 중급 / 상급 (v47: 고급 → 상급으로 통일) */
   function diffLabel(d) {
     if (!d) return '';
-    return (App.mode === 'rope' && d.ropeLabel) ? d.ropeLabel : d.label;
+    return d.label;
   }
 
   function setMode(m) {
@@ -5148,10 +5198,11 @@
   /* 구역 카드 한 장 (번호 배지 + 그림 + 이름 + 목표) */
   function stationCardHTML(ex, i) {
     var rope = isRopeExercise(ex);
+    var src = rope ? '' : artSrcOf(ex.id);
     var art = rope
       ? '<span class="st-bigword" style="--n:' + wordEm(ex.name) + '">' + esc(ex.name) + '</span>'
-      : (ex.art
-        ? '<img src="' + ex.art + '" alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
+      : (src
+        ? '<img src="' + src + '"' + frameAttr(ex.id) + ' alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
         : '<span class="tab-ex-emoji" aria-hidden="true">' + esc(ex.emoji || '🥋') + '</span>');
     return '<div class="st-card" role="listitem" data-st="' + i + '"' + (ex.boss ? ' data-boss="1"' : '') + '>' +
       '<span class="st-num">' + C.tabataStationLabel(i) + '</span>' +
@@ -5220,10 +5271,11 @@
     if (el.tabExArt.dataset.ex !== ex.id || el.tabExArt.dataset.kind !== kind) {
       el.tabExArt.dataset.ex = ex.id;
       el.tabExArt.dataset.kind = kind;
+      var tsrc = rope ? '' : artSrcOf(ex.id);
       el.tabExArt.innerHTML = rope
         ? '<span class="tab-ex-word" style="--n:' + wordEm(ex.name) + '">' + esc(ex.name) + '</span>'
-        : (ex.art
-          ? '<img src="' + ex.art + '" alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
+        : (tsrc
+          ? '<img src="' + tsrc + '"' + frameAttr(ex.id) + ' alt="' + esc(ex.name) + '" width="512" height="512" decoding="async" draggable="false">'
           : '<span class="tab-ex-emoji" aria-hidden="true">' + esc(ex.emoji || '🥋') + '</span>');
     }
   }
@@ -7001,7 +7053,7 @@
         var on = off.indexOf(e.id) < 0;
         if (App.editId === String(e.id)) { html += editingRowHTML(e.id, e.name, 'data-bid="' + e.id + '"'); return; }
         html += '<div class="mrow" data-bid="' + e.id + '">' +
-          (App.mode === 'rope' ? '' : '<span class="remoji">' + e.emoji + '</span>') +
+          (App.mode === 'rope' ? '' : '<span class="remoji">' + exerciseThumb(e.id, e.emoji) + '</span>') +
           nameMain(e.id, e.name, '<small>' + (e.boss ? '<span class="bossmark">🔥BOSS</span> · ' : '') + builtinLine(e) + '</small>') +
           penBtn(e.id, e.name) +
           '<button class="toggle' + (on ? ' on' : '') + '" data-toggle="' + e.id + '">' + (on ? '사용 중' : '꺼짐') + '</button>' +
@@ -9924,7 +9976,7 @@
           /* ✏️ v38 — 이름 바꾸기: 저장된 이름 · 지금 덱 · 화면의 카드 */
           names: (function () { var o = {}; Object.keys(App.names).forEach(function (k) { o[k] = App.names[k]; }); return o; })(),
           editId: App.editId || '',
-          deck: activeDeck().map(function (e) { return { id: e.id, name: e.name, art: EX_ART[e.id] || '' }; }),
+          deck: activeDeck().map(function (e) { return { id: e.id, name: e.name, art: artSrcOf(e.id), frames: EX_FRAMES[e.id] || [] }; }),
           cards: (App.cards || []).map(function (c) { return { id: c.id, name: c.name, flipped: !!c.flipped }; }),
           renamedBar: (el.renamedBar && !el.renamedBar.hidden) ? (el.renamedCount ? el.renamedCount.textContent : '') : '',
           running: Tab.running,
@@ -9966,7 +10018,7 @@
           exerciseLabel: (el.tabEx && !el.tabEx.hidden) ? el.tabExK.textContent : '',
           exerciseArt: (function () {
             var img = el.tabExArt && el.tabExArt.querySelector('img');
-            return img ? { src: img.getAttribute('src'), loaded: !!(img.complete && img.naturalWidth > 0) } : null;
+            return img ? { src: img.getAttribute('src'), frames: img.getAttribute('data-frames') || '', idx: img._cpFrame || 0, loaded: !!(img.complete && img.naturalWidth > 0) } : null;
           })(),
           music: {
             kind: musicKind(),

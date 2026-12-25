@@ -394,15 +394,24 @@
   var dupDeck = null;
   C.DECK.forEach(function (e) { if (dupDeckId[e.id]) dupDeck = e.id; dupDeckId[e.id] = 1; });
   ok('일러스트 id 중복 없음(1종목 1그림)', dupDeck === null, '중복: ' + dupDeck);
-  /* v47: 그림 파일이 있는 종목(33) · v49: 정적 1컷 홀드 6종 추가(39) · v51: 초급 마지막 이모지 10종 추가(49) · v52: 중급 마지막 이모지 8종 추가(57) */
-  var ART_IDS = ['armcircle', 'bicycle', 'birddog', 'bridge', 'burpee', 'buttkick', 'calf', 'changestep', 'chestlift',
-    'clappush', 'climber', 'crossknee', 'crunch', 'deadbug', 'deephold', 'dropsquat', 'fastfeet', 'flutterkick',
-    'frontkick', 'heeltouch', 'highfrontkick', 'highknee_fast', 'hindupush', 'horsestance', 'inchworm', 'jog',
-    'jumpingjack', 'jumpsquat', 'kickhold', 'kneeplank', 'kneepushup', 'legraise', 'lunge', 'lyingkneetuck',
-    'onelegbalance', 'plank', 'plankjack', 'plankupdown', 'pushup', 'reverselunge', 'revlunge_straight', 'russian',
-    'scissorhop', 'shouldermarch', 'shouldertap', 'sideplank', 'singlebridge', 'sprinter', 'squat', 'squatelbow',
-    'squatpulse', 'steptouch', 'stepburpee', 'sumo', 'superman', 'toetap', 'vup'];
-  eq('v52: 그림 있는 종목 57개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 57);
+  /* v47: 그림 파일이 있는 종목(33) · v49: 정적 1컷 홀드 6종 추가(39) · v51: 초급 마지막 이모지 10종 추가(49) · v52: 중급 마지막 이모지 8종 추가(57)
+     v53 (피날레): 상급 마지막 이모지 14종 추가 → 76/76 전체 종목 100% 일러스트 (이모지 0) */
+  var ART_IDS = ['armcircle', 'bicycle', 'birddog', 'bridge', 'burpee', 'burpeefrontkick', 'buttkick', 'calf', 'changestep', 'chestlift',
+    'clappush', 'climber', 'crossknee', 'crunch', 'deadbug', 'deephold', 'diamondpush', 'doublefrontkick', 'dropsquat', 'fastfeet', 'flutterkick',
+    'frogjump', 'frontkick', 'halfburpee', 'heeltouch', 'highblock', 'highfrontkick', 'highknee_fast', 'highknee_slow', 'hindupush', 'horsestance', 'inchworm', 'jackknife', 'jog',
+    'jumpingjack', 'jumplunge', 'jumpsquat', 'kickhold', 'kneeplank', 'kneepushup', 'legraise', 'lowblock', 'lunge', 'lyingkneetuck',
+    'midblock', 'onelegbalance', 'pikepush', 'pistolsquat', 'plank', 'plankjack', 'plankupdown', 'pushup', 'reverselunge', 'revlunge_straight', 'russian',
+    'scissorhop', 'shouldermarch', 'shouldertap', 'sideplank', 'singlebridge', 'slowpush', 'spiderclimber', 'sprinter', 'squat', 'squatelbow',
+    'squatpulse', 'spotpunch', 'starjump', 'steptouch', 'stepburpee', 'sumo', 'superman', 'toetap', 'tuckjump', 'vup', 'widejumpsquat'];
+  eq('v53: 그림 있는 종목 76개 (전체 76/76 — 이모지 0)', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 76);
+  eq('v53: 덱의 모든 종목(76)이 일러스트 목록에 있음 — 남은 이모지 0', C.DECK.filter(function (e) { return ART_IDS.indexOf(e.id) < 0; }).map(function (e) { return e.id; }), []);
+  /* v53: 상급 마지막 14종목 — 모두 2컷 이상 애니메이션 (버피+앞차기 콤보 3컷) */
+  var v53Anim = ['halfburpee', 'spiderclimber', 'starjump', 'frogjump', 'widejumpsquat', 'jumplunge', 'tuckjump', 'pistolsquat',
+    'diamondpush', 'pikepush', 'slowpush', 'jackknife', 'doublefrontkick', 'burpeefrontkick'];
+  eq('v53: 상급 새 14종목 모두 덱에 있음', v53Anim.filter(function (id) { return !byId[id]; }), []);
+  ok('v53: 상급 새 14종목은 모두 상급(a) 동작 포함', v53Anim.every(function (id) {
+    var e = byId[id]; return !!(e && e.t && e.t.a);
+  }));
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -417,7 +426,7 @@
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
     var missingArt = ART_IDS.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '.webp')); });
-    eq('v51: 그림 있는 49종목 파일 모두 있음', missingArt, []);
+    eq('v53: 그림 있는 76종목 파일 모두 있음 (이모지 0)', missingArt, []);
     var frameFiles = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'toetap_1.webp', 'toetap_2.webp'];
     eq('v47: 애니메이션 프레임 파일 모두 있음', frameFiles.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
     /* v48: 2단계-A — 초급 기존 10종목 2컷(_1.webp 새 프레임) · v49: 플랭크는 정적 1컷으로 빠짐 */
@@ -485,6 +494,26 @@
     ok('v51: 옛 steptouch.webp 제거됨 (허리손 3컷으로 대체)', !fs.existsSync(pathMod.join(exDir, 'steptouch.webp')));
     ok('v51: 초급 10종 파일 480×480 RGBA WebP', v51Static.concat(v51Anim.map(function (id) { return id + '_1'; })).every(function (id) {
       var fp = pathMod.join(exDir, id + '.webp');
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    /* v53 (피날레): 상급 마지막 14세트 — 2컷 13세트 + 3컷 버피+앞차기 1세트 = 29장 */
+    var v53Frames = [];
+    v53Anim.forEach(function (id) {
+      if (id === 'burpeefrontkick') { v53Frames.push('burpeefrontkick_1.webp', 'burpeefrontkick_2.webp', 'burpeefrontkick_3.webp'); }
+      else { v53Frames.push(id + '_1.webp', id + '_2.webp'); }
+    });
+    var badFrame53 = v53Frames.filter(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return true;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP';
+    });
+    eq('v53: 상급 14세트 프레임 29장 WebP 헤더·크기 정상', badFrame53, []);
+    eq('v53: 상급 14세트 프레임 29장 파일 존재', v53Frames.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    ok('v53: 상급 29장 480×480 RGBA WebP', v53Frames.every(function (f) {
+      var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return false;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';

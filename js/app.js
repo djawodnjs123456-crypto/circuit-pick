@@ -13,15 +13,16 @@
   /* v49: 2단계-B — 정적 1컷 홀드 6종 추가 (기마 서기·무릎 플랭크·한 발 균형·쪼그려 앉기·무릎 들고 버티기·가슴 들기) */
   /* v51: 초급 마지막 이모지 10종 완성 — 정적 1컷 3종(버드독·팔 돌리기·무릎 당기기) + 2컷 7세트 */
   /* v52: 중급 마지막 이모지 8종 완성 — 정적 1컷 2종(싱글 브릿지·발뒤꿈치 터치) + 애니 6세트(빠른 하이니·스텝 버피 3컷·제자리 뒤로 런지·스쿼트 펄스·플랭크 업다운·높게 앞차기) */
+  /* v53 (피날레): 상급 마지막 이모지 14종목 완성 → 전체 76/76 종목 100% 일러스트 (남은 이모지 0) */
   var EX_ART_IDS = {
-    armcircle: 1, bicycle: 1, birddog: 1, bridge: 1, burpee: 1, buttkick: 1, calf: 1, changestep: 1, chestlift: 1,
-    clappush: 1, climber: 1, crossknee: 1, crunch: 1, deadbug: 1, deephold: 1, dropsquat: 1, fastfeet: 1,
-    flutterkick: 1, frontkick: 1, heeltouch: 1, highfrontkick: 1, highknee_fast: 1, hindupush: 1, horsestance: 1,
-    inchworm: 1, jog: 1, jumpingjack: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
-    lyingkneetuck: 1, onelegbalance: 1, plank: 1, plankjack: 1, plankupdown: 1, pushup: 1, reverselunge: 1,
+    armcircle: 1, bicycle: 1, birddog: 1, bridge: 1, burpee: 1, burpeefrontkick: 1, buttkick: 1, calf: 1, changestep: 1, chestlift: 1,
+    clappush: 1, climber: 1, crossknee: 1, crunch: 1, deadbug: 1, deephold: 1, diamondpush: 1, doublefrontkick: 1, dropsquat: 1, fastfeet: 1,
+    flutterkick: 1, frogjump: 1, frontkick: 1, halfburpee: 1, heeltouch: 1, highfrontkick: 1, highknee_fast: 1, hindupush: 1, horsestance: 1,
+    inchworm: 1, jackknife: 1, jog: 1, jumpingjack: 1, jumplunge: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
+    lyingkneetuck: 1, onelegbalance: 1, pikepush: 1, pistolsquat: 1, plank: 1, plankjack: 1, plankupdown: 1, pushup: 1, reverselunge: 1,
     revlunge_straight: 1, russian: 1, scissorhop: 1, shouldermarch: 1, shouldertap: 1, sideplank: 1, singlebridge: 1,
-    sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
-    toetap: 1, vup: 1
+    slowpush: 1, spiderclimber: 1, sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, starjump: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
+    toetap: 1, tuckjump: 1, vup: 1, widejumpsquat: 1
   };
   var EX_ART = {};
   C.DECK.forEach(function (e) { if (EX_ART_IDS[e.id]) EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
@@ -34,6 +35,7 @@
      바닥선 y=450 · 좌우 대칭 7세트는 중심선(x=240) 기준 완전 좌우 반전 (480×480 WebP) */
   /* v51: steptouch '허리손' 4프레임 순환(중앙→왼발 옆딛기→중앙→오른발 반전) + 초급 7세트 추가 → 24세트 */
   /* v52: fastfeet(넓은 낮은 자세)·scissorhop(고정 옆모습) 재디자인 + 중급 6세트 추가 → 30세트 */
+  /* v53 (피날레): 상급 마지막 14세트 추가 → 44세트 (전체 76종목 100% 일러스트) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -64,7 +66,21 @@
     revlunge_straight: ['img/ex/revlunge_straight_1.webp', 'img/ex/revlunge_straight_2.webp'],
     squatpulse: ['img/ex/squatpulse_1.webp', 'img/ex/squatpulse_2.webp'],
     plankupdown: ['img/ex/plankupdown_1.webp', 'img/ex/plankupdown_2.webp'],
-    highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp']
+    highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp'],
+    halfburpee: ['img/ex/halfburpee_1.webp', 'img/ex/halfburpee_2.webp'],
+    spiderclimber: ['img/ex/spiderclimber_1.webp', 'img/ex/spiderclimber_2.webp'],
+    starjump: ['img/ex/starjump_1.webp', 'img/ex/starjump_2.webp'],
+    frogjump: ['img/ex/frogjump_1.webp', 'img/ex/frogjump_2.webp'],
+    widejumpsquat: ['img/ex/widejumpsquat_1.webp', 'img/ex/widejumpsquat_2.webp'],
+    jumplunge: ['img/ex/jumplunge_1.webp', 'img/ex/jumplunge_2.webp'],
+    tuckjump: ['img/ex/tuckjump_1.webp', 'img/ex/tuckjump_2.webp'],
+    pistolsquat: ['img/ex/pistolsquat_1.webp', 'img/ex/pistolsquat_2.webp'],
+    diamondpush: ['img/ex/diamondpush_1.webp', 'img/ex/diamondpush_2.webp'],
+    pikepush: ['img/ex/pikepush_1.webp', 'img/ex/pikepush_2.webp'],
+    slowpush: ['img/ex/slowpush_1.webp', 'img/ex/slowpush_2.webp'],
+    jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp'],
+    doublefrontkick: ['img/ex/doublefrontkick_1.webp', 'img/ex/doublefrontkick_2.webp'],
+    burpeefrontkick: ['img/ex/burpeefrontkick_1.webp', 'img/ex/burpeefrontkick_2.webp', 'img/ex/burpeefrontkick_3.webp']
   };
   var EX_FRAME_MS = 480;
   function frameAttr(id) {

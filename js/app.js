@@ -21,10 +21,21 @@
   C.DECK.forEach(function (e) { if (EX_ART_IDS[e.id]) EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
 
   /* v47: 2~3컷 애니메이션 캐릭터 (data-frames 를 가진 <img> 를 480ms 마다 순환) */
+  /* v48: 2단계-A — 초급 기존 10종목 2컷 (시작 자세 → 동작 자세 · 유니온 크롭 480px 고정) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
-    toetap: ['img/ex/toetap_1.webp', 'img/ex/toetap_2.webp']
+    toetap: ['img/ex/toetap_1.webp', 'img/ex/toetap_2.webp'],
+    jog: ['img/ex/jog.webp', 'img/ex/jog_1.webp'],
+    jumpingjack: ['img/ex/jumpingjack_1.webp', 'img/ex/jumpingjack.webp'],
+    steptouch: ['img/ex/steptouch_1.webp', 'img/ex/steptouch.webp'],
+    squat: ['img/ex/squat_1.webp', 'img/ex/squat.webp'],
+    calf: ['img/ex/calf_1.webp', 'img/ex/calf.webp'],
+    bridge: ['img/ex/bridge_1.webp', 'img/ex/bridge.webp'],
+    superman: ['img/ex/superman_1.webp', 'img/ex/superman.webp'],
+    plank: ['img/ex/plank_1.webp', 'img/ex/plank.webp'],
+    crunch: ['img/ex/crunch_1.webp', 'img/ex/crunch.webp'],
+    frontkick: ['img/ex/frontkick_1.webp', 'img/ex/frontkick.webp']
   };
   var EX_FRAME_MS = 480;
   function frameAttr(id) {

@@ -400,6 +400,20 @@
     eq('v47: 그림 있는 33종목 파일 모두 있음', missingArt, []);
     var frameFiles = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'toetap_1.webp', 'toetap_2.webp'];
     eq('v47: 애니메이션 프레임 파일 모두 있음', frameFiles.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    /* v48: 2단계-A — 초급 기존 10종목 2컷(_1.webp 새 프레임) */
+    var v48Anim = ['jog', 'jumpingjack', 'steptouch', 'squat', 'calf', 'bridge', 'superman', 'plank', 'crunch', 'frontkick'];
+    eq('v48: 초급 기존 10종목 모두 덱에 있음', v48Anim.filter(function (id) { return !byId[id]; }), []);
+    eq('v48: 초급 10종목 새 프레임(_1.webp) 10장 모두 있음', v48Anim.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '_1.webp')); }), []);
+    var v47Frames = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'jumpsquat.webp', 'toetap_1.webp', 'toetap_2.webp'];
+    var v48Frames = [];
+    v48Anim.forEach(function (id) { v48Frames.push(id + '.webp', id + '_1.webp'); });
+    var badFrame = v47Frames.concat(v48Frames).filter(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return true;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP';
+    });
+    eq('v48: 애니메이션 13세트 프레임 27장 WebP 헤더·크기 정상', badFrame, []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

@@ -12,14 +12,16 @@
   /* v47: 지금 실제 그림 파일이 있는 종목만 싱글 그림으로 (없는 파일을 <img> 로 걸지 않음) */
   /* v49: 2단계-B — 정적 1컷 홀드 6종 추가 (기마 서기·무릎 플랭크·한 발 균형·쪼그려 앉기·무릎 들고 버티기·가슴 들기) */
   /* v51: 초급 마지막 이모지 10종 완성 — 정적 1컷 3종(버드독·팔 돌리기·무릎 당기기) + 2컷 7세트 */
+  /* v52: 중급 마지막 이모지 8종 완성 — 정적 1컷 2종(싱글 브릿지·발뒤꿈치 터치) + 애니 6세트(빠른 하이니·스텝 버피 3컷·제자리 뒤로 런지·스쿼트 펄스·플랭크 업다운·높게 앞차기) */
   var EX_ART_IDS = {
     armcircle: 1, bicycle: 1, birddog: 1, bridge: 1, burpee: 1, buttkick: 1, calf: 1, changestep: 1, chestlift: 1,
     clappush: 1, climber: 1, crossknee: 1, crunch: 1, deadbug: 1, deephold: 1, dropsquat: 1, fastfeet: 1,
-    flutterkick: 1, frontkick: 1, hindupush: 1, horsestance: 1, inchworm: 1,
-    jog: 1, jumpingjack: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
-    lyingkneetuck: 1, onelegbalance: 1, plank: 1, plankjack: 1, pushup: 1, reverselunge: 1,
-    russian: 1, scissorhop: 1, shouldermarch: 1, shouldertap: 1, sideplank: 1, sprinter: 1, squat: 1, squatelbow: 1,
-    steptouch: 1, sumo: 1, superman: 1, toetap: 1, vup: 1
+    flutterkick: 1, frontkick: 1, heeltouch: 1, highfrontkick: 1, highknee_fast: 1, hindupush: 1, horsestance: 1,
+    inchworm: 1, jog: 1, jumpingjack: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
+    lyingkneetuck: 1, onelegbalance: 1, plank: 1, plankjack: 1, plankupdown: 1, pushup: 1, reverselunge: 1,
+    revlunge_straight: 1, russian: 1, scissorhop: 1, shouldermarch: 1, shouldertap: 1, sideplank: 1, singlebridge: 1,
+    sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
+    toetap: 1, vup: 1
   };
   var EX_ART = {};
   C.DECK.forEach(function (e) { if (EX_ART_IDS[e.id]) EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
@@ -31,6 +33,7 @@
   /* v50: 17세트 전부 '위치·크기 0px 고정' — 컷마다 머리 중심 X=240 · 머리 크기(√면적) 일치 ·
      바닥선 y=450 · 좌우 대칭 7세트는 중심선(x=240) 기준 완전 좌우 반전 (480×480 WebP) */
   /* v51: steptouch '허리손' 4프레임 순환(중앙→왼발 옆딛기→중앙→오른발 반전) + 초급 7세트 추가 → 24세트 */
+  /* v52: fastfeet(넓은 낮은 자세)·scissorhop(고정 옆모습) 재디자인 + 중급 6세트 추가 → 30세트 */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -55,7 +58,13 @@
     shouldermarch: ['img/ex/shouldermarch_1.webp', 'img/ex/shouldermarch_2.webp'],
     changestep: ['img/ex/changestep_1.webp', 'img/ex/changestep_2.webp'],
     flutterkick: ['img/ex/flutterkick_1.webp', 'img/ex/flutterkick_2.webp'],
-    kneepushup: ['img/ex/kneepushup_1.webp', 'img/ex/kneepushup_2.webp']
+    kneepushup: ['img/ex/kneepushup_1.webp', 'img/ex/kneepushup_2.webp'],
+    highknee_fast: ['img/ex/highknee_fast_1.webp', 'img/ex/highknee_fast_2.webp'],
+    stepburpee: ['img/ex/stepburpee_1.webp', 'img/ex/stepburpee_2.webp', 'img/ex/stepburpee_3.webp'],
+    revlunge_straight: ['img/ex/revlunge_straight_1.webp', 'img/ex/revlunge_straight_2.webp'],
+    squatpulse: ['img/ex/squatpulse_1.webp', 'img/ex/squatpulse_2.webp'],
+    plankupdown: ['img/ex/plankupdown_1.webp', 'img/ex/plankupdown_2.webp'],
+    highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp']
   };
   var EX_FRAME_MS = 480;
   function frameAttr(id) {

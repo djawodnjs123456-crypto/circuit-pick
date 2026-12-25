@@ -221,28 +221,40 @@ with sync_playwright() as p:
     pg2.wait_for_function("() => window.CircuitPickTest", timeout=30000)
     open_circuit(pg2)
     choose_diff(pg2, "all")
-    all_cards = []
-    want_sets = sorted(tuple(v) for v in ALL_ANIM.values())
-    for attempt in range(6):
-        set_count(pg2, 8)
-        draw_and_flip(pg2)
-        all_cards += cards_info(pg2)
-        got_sets = sorted(set(tuple(c["frames"].split("|")) for c in all_cards if c["frames"]))
-        if got_sets == want_sets:
-            break
-        pg2.evaluate("() => { if (CircuitPickTest.state().view !== 'home') { document.querySelector('#brandHome').click(); } }")
-        pg2.wait_for_timeout(400)
-        pg2.click("#hubCards .hub-card[data-mode='circuit']")
-        pg2.wait_for_timeout(250)
+    # 13세트 1:1 확인: 종목 하나 + 그림 없는 보조 종목 1개로 2장 뽑아 카드의 data-frames 확인
+    mism = []
+    loaded_all = True
+    broken_total = 0
+    for x, want in ALL_ANIM.items():
+        set_only(pg2, [x, "highknee_slow"])
+        pg2.reload(wait_until="load")
+        pg2.wait_for_function("() => window.CircuitPickTest", timeout=30000)
+        open_circuit(pg2)
         choose_diff(pg2, "all")
-    check("뽑힌 카드 전부 data-frames <img> 로드 · 깨진 그림 0", len(all_cards) >= 8 and all(c["frames"] and c["loaded"] for c in all_cards), str(all_cards[:3]) + f" n={len(all_cards)}")
-    check("뽑힌 카드에서 13세트 프레임 배열 모두 1:1 확인", got_sets == want_sets, f"attempt={attempt} got={len(got_sets)}/13 missing={[t for t in want_sets if t not in got_sets]}")
+        set_count(pg2, 2)
+        draw_and_flip(pg2)
+        info = cards_info(pg2)
+        broken_total += pg2.evaluate("() => Array.from(document.querySelectorAll('#grid img')).filter(i => i.complete && i.naturalWidth === 0).length")
+        fr = [tuple(c["frames"].split("|")) for c in info if c["frames"]]
+        if any(not c["loaded"] for c in info if c["frames"]):
+            loaded_all = False
+        if len(info) != 2 or len(fr) != 1 or fr[0] != tuple(want):
+            mism.append((x, info))
+    check("13세트 모두 카드에서 1:1 data-frames <img> 로드 (종목별 2장 뽑기)", not mism, str(mism[:3]))
+    check("카드 화면 깨진 그림 0", loaded_all and broken_total == 0, f"loaded={loaded_all} broken={broken_total}")
+
+    # 480ms 순환 · layout shift 0: 13세트 모두 켜고 8장 뽑기
+    set_only(pg2, list(ALL_ANIM))
+    pg2.reload(wait_until="load")
+    pg2.wait_for_function("() => window.CircuitPickTest", timeout=30000)
+    open_circuit(pg2)
+    choose_diff(pg2, "all")
+    set_count(pg2, 8)
+    draw_and_flip(pg2)
+    all_cards = cards_info(pg2)
+    check("8장 무작위 뽑기: 모두 애니메이션 <img> 로드", len(all_cards) == 8 and all(c["frames"] and c["loaded"] for c in all_cards), str(all_cards)[:200])
 
     # 480ms 순환 + layout shift 0 (지금 뽑혀 있는 8장 카드로)
-    if not pg2.evaluate("() => CircuitPickTest.state().cards.length"):
-        choose_diff(pg2, "all")
-        set_count(pg2, 8)
-        draw_and_flip(pg2)
     before = pg2.evaluate("""() => Array.from(document.querySelectorAll('#grid .card img.ex-art')).map(i => ({src:i.getAttribute('src'), r:i.getBoundingClientRect().toJSON()}))""")
     seen = {i: set() for i in range(len(before))}
     for _ in range(11):

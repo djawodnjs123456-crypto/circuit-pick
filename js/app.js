@@ -10,10 +10,12 @@
 
   /* 기본 종목 일러스트 (img/ex/{id}.webp) — 내 종목·그림 없는 종목은 이모지 배지로 표시 */
   /* v47: 지금 실제 그림 파일이 있는 종목만 싱글 그림으로 (없는 파일을 <img> 로 걸지 않음) */
+  /* v49: 2단계-B — 정적 1컷 홀드 6종 추가 (기마 서기·무릎 플랭크·한 발 균형·쪼그려 앉기·무릎 들고 버티기·가슴 들기) */
   var EX_ART_IDS = {
-    bicycle: 1, bridge: 1, burpee: 1, calf: 1, clappush: 1, climber: 1, crossknee: 1, crunch: 1,
-    deadbug: 1, dropsquat: 1, frontkick: 1, hindupush: 1, inchworm: 1, jog: 1, jumpingjack: 1,
-    jumpsquat: 1, legraise: 1, lunge: 1, plank: 1, plankjack: 1, pushup: 1, reverselunge: 1,
+    bicycle: 1, bridge: 1, burpee: 1, calf: 1, chestlift: 1, clappush: 1, climber: 1, crossknee: 1, crunch: 1,
+    deadbug: 1, deephold: 1, dropsquat: 1, frontkick: 1, hindupush: 1, horsestance: 1, inchworm: 1,
+    jog: 1, jumpingjack: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, legraise: 1, lunge: 1,
+    onelegbalance: 1, plank: 1, plankjack: 1, pushup: 1, reverselunge: 1,
     russian: 1, shouldertap: 1, sideplank: 1, sprinter: 1, squat: 1, squatelbow: 1, steptouch: 1,
     sumo: 1, superman: 1, toetap: 1, vup: 1
   };
@@ -22,6 +24,8 @@
 
   /* v47: 2~3컷 애니메이션 캐릭터 (data-frames 를 가진 <img> 를 480ms 마다 순환) */
   /* v48: 2단계-A — 초급 기존 10종목 2컷 (시작 자세 → 동작 자세 · 유니온 크롭 480px 고정) */
+  /* v49: 2단계-B — 플랭크는 정적 1컷(plank.webp)으로 되돌리고, 동적 5세트 추가
+     (무릎 높이 들기 · 제자리 주먹 지르기 · 아래막기 · 몸통막기 · 얼굴막기) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -33,9 +37,13 @@
     calf: ['img/ex/calf_1.webp', 'img/ex/calf.webp'],
     bridge: ['img/ex/bridge_1.webp', 'img/ex/bridge.webp'],
     superman: ['img/ex/superman_1.webp', 'img/ex/superman.webp'],
-    plank: ['img/ex/plank_1.webp', 'img/ex/plank.webp'],
     crunch: ['img/ex/crunch_1.webp', 'img/ex/crunch.webp'],
-    frontkick: ['img/ex/frontkick_1.webp', 'img/ex/frontkick.webp']
+    frontkick: ['img/ex/frontkick_1.webp', 'img/ex/frontkick.webp'],
+    highknee_slow: ['img/ex/highknee_slow_1.webp', 'img/ex/highknee_slow_2.webp'],
+    spotpunch: ['img/ex/spotpunch_1.webp', 'img/ex/spotpunch_2.webp'],
+    lowblock: ['img/ex/lowblock_1.webp', 'img/ex/lowblock_2.webp'],
+    midblock: ['img/ex/midblock_1.webp', 'img/ex/midblock_2.webp'],
+    highblock: ['img/ex/highblock_1.webp', 'img/ex/highblock_2.webp']
   };
   var EX_FRAME_MS = 480;
   function frameAttr(id) {

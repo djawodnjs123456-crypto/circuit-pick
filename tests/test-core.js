@@ -106,12 +106,12 @@
   });
   eq('기본 종목 목표값 정상', badAmount, []);
 
-  /* v47: 초급 · 중급 · 상급 각 30 (스마트 겹침 허용) — 동작 난이도로 나누고 겹치는 동작은 횟수·시간을 늘림 */
+  /* v47: 초급 · 중급 · 상급 각 30 → v49: 초급에 막기 3종(아래·몸통·얼굴) 추가로 32 · 30 · 30 (스마트 겹침 허용) */
   var TIER_IDS = {
     beginner: ['jog', 'jumpingjack', 'steptouch', 'toetap', 'highknee_slow', 'buttkick', 'fastfeet', 'scissorhop',
       'squat', 'calf', 'bridge', 'horsestance', 'kneepushup', 'armcircle', 'shouldermarch', 'superman', 'birddog',
       'plank', 'kneeplank', 'lyingkneetuck', 'flutterkick', 'onelegbalance', 'deephold', 'chestlift', 'crunch',
-      'spotpunch', 'spotblock', 'frontkick', 'kickhold', 'changestep'],
+      'spotpunch', 'lowblock', 'midblock', 'highblock', 'frontkick', 'kickhold', 'changestep'],
     intermediate: ['jog', 'jumpingjack', 'highknee_fast', 'buttkick', 'fastfeet', 'climber', 'sprinter', 'stepburpee',
       'squat', 'sumo', 'lunge', 'revlunge_straight', 'reverselunge', 'squatpulse', 'singlebridge', 'pushup',
       'shouldertap', 'plankupdown', 'superman', 'plank', 'crunch', 'bicycle', 'russian', 'deadbug', 'crossknee',
@@ -145,13 +145,22 @@
     C.deckFor(d).forEach(function (e) { cats[e.cat] = 1; });
     eq('난이도 ' + d + ' 5분류 모두', Object.keys(cats).sort(), C.CATEGORY_IDS.slice().sort());
   });
-  eq('v47: 난이도별 장수 30 · 30 · 30', ['beginner', 'intermediate', 'advanced'].map(function (d) {
+  eq('v49: 난이도별 장수 32 · 30 · 30', ['beginner', 'intermediate', 'advanced'].map(function (d) {
     return C.deckFor(d).length;
-  }), [30, 30, 30]);
-  eq('v47: 난이도 합 = 90 (30+30+30)', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
+  }), [32, 30, 30]);
+  eq('v49: 난이도 합 = 92 (32+30+30)', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
     return n + C.deckFor(d).length;
-  }, 0), 90);
-  eq('v47: 전체 고유 종목 74개', C.DECK.length, 74);
+  }, 0), 92);
+  eq('v49: 전체 고유 종목 76개', C.DECK.length, 76);
+  ok('v49: 제자리 막기(spotblock) 제거', !byId.spotblock, String(!!byId.spotblock));
+  eq('v49: 태권도 막기 3종 이름 (아래막기·몸통막기·얼굴막기)',
+    ['lowblock', 'midblock', 'highblock'].map(function (id) { return byId[id] && byId[id].name; }),
+    ['아래막기', '몸통막기', '얼굴막기']);
+  eq('v49: 막기 3종은 초급 전용 20회', ['lowblock', 'midblock', 'highblock'].map(function (id) {
+    return byId[id] && byId[id].t;
+  }), [{ b: { n: 20, u: '회' } }, { b: { n: 20, u: '회' } }, { b: { n: 20, u: '회' } }]);
+  eq('v49: 막기 3종 분류는 태권도', ['lowblock', 'midblock', 'highblock'].map(function (id) { return byId[id] && byId[id].cat; }),
+    ['taekwondo', 'taekwondo', 'taekwondo']);
 
   var bIds = C.deckFor('beginner').map(function (e) { return e.id; });
   var aIds = C.deckFor('advanced').map(function (e) { return e.id; });
@@ -365,7 +374,7 @@
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
   /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
-  ok('v47: 서킷 종목 74개', C.DECK.length === 74, String(C.DECK.length));
+  ok('v49: 서킷 종목 76개', C.DECK.length === 76, String(C.DECK.length));
   /* v17 신규(유튜브 타바타 영상) 2종목 · v18 이름·설명을 영상 원명 기준으로, 동작 난이도로 고급 전용 분류 */
   eq('신규: 드롭 스쿼트 (하체 BOSS)', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, !!byId.dropsquat && byId.dropsquat.boss], ['드롭 스쿼트', 'lower', true]);
   eq('신규: 힌두 푸쉬업 (상체 BOSS)', [byId.hindupush && byId.hindupush.name, byId.hindupush && byId.hindupush.cat, !!byId.hindupush && byId.hindupush.boss], ['힌두 푸쉬업', 'upper', true]);
@@ -385,35 +394,49 @@
   var dupDeck = null;
   C.DECK.forEach(function (e) { if (dupDeckId[e.id]) dupDeck = e.id; dupDeckId[e.id] = 1; });
   ok('일러스트 id 중복 없음(1종목 1그림)', dupDeck === null, '중복: ' + dupDeck);
-  /* v47: 그림 파일이 있는 종목(33) · 없으면 이모지/분류 배지로 (깨진 <img> 없음) · 3컷 세트 프레임 */
-  var ART_IDS = ['bicycle', 'bridge', 'burpee', 'calf', 'clappush', 'climber', 'crossknee', 'crunch', 'deadbug',
-    'dropsquat', 'frontkick', 'hindupush', 'inchworm', 'jog', 'jumpingjack', 'jumpsquat', 'legraise', 'lunge',
-    'plank', 'plankjack', 'pushup', 'reverselunge', 'russian', 'shouldertap', 'sideplank', 'sprinter', 'squat',
-    'squatelbow', 'steptouch', 'sumo', 'superman', 'toetap', 'vup'];
-  eq('v47: 그림 있는 종목 33개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 33);
+  /* v47: 그림 파일이 있는 종목(33) · v49: 정적 1컷 홀드 6종 추가(39) */
+  var ART_IDS = ['bicycle', 'bridge', 'burpee', 'calf', 'chestlift', 'clappush', 'climber', 'crossknee', 'crunch',
+    'deadbug', 'deephold', 'dropsquat', 'frontkick', 'hindupush', 'horsestance', 'inchworm', 'jog', 'jumpingjack',
+    'jumpsquat', 'kickhold', 'kneeplank', 'legraise', 'lunge', 'onelegbalance', 'plank', 'plankjack', 'pushup',
+    'reverselunge', 'russian', 'shouldertap', 'sideplank', 'sprinter', 'squat', 'squatelbow', 'steptouch', 'sumo',
+    'superman', 'toetap', 'vup'];
+  eq('v49: 그림 있는 종목 39개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 39);
   eq('v47: 애니메이션 3세트 (버피·점프 스쿼트·발끝 톡톡)', ['burpee', 'jumpsquat', 'toetap'].filter(function (id) { return !!byId[id]; }), ['burpee', 'jumpsquat', 'toetap']);
   if (isNode) {
     var fs = require('fs');
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
     var missingArt = ART_IDS.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '.webp')); });
-    eq('v47: 그림 있는 33종목 파일 모두 있음', missingArt, []);
+    eq('v49: 그림 있는 39종목 파일 모두 있음', missingArt, []);
     var frameFiles = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'toetap_1.webp', 'toetap_2.webp'];
     eq('v47: 애니메이션 프레임 파일 모두 있음', frameFiles.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
-    /* v48: 2단계-A — 초급 기존 10종목 2컷(_1.webp 새 프레임) */
-    var v48Anim = ['jog', 'jumpingjack', 'steptouch', 'squat', 'calf', 'bridge', 'superman', 'plank', 'crunch', 'frontkick'];
-    eq('v48: 초급 기존 10종목 모두 덱에 있음', v48Anim.filter(function (id) { return !byId[id]; }), []);
-    eq('v48: 초급 10종목 새 프레임(_1.webp) 10장 모두 있음', v48Anim.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '_1.webp')); }), []);
+    /* v48: 2단계-A — 초급 기존 10종목 2컷(_1.webp 새 프레임) · v49: 플랭크는 정적 1컷으로 빠짐 */
+    var v48Anim = ['jog', 'jumpingjack', 'steptouch', 'squat', 'calf', 'bridge', 'superman', 'crunch', 'frontkick'];
+    eq('v48: 초급 기존 9종목(플랭크 제외) 모두 덱에 있음', v48Anim.filter(function (id) { return !byId[id]; }), []);
+    eq('v48: 초급 9종목 새 프레임(_1.webp) 9장 모두 있음', v48Anim.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '_1.webp')); }), []);
+    /* v49: 동적 2컷 5세트 (_1.webp = ①, _2.webp = ②) — 플랭크는 1컷 고정(plank_1.webp 없음) */
+    var v49Anim = ['highknee_slow', 'spotpunch', 'lowblock', 'midblock', 'highblock'];
+    eq('v49: 동적 2컷 5세트 모두 덱에 있음', v49Anim.filter(function (id) { return !byId[id]; }), []);
+    eq('v49: 동적 5세트 프레임(_1·_2.webp) 10장 모두 있음', v49Anim.filter(function (id) {
+      return !fs.existsSync(pathMod.join(exDir, id + '_1.webp')) || !fs.existsSync(pathMod.join(exDir, id + '_2.webp'));
+    }), []);
+    ok('v49: 정적 1컷 홀드 6종 파일 있음', ['horsestance', 'kneeplank', 'onelegbalance', 'deephold', 'kickhold', 'chestlift'].every(function (id) {
+      var fp = pathMod.join(exDir, id + '.webp');
+      return fs.existsSync(fp) && fs.statSync(fp).size >= 3000;
+    }));
+    ok('v49: 플랭크 두 번째 컷(plank_1.webp) 제거됨', !fs.existsSync(pathMod.join(exDir, 'plank_1.webp')));
     var v47Frames = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'jumpsquat.webp', 'toetap_1.webp', 'toetap_2.webp'];
     var v48Frames = [];
     v48Anim.forEach(function (id) { v48Frames.push(id + '.webp', id + '_1.webp'); });
-    var badFrame = v47Frames.concat(v48Frames).filter(function (f) {
+    var v49Frames = [];
+    v49Anim.forEach(function (id) { v49Frames.push(id + '_1.webp', id + '_2.webp'); });
+    var badFrame = v47Frames.concat(v48Frames, v49Frames).filter(function (f) {
       var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return true;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP';
     });
-    eq('v48: 애니메이션 13세트 프레임 27장 WebP 헤더·크기 정상', badFrame, []);
+    eq('v49: 애니메이션 17세트 프레임 35장 WebP 헤더·크기 정상', badFrame, []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

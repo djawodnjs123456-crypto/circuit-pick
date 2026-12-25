@@ -210,7 +210,11 @@
     /* ---------- 태권도 ---------- */
     { id: 'spotpunch', name: '제자리 주먹 지르기', emoji: '🥊', cat: 'taekwondo', tip: '제자리에서 주먹을 앞으로 힘차게 지르기',
       t: { b: { n: 20, u: '회' } } },
-    { id: 'spotblock', name: '제자리 막기', emoji: '🛡️', cat: 'taekwondo', tip: '팔을 올렸다 내리며 막기 자세 반복',
+    { id: 'lowblock', name: '아래막기', emoji: '⬇️', cat: 'taekwondo', tip: '팔을 무릎 앞까지 곧게 내려 막기 — 반대 주먹은 허리',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'midblock', name: '몸통막기', emoji: '🤜', cat: 'taekwondo', tip: '팔꿈치를 내리고 팔뚝을 세워 가슴 앞을 막기 — 반대 주먹은 허리',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'highblock', name: '얼굴막기', emoji: '🙌', cat: 'taekwondo', tip: '팔뚝을 이마 위로 비스듬히 올려 머리를 막기 — 반대 주먹은 허리',
       t: { b: { n: 20, u: '회' } } },
     { id: 'horsestance', name: '기마 서기 버티기', emoji: '🐎', cat: 'taekwondo', tip: '무릎 벌려 앉아 버티기 — 몸통 지르기로 이어지기',
       t: { b: { n: 20, u: '초' }, i: { n: 30, u: '초' } } },

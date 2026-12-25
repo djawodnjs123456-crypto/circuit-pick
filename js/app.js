@@ -26,6 +26,8 @@
   /* v48: 2단계-A — 초급 기존 10종목 2컷 (시작 자세 → 동작 자세 · 유니온 크롭 480px 고정) */
   /* v49: 2단계-B — 플랭크는 정적 1컷(plank.webp)으로 되돌리고, 동적 5세트 추가
      (무릎 높이 들기 · 제자리 주먹 지르기 · 아래막기 · 몸통막기 · 얼굴막기) */
+  /* v50: 17세트 전부 '위치·크기 0px 고정' — 컷마다 머리 중심 X=240 · 머리 크기(√면적) 일치 ·
+     바닥선 y=450 · 좌우 대칭 7세트는 중심선(x=240) 기준 완전 좌우 반전 (480×480 WebP) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],

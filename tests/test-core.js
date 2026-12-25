@@ -394,20 +394,21 @@
   var dupDeck = null;
   C.DECK.forEach(function (e) { if (dupDeckId[e.id]) dupDeck = e.id; dupDeckId[e.id] = 1; });
   ok('일러스트 id 중복 없음(1종목 1그림)', dupDeck === null, '중복: ' + dupDeck);
-  /* v47: 그림 파일이 있는 종목(33) · v49: 정적 1컷 홀드 6종 추가(39) */
-  var ART_IDS = ['bicycle', 'bridge', 'burpee', 'calf', 'chestlift', 'clappush', 'climber', 'crossknee', 'crunch',
-    'deadbug', 'deephold', 'dropsquat', 'frontkick', 'hindupush', 'horsestance', 'inchworm', 'jog', 'jumpingjack',
-    'jumpsquat', 'kickhold', 'kneeplank', 'legraise', 'lunge', 'onelegbalance', 'plank', 'plankjack', 'pushup',
-    'reverselunge', 'russian', 'shouldertap', 'sideplank', 'sprinter', 'squat', 'squatelbow', 'steptouch', 'sumo',
-    'superman', 'toetap', 'vup'];
-  eq('v49: 그림 있는 종목 39개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 39);
+  /* v47: 그림 파일이 있는 종목(33) · v49: 정적 1컷 홀드 6종 추가(39) · v51: 초급 마지막 이모지 10종 추가(49) */
+  var ART_IDS = ['armcircle', 'bicycle', 'birddog', 'bridge', 'burpee', 'buttkick', 'calf', 'changestep', 'chestlift',
+    'clappush', 'climber', 'crossknee', 'crunch', 'deadbug', 'deephold', 'dropsquat', 'fastfeet', 'flutterkick',
+    'frontkick', 'hindupush', 'horsestance', 'inchworm', 'jog', 'jumpingjack', 'jumpsquat', 'kickhold', 'kneeplank',
+    'kneepushup', 'legraise', 'lunge', 'lyingkneetuck', 'onelegbalance', 'plank', 'plankjack', 'pushup',
+    'reverselunge', 'russian', 'scissorhop', 'shouldermarch', 'shouldertap', 'sideplank', 'sprinter', 'squat',
+    'squatelbow', 'steptouch', 'sumo', 'superman', 'toetap', 'vup'];
+  eq('v51: 그림 있는 종목 49개', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 49);
   eq('v47: 애니메이션 3세트 (버피·점프 스쿼트·발끝 톡톡)', ['burpee', 'jumpsquat', 'toetap'].filter(function (id) { return !!byId[id]; }), ['burpee', 'jumpsquat', 'toetap']);
   if (isNode) {
     var fs = require('fs');
     var pathMod = require('path');
     var exDir = pathMod.join(__dirname, '..', 'img', 'ex');
     var missingArt = ART_IDS.filter(function (id) { return !fs.existsSync(pathMod.join(exDir, id + '.webp')); });
-    eq('v49: 그림 있는 39종목 파일 모두 있음', missingArt, []);
+    eq('v51: 그림 있는 49종목 파일 모두 있음', missingArt, []);
     var frameFiles = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'toetap_1.webp', 'toetap_2.webp'];
     eq('v47: 애니메이션 프레임 파일 모두 있음', frameFiles.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
     /* v48: 2단계-A — 초급 기존 10종목 2컷(_1.webp 새 프레임) · v49: 플랭크는 정적 1컷으로 빠짐 */
@@ -427,16 +428,36 @@
     ok('v49: 플랭크 두 번째 컷(plank_1.webp) 제거됨', !fs.existsSync(pathMod.join(exDir, 'plank_1.webp')));
     var v47Frames = ['burpee_1.webp', 'burpee_2.webp', 'burpee_3.webp', 'jumpsquat_1.webp', 'jumpsquat.webp', 'toetap_1.webp', 'toetap_2.webp'];
     var v48Frames = [];
-    v48Anim.forEach(function (id) { v48Frames.push(id + '.webp', id + '_1.webp'); });
+    v48Anim.forEach(function (id) {
+      if (id === 'steptouch') { v48Frames.push('steptouch_1.webp', 'steptouch_2.webp', 'steptouch_3.webp'); }
+      else { v48Frames.push(id + '.webp', id + '_1.webp'); }
+    });
     var v49Frames = [];
     v49Anim.forEach(function (id) { v49Frames.push(id + '_1.webp', id + '_2.webp'); });
-    var badFrame = v47Frames.concat(v48Frames, v49Frames).filter(function (f) {
+    /* v51: 초급 마지막 10종 — 정적 3종 + 2컷 7세트(14장) + steptouch 오른발 반전 컷 */
+    var v51Static = ['birddog', 'armcircle', 'lyingkneetuck'];
+    eq('v51: 정적 1컷 3종 파일 있음', v51Static.filter(function (id) {
+      return !fs.existsSync(pathMod.join(exDir, id + '.webp'));
+    }), []);
+    var v51Anim = ['buttkick', 'fastfeet', 'scissorhop', 'shouldermarch', 'changestep', 'flutterkick', 'kneepushup'];
+    eq('v51: 동적 2컷 7세트 모두 덱에 있음', v51Anim.filter(function (id) { return !byId[id]; }), []);
+    var v51Frames = [];
+    v51Anim.forEach(function (id) { v51Frames.push(id + '_1.webp', id + '_2.webp'); });
+    v51Frames.push('steptouch_2.webp', 'steptouch_3.webp');
+    var badFrame = v47Frames.concat(v48Frames, v49Frames, v51Frames).filter(function (f) {
       var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return true;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP';
     });
-    eq('v49: 애니메이션 17세트 프레임 35장 WebP 헤더·크기 정상', badFrame, []);
+    eq('v51: 애니메이션 24세트 프레임 50장 WebP 헤더·크기 정상', badFrame, []);
+    ok('v51: 옛 steptouch.webp 제거됨 (허리손 3컷으로 대체)', !fs.existsSync(pathMod.join(exDir, 'steptouch.webp')));
+    ok('v51: 초급 10종 파일 480×480 RGBA WebP', v51Static.concat(v51Anim.map(function (id) { return id + '_1'; })).every(function (id) {
+      var fp = pathMod.join(exDir, id + '.webp');
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 3000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

@@ -142,6 +142,15 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v57 · 🎨 뒤로 대각선 런지(`reverselunge`) ②↔③ 무릎 각도 자연스럽게 수정 (v55 6컷 순환 유지)**
+  - **사용자 지적**: "대각선 런지가 뒤로 넘기기에서 왜 갑자기 옆으로 변환돼?" — v55 ②는 왼발을 뒤로 들었는데 ③에서 앞무릎이 옆으로 45° 벌어지며 넓은 옆 런지(기마 자세)처럼 바뀌던 문제.
+  - ② `reverselunge_2.webp` **새 중간 동작** — 정면 · 허리손 · 오른발로 서서 왼발을 오른발목 뒤로 대각선으로 들며 넘기는 순간(왼발 들림 · 무릎 살짝 굽힘 · 발끝 아래로).
+  - ③ `reverselunge_3.webp` **새 깊은 커시 런지** — 정면 · 허리손, 앞(오른)무릎이 정면을 향한 채 발 위에 있고, 왼다리는 오른다리 뒤로 교차하며 왼무릎이 바닥 가까이 내려앉음 · 왼뒤꿈치 들고 발끝으로 디딤. ②와 같은 정면 다리 방향이라 ②→③ 전환이 자연스러움.
+  - ④ `reverselunge_1.webp`(서기 복귀 재사용) · ⑤ `reverselunge_4.webp`(=② x=240 정확 미러) · ⑥ `reverselunge_5.webp`(=③ x=240 정확 미러) — `EX_FRAMES.reverselunge` 6컷 배열·480ms 순환 변경 없음.
+  - **고정 지표 (저장 WebP 재측정): Δhead_x 0.00px · Δscale 0.32% · Δfloor_y 0.00px · Δhead_top 36px(서기↔런지 높이 변화, 의도) · 미러 ⑤=②·⑥=③ x=240 정확 반전(shift 0).**
+  - 프레임 파일 수 변화 없음(고유 143장 · 애니 65세트 · 76종목 그대로) — `reverselunge_1~5.webp` 5장 내용만 교체.
+  - `sw.js` CACHE `circuitpick-v57`, 스크립트 `?v=57`, 배지 `Patch 1.0.57`. 단위 **962** / 로컬·라이브 E2E **31(`verify-v57-anim.py`)** 통과.
+  - 검수 시트 `downloads/cp-v57-reverselunge-sheet.png` · 카드 화면 `downloads/cp-v57-live-cards.png`.
 - **v56 · 🎨 5종목 2컷 → 4컷 순환 업그레이드 (`bicycle` · `deadbug` · `heeltouch` · `russian` · `squatelbow` · 팔 크게 돌리기 `armcircle` 은 손대지 않음)**
   - **5종목 모두 `EX_FRAMES.{id} = [_1(중립), _2(한쪽 동작), _1(중립 재사용), _3(반대쪽 동작)]` — 480ms 순환 · 4컷 사이클.**
     - `bicycle` 자전거 복근 운동: ① 중립(무릎 90° 양굽힘 · 머리 뒤 손) → ② 한쪽 교차(한쪽 무릎↑ · 반대 다리 펴기) → ③ ① → ④ 반대쪽 교차(다리 교대).
@@ -154,7 +163,7 @@
   - 애니메이션 65세트 유지 · 고유 프레임 파일 138 → **143장** · 종목·난이도 변화 없음. `sw.js` 문법 오류(**v53 때부터 `widejumpsquat_2.webp` 뒤 쉼표 누락**으로 서비스워커 설치 실패) 수정 → 서비스워커 등록·캐시 적재까지 E2E로 확인.
   - `sw.js` CACHE `circuitpick-v56`, 스크립트 `?v=56`, 배지 `Patch 1.0.56`. 단위 **960** / 로컬·라이브 E2E **30(`verify-v56-anim.py`)** 통과.
   - 검수 시트 `downloads/cp-v56-sheet.png` · 카드 화면 `downloads/cp-v56-live-cards.png`.
-- **v55 · 🎨 뒤로 대각선 런지(`reverselunge`) 2컷 미러 → 6컷 순환 업그레이드 (정면 **허리손**)**
+- **v55 · 🎨 뒤로 대각선 런지(`reverselunge`) 2컷 미러 → 6컷 순환 업그레이드 (정면 **허리손**)** — ②·③ 은 v57에서 새 그림(정면 무릎 방향 통일)으로 교체
   - **서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 미러 2컷** — `EX_FRAMES.reverselunge = [_1, _2, _3, _1, _4, _5]` (480ms 순환 · 4번째 컷은 `_1` 재사용).
     - ① `reverselunge_1.webp` 서기(정면 · 발 어깨너비 · 정면 응시) → ② `reverselunge_2.webp` 왼발을 오른다리 뒤로 대각선으로 들며 넘기는 중간 동작 → ③ `reverselunge_3.webp` 왼발을 오른다리 뒤 대각선으로 디딘 **깊은 커시 런지**(머리 꼭대기 36px 아래 · 앞무릎 90° · 뒤꿈치 든 뒷발) → ④ `reverselunge_1.webp`(서기 복귀) → ⑤ `reverselunge_4.webp`(=② x=240 정확 미러, 오른발 중간) → ⑥ `reverselunge_5.webp`(=③ x=240 정확 미러, 오른발 깊은 런지).
   - 세 원본 컷 모두 **머리 중심 X=240 · 머리 크기(√면적) 일치 · 바닥선 y=450** — 저장 WebP 재측정 **Δhead_x 0.00px · Δscale 0.73% · Δfloor_y 0.00px**. 미러 컷은 중심선 x=240 완전 반전(1px 밀림 0).
@@ -506,12 +515,15 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v56 · 그림 76종목+애니메이션 프레임 143장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v57 · 그림 76종목+애니메이션 프레임 143장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 960개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 5종목 4컷 순환 포함)
-   ├─ verify-v56-anim.py 🎨 v56 Playwright 검증 30가지 (버전·15장 200/480×480·드리프트·5종목 4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ test-core.js       단위 테스트 962개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 5종목 4컷 순환·v57 reverselunge ②③ 교체 포함)
+   ├─ verify-v57-anim.py 🎨 v57 Playwright 검증 31가지 (버전·5장 200/480×480·미러 정확도·드리프트·6컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ make-ex-art-v57.py 🎨 v57 뒤로 대각선 런지 ②③ 교체 파이프라인 (build/ex-raw-v57 → img/ex · 고정 배율 · 드리프트 실측)
+   ├─ build-v57-sheet.py 검수용 콘택트 시트 → downloads/cp-v57-reverselunge-sheet.png
+   ├─ verify-v56-anim.py 🎨 v56 Playwright 검증 30가지 (버전·15장 200/480×480·드리프트·5종목 4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v57에서 버전을 올려 대체됨)
    ├─ make-ex-art-v56.py 🎨 v56 5종목 4컷 파이프라인 (build/ex-raw-v56 → img/ex · 머리 X/크기·바닥선 450 고정 · 드리프트 실측)
    ├─ build-v56-sheet.py 검수용 콘택트 시트 → downloads/cp-v56-sheet.png
    ├─ verify-v47-anim.py 🏃 v47 Playwright 검증 32가지 (버전·초급/중급/상급·30/30/30·애니메이션 3세트·480ms 순환·layout shift 0·타바타·구역별·종목 관리·폴백·390 넘침 0·콘솔 오류 0)
@@ -556,7 +568,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v56-anim.py # 🎨 v56 5종목 4컷 순환 — 15장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 50초)
+python3 tests/verify-v57-anim.py # 🎨 v57 뒤로 대각선 런지 ②↔③ 무릎 각도 수정 — 5장 200/480×480·미러 정확도·6컷 순환 480ms·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 20초)
+python3 tests/verify-v57-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v56-anim.py # 🎨 v56 5종목 4컷 순환 — 15장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v57에서 버전을 올려 대체됨)
 python3 tests/verify-v56-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v55-anim.py # 🎨 v55 뒤로 대각선 런지 6컷 순환 — 프레임 5장·미러 정확도·480ms 순서·layout shift 0·종목 관리·390·콘솔 0 (v56에서 버전을 올려 대체됨)
 python3 tests/verify-v55-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

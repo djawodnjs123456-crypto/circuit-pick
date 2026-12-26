@@ -38,6 +38,7 @@
   /* v53 (피날레): 상급 마지막 14세트 추가 → 44세트 (전체 76종목 100% 일러스트) */
   /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 → 65세트 (진짜 정적 홀드 11종목은 1컷 유지 · 76/76 일러스트) */
   /* v55: reverselunge(뒤로 대각선 런지) 2컷 미러 → 6컷 순환 — 서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 반전 2컷 */
+  /* v57: reverselunge ②↔③ 무릎 각도 자연스럽게 수정 — ② 중간(왼발 들려 오른발목 뒤) · ③ 깊은 커시 런지(앞무릎 정면) 새 그림, 6컷 순환 유지 */
   /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow (중립 _1 → 동작 _2 → 중립 _1 재사용 → 반대 동작 _3 · 팔 크게 돌리기 제외) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],

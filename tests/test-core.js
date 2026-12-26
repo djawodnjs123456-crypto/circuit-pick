@@ -441,6 +441,9 @@
     ['스쿼트 + 팔꿈치 교차', 'lower', '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로']
   ]);
   ok('v56: 팔 크게 돌리기(armcircle)는 3컷 그대로 (이번 작업 제외)', v54Anim.indexOf('armcircle') >= 0 && v56Ids.indexOf('armcircle') < 0);
+  /* v57: 뒤로 대각선 런지(reverselunge) ②↔③ 무릎 각도 수정 — ②·③ 그림만 새로, 6컷 순환·이름·분류 유지 */
+  eq('v57: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
+  ok('v57: 뒤로 대각선 런지 = 중급 동작 포함 · 6컷 애니 세트 유지', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i) && v54Anim.indexOf('reverselunge') >= 0);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -618,6 +621,27 @@
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
     ok('v56: 65세트 유지 · 고유 프레임 파일 143장 (v55 138 + 새 _3 5장)', exKeys.length === 65 && (function () {
+      var u = {};
+      exKeys.forEach(function (id) {
+        var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
+        var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
+        urls.forEach(function (x) { u[x] = 1; });
+      });
+      return Object.keys(u).length === 143;
+    })());
+    /* v57: reverselunge ②·③ 교체 — 6컷 배열·미러 쌍 유지, 프레임 5장 WebP, 미러 컷은 서로 반전된 다른 그림 */
+    eq('v57: reverselunge 6컷 배열·미러 쌍 유지', rlUrls, v55RL);
+    ok('v57: reverselunge 프레임 5장 모두 WebP 헤더·15KB 이상', ['reverselunge_1.webp', 'reverselunge_2.webp', 'reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v57: reverselunge_2 ≠ _4(미러) · _3 ≠ _5(미러) — 같은 그림 아님', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('reverselunge_2.webp').equals(buf('reverselunge_4.webp')) && !buf('reverselunge_3.webp').equals(buf('reverselunge_5.webp'));
+    })());
+    ok('v57: 65세트 유지 · 고유 프레임 파일 143장 유지', exKeys.length === 65 && (function () {
       var u = {};
       exKeys.forEach(function (id) {
         var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));

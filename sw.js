@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v55';
+const CACHE = 'circuitpick-v56';
 const ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,11 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=55',
-  './js/core.js?v=55',
-  './js/sfx.js?v=55',
-  './js/bgm.js?v=55',
-  './js/app.js?v=55',
+  './js/word-art.js?v=56',
+  './js/core.js?v=56',
+  './js/sfx.js?v=56',
+  './js/bgm.js?v=56',
+  './js/app.js?v=56',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -38,6 +38,7 @@ const ASSETS = [
   './img/ex/bicycle.webp',
   './img/ex/bicycle_1.webp',
   './img/ex/bicycle_2.webp',
+  './img/ex/bicycle_3.webp',
   './img/ex/birddog.webp',
   './img/ex/bridge.webp',
   './img/ex/bridge_1.webp',
@@ -69,6 +70,7 @@ const ASSETS = [
   './img/ex/deadbug.webp',
   './img/ex/deadbug_1.webp',
   './img/ex/deadbug_2.webp',
+  './img/ex/deadbug_3.webp',
   './img/ex/deephold.webp',
   './img/ex/diamondpush_1.webp',
   './img/ex/diamondpush_2.webp',
@@ -90,6 +92,7 @@ const ASSETS = [
   './img/ex/heeltouch.webp',
   './img/ex/heeltouch_1.webp',
   './img/ex/heeltouch_2.webp',
+  './img/ex/heeltouch_3.webp',
   './img/ex/highblock_1.webp',
   './img/ex/highblock_2.webp',
   './img/ex/highfrontkick_1.webp',
@@ -155,6 +158,7 @@ const ASSETS = [
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',
+  './img/ex/russian_3.webp',
   './img/ex/scissorhop_1.webp',
   './img/ex/scissorhop_2.webp',
   './img/ex/shouldermarch_1.webp',
@@ -178,6 +182,7 @@ const ASSETS = [
   './img/ex/squatelbow.webp',
   './img/ex/squatelbow_1.webp',
   './img/ex/squatelbow_2.webp',
+  './img/ex/squatelbow_3.webp',
   './img/ex/squatpulse_1.webp',
   './img/ex/squatpulse_2.webp',
   './img/ex/starjump_1.webp',
@@ -202,7 +207,7 @@ const ASSETS = [
   './img/ex/vup_1.webp',
   './img/ex/vup_2.webp',
   './img/ex/widejumpsquat_1.webp',
-  './img/ex/widejumpsquat_2.webp'
+  './img/ex/widejumpsquat_2.webp',
   /* ⚡ 초능력 피구 카드 28장 (v27 — v23에서 30장, v26 '더블 볼'·v27 '미사일' 제거) */
   './img/dodge_lefthand.webp',
   './img/dodge_magnet.webp',

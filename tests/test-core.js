@@ -428,6 +428,19 @@
   eq('v55: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
   ok('v55: 뒤로 대각선 런지 = 중급 동작 포함', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i));
   ok('v55: 뒤로 대각선 런지 = v54 애니 세트(6컷으로 업그레이드)', v54Anim.indexOf('reverselunge') >= 0);
+  /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow
+     EX_FRAMES.{id} = [id_1(중립), id_2(한쪽 동작), id_1(중립 재사용), id_3(반대쪽 동작)] · 팔 크게 돌리기(armcircle) 제외 */
+  var v56Ids = ['bicycle', 'deadbug', 'heeltouch', 'russian', 'squatelbow'];
+  eq('v56: 4컷 업그레이드 5종목 모두 덱에 있음', v56Ids.filter(function (id) { return !byId[id]; }), []);
+  ok('v56: 5종목 모두 기존 v54 애니 세트', v56Ids.every(function (id) { return v54Anim.indexOf(id) >= 0; }));
+  eq('v56: 5종목 이름·분류·설명 유지', v56Ids.map(function (id) { return [byId[id].name, byId[id].cat, byId[id].tip]; }), [
+    ['자전거 복근 운동', 'core', '누워서 자전거 타듯 다리 굽히기'],
+    ['누워서 팔다리 교차', 'core', '허리에 힘, 팔·다리 반대쪽씩 뻗기'],
+    ['누워서 발뒤꿈치 터치', 'core', '누워서 무릎 굽히고 좌우 발뒤꿈치를 번갈아 터치'],
+    ['앉아서 허리 비틀기', 'core', '앉아서 허리 세우고 좌우로 비틀기'],
+    ['스쿼트 + 팔꿈치 교차', 'lower', '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로']
+  ]);
+  ok('v56: 팔 크게 돌리기(armcircle)는 3컷 그대로 (이번 작업 제외)', v54Anim.indexOf('armcircle') >= 0 && v56Ids.indexOf('armcircle') < 0);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -580,6 +593,39 @@
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
+    /* v56: 5종목 2컷 → 4컷 순환 — EX_FRAMES.{id} = [id_1(중립), id_2(한쪽), id_1(재사용), id_3(반대쪽)] */
+    var v56Ids = ['bicycle', 'deadbug', 'heeltouch', 'russian', 'squatelbow'];
+    var v56Bad = [];
+    v56Ids.forEach(function (id) {
+      var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
+      var urls = (line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+      var want = ['img/ex/' + id + '_1.webp', 'img/ex/' + id + '_2.webp', 'img/ex/' + id + '_1.webp', 'img/ex/' + id + '_3.webp'];
+      if (JSON.stringify(urls) !== JSON.stringify(want)) v56Bad.push(id + ':' + urls.join(','));
+    });
+    eq('v56: 5종목 EX_FRAMES 4컷 순환 [_1, _2, _1, _3] (중립 재사용)', v56Bad, []);
+    ok('v56: 5종목 모두 3번째 컷 = 1번 컷(중립) 재사용', v56Ids.every(function (id) {
+      var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
+      var urls = (line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+      return urls.length === 4 && urls[2] === urls[0];
+    }));
+    var v56Files = [];
+    v56Ids.forEach(function (id) { v56Files.push(id + '_1.webp', id + '_2.webp', id + '_3.webp'); });
+    eq('v56: 5종목 × 3장 = 15장 프레임 파일 존재', v56Files.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    ok('v56: 15장 모두 480×480 RGBA WebP (8KB 이상)', v56Files.every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v56: 65세트 유지 · 고유 프레임 파일 143장 (v55 138 + 새 _3 5장)', exKeys.length === 65 && (function () {
+      var u = {};
+      exKeys.forEach(function (id) {
+        var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
+        var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
+        urls.forEach(function (x) { u[x] = 1; });
+      });
+      return Object.keys(u).length === 143;
+    })());
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

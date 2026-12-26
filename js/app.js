@@ -38,6 +38,7 @@
   /* v53 (피날레): 상급 마지막 14세트 추가 → 44세트 (전체 76종목 100% 일러스트) */
   /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 → 65세트 (진짜 정적 홀드 11종목은 1컷 유지 · 76/76 일러스트) */
   /* v55: reverselunge(뒤로 대각선 런지) 2컷 미러 → 6컷 순환 — 서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 반전 2컷 */
+  /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow (중립 _1 → 동작 _2 → 중립 _1 재사용 → 반대 동작 _3 · 팔 크게 돌리기 제외) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -91,16 +92,16 @@
     lunge: ['img/ex/lunge_1.webp', 'img/ex/lunge_2.webp'],
     reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_4.webp', 'img/ex/reverselunge_5.webp'],
     dropsquat: ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp'],
-    squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp'],
+    squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_1.webp', 'img/ex/squatelbow_3.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp'],
     inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
     hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp'],
     armcircle: ['img/ex/armcircle_1.webp', 'img/ex/armcircle_2.webp', 'img/ex/armcircle_3.webp'],
-    bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp'],
-    russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp'],
-    deadbug: ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp'],
+    bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp', 'img/ex/bicycle_1.webp', 'img/ex/bicycle_3.webp'],
+    russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp', 'img/ex/russian_1.webp', 'img/ex/russian_3.webp'],
+    deadbug: ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp'],
     crossknee: ['img/ex/crossknee_1.webp', 'img/ex/crossknee_2.webp'],
-    heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp'],
+    heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp', 'img/ex/heeltouch_1.webp', 'img/ex/heeltouch_3.webp'],
     legraise: ['img/ex/legraise_1.webp', 'img/ex/legraise_2.webp'],
     plankjack: ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp'],
     vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp']

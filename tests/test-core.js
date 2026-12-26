@@ -449,6 +449,13 @@
   ok('v58: 누워서 발뒤꿈치 터치 = 중급 동작 포함 · v54 애니 세트 유지', !!(byId.heeltouch && byId.heeltouch.t && byId.heeltouch.t.i) && v54Anim.indexOf('heeltouch') >= 0);
   eq('v58: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
   ok('v58: 뒤로 대각선 런지 = 중급 동작 포함 · 4컷 애니 세트 유지', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i) && v54Anim.indexOf('reverselunge') >= 0);
+  /* v59: 와이드 스쿼트(sumo) · 플랭크 어깨 터치(shouldertap) 4컷 · 누워서 팔다리 교차(deadbug) 4컷 — 종목 이름·분류·설명은 그대로 */
+  eq('v59: 와이드 스쿼트 = 이름·분류·설명 유지', [byId.sumo && byId.sumo.name, byId.sumo && byId.sumo.cat, byId.sumo && byId.sumo.tip], ['와이드 스쿼트', 'lower', '발 넓게 벌리고 앉았다 일어나기']);
+  ok('v59: 와이드 스쿼트 = 중급 동작 포함 · v54 애니 세트 유지', !!(byId.sumo && byId.sumo.t && byId.sumo.t.i) && v54Anim.indexOf('sumo') >= 0);
+  eq('v59: 플랭크 어깨 터치 = 이름·분류·설명 유지', [byId.shouldertap && byId.shouldertap.name, byId.shouldertap && byId.shouldertap.cat, byId.shouldertap && byId.shouldertap.tip], ['플랭크 어깨 터치', 'upper', '엎드려 버티며 반대쪽 어깨 터치']);
+  ok('v59: 플랭크 어깨 터치 = 중급 동작 포함 · 4컷 애니 세트(2컷→4컷)', !!(byId.shouldertap && byId.shouldertap.t && byId.shouldertap.t.i) && v54Anim.indexOf('shouldertap') >= 0);
+  eq('v59: 누워서 팔다리 교차 = 이름·분류·설명 유지', [byId.deadbug && byId.deadbug.name, byId.deadbug && byId.deadbug.cat, byId.deadbug && byId.deadbug.tip], ['누워서 팔다리 교차', 'core', '허리에 힘, 팔·다리 반대쪽씩 뻗기']);
+  ok('v59: 누워서 팔다리 교차 = 중급 동작 포함 · 4컷 애니 세트 유지', !!(byId.deadbug && byId.deadbug.t && byId.deadbug.t.i) && v54Anim.indexOf('deadbug') >= 0);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -643,28 +650,65 @@
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
-    /* v58: 65세트 유지 · 고유 프레임 파일 143 → 140장 (heeltouch_3 · reverselunge_2 · reverselunge_4 3장 빠짐) */
-    ok('v58: 65세트 유지 · 고유 프레임 파일 140장 (v57 143 − 3장)', exKeys.length === 65 && (function () {
+    /* v59: 65세트 유지 · 고유 프레임 파일 140 → 141장 (shouldertap_3 추가) */
+    ok('v59: 65세트 유지 · 고유 프레임 파일 141장 (v58 140 + shouldertap_3)', exKeys.length === 65 && (function () {
       var u = {};
       exKeys.forEach(function (id) {
         var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
         var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
         urls.forEach(function (x) { u[x] = 1; });
       });
-      return Object.keys(u).length === 140;
+      return Object.keys(u).length === 141;
     })());
-    /* v58: sw.js 프리캐시 — 쓰는 프레임만 · 뺀 프레임 제거 · CACHE v58 · 쉼표 정상 */
+    /* v59: shouldertap 2컷 → 4컷 순환 [_1 양 손 바닥 중립 → _2 오른손이 왼쪽 어깨 → _1 → _3 왼손이 오른쪽 어깨] */
+    var stLine = (exBlock.match(/^\s{4}shouldertap:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var stUrls = (stLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v59: shouldertap 4컷 순환 [중립 _1 → _2 → 중립 _1 → _3]', stUrls,
+      ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp', 'img/ex/shouldertap_1.webp', 'img/ex/shouldertap_3.webp']);
+    ok('v59: shouldertap 3번째 컷은 1번 컷(양 손 바닥 중립) 재사용', stUrls[2] === stUrls[0]);
+    eq('v59: shouldertap 프레임 3장(_1 중립·_2·_3) 파일 존재', ['shouldertap_1.webp', 'shouldertap_2.webp', 'shouldertap_3.webp'].filter(function (f) {
+      return !fs.existsSync(pathMod.join(exDir, f));
+    }), []);
+    ok('v59: shouldertap 3장 모두 480×480 RGBA WebP (15KB 이상)', ['shouldertap_1.webp', 'shouldertap_2.webp', 'shouldertap_3.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v59: shouldertap_1·_2·_3 은 서로 다른 그림 (중립↔오른손↔왼손)', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('shouldertap_1.webp').equals(buf('shouldertap_2.webp')) && !buf('shouldertap_1.webp').equals(buf('shouldertap_3.webp')) && !buf('shouldertap_2.webp').equals(buf('shouldertap_3.webp'));
+    })());
+    /* v59: sumo 2컷(서기↔깊은 앉기) · deadbug 4컷 [_1 중립 → _2 앞다리 → _1 → _3 뒷다리] */
+    var suLine = (exBlock.match(/^\s{4}sumo:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var suUrls = (suLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v59: sumo 2컷 [서기 _1 ↔ 깊은 앉기 _2]', suUrls, ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp']);
+    var dbLine = (exBlock.match(/^\s{4}deadbug:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var dbUrls = (dbLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v59: deadbug 4컷 순환 [중립 _1 → _2 → 중립 _1 → _3]', dbUrls,
+      ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp']);
+    eq('v59: sumo·deadbug 프레임 5장 파일 존재', ['sumo_1.webp', 'sumo_2.webp', 'deadbug_1.webp', 'deadbug_2.webp', 'deadbug_3.webp'].filter(function (f) {
+      return !fs.existsSync(pathMod.join(exDir, f));
+    }), []);
+    ok('v59: sumo·deadbug 5장 모두 480×480 RGBA WebP (15KB 이상)', ['sumo_1.webp', 'sumo_2.webp', 'deadbug_1.webp', 'deadbug_2.webp', 'deadbug_3.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v59: deadbug_2 ≠ _3 (앞다리↔뒷다리) · sumo_1 ≠ _2 (서기↔앉기)', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('deadbug_2.webp').equals(buf('deadbug_3.webp')) && !buf('sumo_1.webp').equals(buf('sumo_2.webp'));
+    })());
+    /* v59: sw.js 프리캐시 — shouldertap_3 추가 · CACHE v59 · 쉼표 정상 */
     var swSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'sw.js'), 'utf8');
-    ok("v58: sw.js CACHE = 'circuitpick-v58'", swSrc.indexOf("const CACHE = 'circuitpick-v58';") >= 0);
-    ok('v58: sw.js 프리캐시에 heeltouch_1·_2 · reverselunge_1·_3·_5 포함', ['heeltouch_1', 'heeltouch_2', 'reverselunge_1', 'reverselunge_3', 'reverselunge_5'].every(function (n) {
+    ok("v59: sw.js CACHE = 'circuitpick-v59'", swSrc.indexOf("const CACHE = 'circuitpick-v59';") >= 0);
+    ok('v59: sw.js 프리캐시에 shouldertap_1·_2·_3 · deadbug_1·_2·_3 · sumo_1·_2 포함', ['shouldertap_1', 'shouldertap_2', 'shouldertap_3', 'deadbug_1', 'deadbug_2', 'deadbug_3', 'sumo_1', 'sumo_2'].every(function (n) {
       return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
     }));
-    ok('v58: sw.js 프리캐시에서 뺀 프레임(heeltouch_3 · reverselunge_2 · reverselunge_4) 제거됨', ['heeltouch_3', 'reverselunge_2', 'reverselunge_4'].every(function (n) {
-      return swSrc.indexOf("'./img/ex/" + n + ".webp'") < 0;
-    }));
-    ok('v58: sw.js 프리캐시 목록 쉼표 누락 없음 (인접 문자열만 있는 줄 0)', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
+    ok('v59: sw.js 프리캐시 목록 쉼표 누락 없음 (인접 문자열만 있는 줄 0)', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
     var idxSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'index.html'), 'utf8');
-    ok('v58: index.html Patch 1.0.58 배지 · 스크립트 ?v=58', idxSrc.indexOf('Patch 1.0.58') >= 0 && idxSrc.indexOf('js/app.js?v=58') >= 0 && idxSrc.indexOf('js/app.js?v=57') < 0);
+    ok('v59: index.html Patch 1.0.59 배지 · 스크립트 ?v=59', idxSrc.indexOf('Patch 1.0.59') >= 0 && idxSrc.indexOf('js/app.js?v=59') >= 0 && idxSrc.indexOf('js/app.js?v=58') < 0);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

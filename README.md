@@ -142,6 +142,14 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v59 · 🎨 와이드 스쿼트 · 플랭크 어깨 터치 4컷 · 누워서 팔다리 교차 4컷 — 새 그림 7장**
+  - **사용자 피드백**: "와이드스쿼트는 일어나는게 잘 안보이고 플랭크 어깨터치도 양 손이 내려왔다가 가야해 누워서 팔다리 교차도 앞에 다리는 안내려오네 그리고 팔도 이상해보여"
+  - **와이드 스쿼트(`sumo`) — 「서기 ↔ 깊은 앉기」 높이 차 뚜렷**: `sumo_1` 넓게 서기(허리손 · 다리 거의 폄 · 머리 꼭대기 y=28) ↔ `sumo_2` 깊은 수모 스쿼트(허리손 · 엉덩이 바닥 가까이 · y=107) — **머리 79px 하강**(서기 높이 421px → 앉기 342px) · `EX_FRAMES.sumo = ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp']` 2컷 그대로 · Δhead_x 0.00px · Δscale 0.42% · Δfloor_y 0px.
+  - **플랭크 어깨 터치(`shouldertap`) 2컷 → 4컷 순환**: `EX_FRAMES.shouldertap = ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp', 'img/ex/shouldertap_1.webp', 'img/ex/shouldertap_3.webp']` — ①/③ 중립(**두 손 모두 바닥에** 하이 플랭크) → ② 오른손이 왼쪽 어깨 터치(왼손 짚음) → ① → ④ 왼손이 오른쪽 어깨 터치(오른손 짚음). 세 컷 모두 같은 캔버스에서 편집한 형제 컷 → 공유 변환 1벌: Δhead_x 0.00px · Δhead_top 0px(머리 꼭대기 y=16 그대로) · Δscale 0.67% · 짚은 손 접점 그대로(가까운 손 450 · 먼 손 433 — 들린 손만 빠짐).
+  - **누워서 팔다리 교차(`deadbug`) 4컷 — 앞다리·뒷다리 번갈아 내려옴 + 팔 반듯**: `EX_FRAMES.deadbug = ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp']` — ①/③ 중립(양팔 수직 ↑ · 양무릎 탁상 90° · 기존 그림 그대로) → ② 먼팔 머리 위로 + **앞(근)다리 바닥 가까이 일자로 내려옴** → ① → ④ 가까운팔 머리 위로 + **뒷(먼)다리 바닥 가까이 일자로 내려옴**. 두 팔 모두 완전히 편 일자(굽은 팔 제거). Δhair_x 0.00px · Δhair_top 0px · Δfloor_y 0px · 공유 변환(스케일 Δ0%) — ④의 √A 77.1은 팔이 턱을 가려 낮게 측정된 값(머리카락 중심 X=90 · 꼭대기 y=330 동일).
+  - 애니 65세트 유지 · 고유 프레임 파일 140 → **141장**(신규 `shouldertap_3` · 갱신 `sumo_1·2` · `shouldertap_1·2` · `deadbug_2·3` = 7장 + 중립 `deadbug_1` 재사용) · 76종목 그대로.
+  - `sw.js` CACHE `circuitpick-v59`, 스크립트 `?v=59`, 배지 `Patch 1.0.59`. 단위 **972** / 로컬·라이브 E2E **67(`verify-v59-anim.py`)** 통과.
+  - 검수 시트 `downloads/cp-v59-sheet.png` · 카드 화면 `downloads/cp-v59-live-sumo-cards.png` · `downloads/cp-v59-live-shouldertap-cards.png` · `downloads/cp-v59-live-deadbug-cards.png`.
 - **v58 · 🎨 깔끔한 2컷 반복(`heeltouch`) + 4컷 순환(`reverselunge`) — 새 그림 없이 배열만 단순화**
   - **사용자 요청**: "누워서 뒤꿈치 터치는 그냥 옆으로 누워서 한쪽팔로만 터치 후 다시 돌아오는 거 두 컷만 해서 반복해 줘" · "3, 4번만 빼 줘" → 기존 `heeltouch_1`·`heeltouch_2` 그림은 **그대로 재사용**(바이트 변경 없음), `EX_FRAMES.heeltouch = ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp']` 2컷 반복(480ms): ① 준비(손 허리 옆 · 뒤꿈치에서 떨어짐) → ② 같은쪽 손으로 같은쪽 뒤꿈치 터치 → ① → ② …
   - **뒤로 대각선 런지(`reverselunge`)** 6컷 → 4컷 순환: `EX_FRAMES.reverselunge = ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_5.webp']` — ① 서기(허리손) → ② 왼발 깊은 커시 런지 → ③ 서기(=①) → ④ 오른발 깊은 커시 런지(=②의 x=240 정확 미러) · 혼동을 주던 중간 동작 `_2`·`_4` 제거.
@@ -523,12 +531,15 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v58 · 그림 76종목+애니메이션 프레임 140장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v59 · 그림 76종목+애니메이션 프레임 141장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 966개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷 포함)
-   ├─ verify-v58-anim.py 🎨 v58 Playwright 검증 47가지 (버전·프리캐시 정리·5장 200/480×480·heeltouch 2컷 움직임·reverselunge 미러 정확도·드리프트·2컷/4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ test-core.js       단위 테스트 972개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug 검사 포함)
+   ├─ verify-v59-anim.py 🎨 v59 Playwright 검증 67가지 (버전·프리캐시 shouldertap_3·8장 200/480×480·sumo 79px 하강·shouldertap 4컷 양 손 바닥↔한 손 터치·deadbug 4컷 앞다리↔뒷다리·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ make-ex-art-v59.py 🎨 v59 파이프라인 (build/ex-raw-v59 → img/ex · sumo 독립 스케일 · shouldertap/deadbug 공유 변환 · 드리프트 실측)
+   ├─ build-v59-sheet.py 검수용 콘택트 시트 → downloads/cp-v59-sheet.png
+   ├─ verify-v58-anim.py 🎨 v58 Playwright 검증 47가지 (버전·프리캐시 정리·5장 200/480×480·heeltouch 2컷 움직임·reverselunge 미러 정확도·드리프트·2컷/4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v59에서 버전을 올려 대체됨)
    ├─ build-v58-sheet.py 검수용 콘택트 시트 → downloads/cp-v58-heeltouch-sheet.png · downloads/cp-v58-reverselunge-4cut-sheet.png
    ├─ verify-v57-anim.py 🎨 v57 Playwright 검증 31가지 (버전·5장 200/480×480·미러 정확도·드리프트·6컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v58에서 버전을 올려 대체됨)
    ├─ make-ex-art-v57.py 🎨 v57 뒤로 대각선 런지 ②③ 교체 파이프라인 (build/ex-raw-v57 → img/ex · 고정 배율 · 드리프트 실측)
@@ -578,7 +589,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v58-anim.py # 🎨 v58 heeltouch 2컷 반복 · reverselunge 4컷 순환 — 5장 200/480×480·2컷 움직임·미러 정확도·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 30초)
+python3 tests/verify-v59-anim.py # 🎨 v59 sumo 서기↔깊은 앉기 79px · shouldertap 4컷(양 손 바닥 중립) · deadbug 4컷(앞다리↔뒷다리) — 8장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 40초)
+python3 tests/verify-v59-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v58-anim.py # 🎨 v58 heeltouch 2컷 반복 · reverselunge 4컷 순환 — 5장 200/480×480·2컷 움직임·미러 정확도·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v59에서 버전을 올려 대체됨)
 python3 tests/verify-v58-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v57-anim.py # 🎨 v57 뒤로 대각선 런지 ②↔③ 무릎 각도 수정 — 5장 200/480×480·미러 정확도·6컷 순환 480ms·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v58에서 버전을 올려 대체됨)
 python3 tests/verify-v57-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

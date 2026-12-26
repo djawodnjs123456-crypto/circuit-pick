@@ -36,6 +36,7 @@
   /* v51: steptouch '허리손' 4프레임 순환(중앙→왼발 옆딛기→중앙→오른발 반전) + 초급 7세트 추가 → 24세트 */
   /* v52: fastfeet(넓은 낮은 자세)·scissorhop(고정 옆모습) 재디자인 + 중급 6세트 추가 → 30세트 */
   /* v53 (피날레): 상급 마지막 14세트 추가 → 44세트 (전체 76종목 100% 일러스트) */
+  /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 → 65세트 (진짜 정적 홀드 11종목은 1컷 유지 · 76/76 일러스트) */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -80,7 +81,28 @@
     slowpush: ['img/ex/slowpush_1.webp', 'img/ex/slowpush_2.webp'],
     jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp'],
     doublefrontkick: ['img/ex/doublefrontkick_1.webp', 'img/ex/doublefrontkick_2.webp'],
-    burpeefrontkick: ['img/ex/burpeefrontkick_1.webp', 'img/ex/burpeefrontkick_2.webp', 'img/ex/burpeefrontkick_3.webp']
+    burpeefrontkick: ['img/ex/burpeefrontkick_1.webp', 'img/ex/burpeefrontkick_2.webp', 'img/ex/burpeefrontkick_3.webp'],
+    pushup: ['img/ex/pushup_1.webp', 'img/ex/pushup_2.webp'],
+    clappush: ['img/ex/clappush_1.webp', 'img/ex/clappush_2.webp'],
+    climber: ['img/ex/climber_1.webp', 'img/ex/climber_2.webp'],
+    sprinter: ['img/ex/sprinter_1.webp', 'img/ex/sprinter_2.webp'],
+    sumo: ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp'],
+    lunge: ['img/ex/lunge_1.webp', 'img/ex/lunge_2.webp'],
+    reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp'],
+    dropsquat: ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp'],
+    squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp'],
+    shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp'],
+    inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
+    hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp'],
+    armcircle: ['img/ex/armcircle_1.webp', 'img/ex/armcircle_2.webp', 'img/ex/armcircle_3.webp'],
+    bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp'],
+    russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp'],
+    deadbug: ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp'],
+    crossknee: ['img/ex/crossknee_1.webp', 'img/ex/crossknee_2.webp'],
+    heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp'],
+    legraise: ['img/ex/legraise_1.webp', 'img/ex/legraise_2.webp'],
+    plankjack: ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp'],
+    vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp']
   };
   var EX_FRAME_MS = 480;
   function frameAttr(id) {

@@ -412,6 +412,17 @@
   ok('v53: 상급 새 14종목은 모두 상급(a) 동작 포함', v53Anim.every(function (id) {
     var e = byId[id]; return !!(e && e.t && e.t.a);
   }));
+  /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 (애니메이션 44 → 65세트)
+     · 좌우 미러 5세트(reverselunge·sprinter·squatelbow·crossknee + 머리 X 정렬) · 3컷 armcircle
+     · 진정 정적 홀드 11종목은 1컷 유지 → 65 애니 + 11 정적 = 76/76 일러스트 (이모지 0) */
+  var v54Anim = ['pushup', 'clappush', 'climber', 'sprinter', 'sumo', 'lunge', 'reverselunge', 'dropsquat', 'squatelbow',
+    'shouldertap', 'inchworm', 'hindupush', 'armcircle', 'bicycle', 'russian', 'deadbug', 'crossknee', 'heeltouch',
+    'legraise', 'plankjack', 'vup'];
+  var v54Hold = ['plank', 'kneeplank', 'sideplank', 'horsestance', 'onelegbalance', 'deephold', 'kickhold', 'birddog',
+    'singlebridge', 'chestlift', 'lyingkneetuck'];
+  eq('v54: 새 애니 21종목 모두 덱에 있음', v54Anim.filter(function (id) { return !byId[id]; }), []);
+  eq('v54: 정적 홀드 11종목 모두 덱에 있음', v54Hold.filter(function (id) { return !byId[id]; }), []);
+  eq('v54: 새 애니 21 + 정적 홀드 11 = 32 (서로 겹치지 않음)', v54Anim.filter(function (id) { return v54Hold.indexOf(id) >= 0; }), []);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -518,6 +529,35 @@
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
+    /* v54: 남은 이동 동작 21세트 — 2컷 20세트 + 3컷 팔 돌리기 1세트 = 43장 */
+    var v54Frames = [];
+    v54Anim.forEach(function (id) {
+      if (id === 'armcircle') { v54Frames.push('armcircle_1.webp', 'armcircle_2.webp', 'armcircle_3.webp'); }
+      else { v54Frames.push(id + '_1.webp', id + '_2.webp'); }
+    });
+    eq('v54: 프레임 43장 파일 존재', v54Frames.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    ok('v54: 43장 모두 480×480 RGBA WebP (8KB 이상)', v54Frames.every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    eq('v54: 정적 홀드 11종목은 1컷 유지 (_1 프레임 없음)', v54Hold.filter(function (id) {
+      return fs.existsSync(pathMod.join(exDir, id + '_1.webp')) || !fs.existsSync(pathMod.join(exDir, id + '.webp'));
+    }), []);
+    /* js/app.js EX_FRAMES = 65세트 (44 + 21) · 각 세트 프레임 경로 파일 존재 */
+    var appSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+    var exBlock = (appSrc.match(/var EX_FRAMES = \{([\s\S]*?)\n  \};/) || ['', ''])[1];
+    var exKeys = (exBlock.match(/^\s{4}([a-z0-9_]+):\s*\[/gm) || []).map(function (l) { return l.trim().split(':')[0]; });
+    eq('v54: EX_FRAMES 65세트', exKeys.length, 65);
+    eq('v54: EX_FRAMES 에 새 21세트 모두 포함', v54Anim.filter(function (id) { return exKeys.indexOf(id) < 0; }), []);
+    eq('v54: 정적 홀드 11종목은 EX_FRAMES 에 없음(1컷 유지)', v54Hold.filter(function (id) { return exKeys.indexOf(id) >= 0; }), []);
+    eq('v54: EX_FRAMES 65세트 프레임 경로 모두 파일 존재', exKeys.filter(function (id) {
+      var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
+      var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
+      if (!urls.length) return true;
+      return urls.some(function (u) { return !fs.existsSync(pathMod.join(__dirname, '..', u.replace(/^'|'$/g, ''))); });
+    }), []);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

@@ -423,6 +423,11 @@
   eq('v54: 새 애니 21종목 모두 덱에 있음', v54Anim.filter(function (id) { return !byId[id]; }), []);
   eq('v54: 정적 홀드 11종목 모두 덱에 있음', v54Hold.filter(function (id) { return !byId[id]; }), []);
   eq('v54: 새 애니 21 + 정적 홀드 11 = 32 (서로 겹치지 않음)', v54Anim.filter(function (id) { return v54Hold.indexOf(id) >= 0; }), []);
+  /* v55: 뒤로 대각선 런지(reverselunge) — 정면 허리손 6컷 순환
+     서기(_1) → 왼발 중간(_2) → 깊은 커시 런지(_3) → 서기(_1 재사용) → 미러 중간(_4) → 미러 깊은 런지(_5) */
+  eq('v55: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
+  ok('v55: 뒤로 대각선 런지 = 중급 동작 포함', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i));
+  ok('v55: 뒤로 대각선 런지 = v54 애니 세트(6컷으로 업그레이드)', v54Anim.indexOf('reverselunge') >= 0);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -558,6 +563,23 @@
       if (!urls.length) return true;
       return urls.some(function (u) { return !fs.existsSync(pathMod.join(__dirname, '..', u.replace(/^'|'$/g, ''))); });
     }), []);
+    /* v55: 뒤로 대각선 런지(reverselunge) 2컷 미러 → 6컷 순환
+       서기(_1) → 왼발 중간(_2) → 깊은 커시 런지(_3) → 서기(_1 재사용) → 미러 중간(_4) → 미러 깊은 런지(_5) */
+    var v55RL = ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp', 'img/ex/reverselunge_3.webp',
+      'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_4.webp', 'img/ex/reverselunge_5.webp'];
+    var rlLine = (exBlock.match(/^\s{4}reverselunge:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var rlUrls = (rlLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v55: reverselunge 6컷 순환 (서기 → 중간 → 깊은 런지 → 서기 → 미러 2컷)', rlUrls, v55RL);
+    ok('v55: reverselunge 4번째 컷은 1번 컷 재사용(서기 복귀)', rlUrls[3] === rlUrls[0] && rlUrls[0] === 'img/ex/reverselunge_1.webp');
+    eq('v55: reverselunge 새 프레임 3장(_3·_4·_5) 파일 존재', ['reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].filter(function (f) {
+      return !fs.existsSync(pathMod.join(exDir, f));
+    }), []);
+    ok('v55: reverselunge 프레임 5장 모두 WebP 헤더·8KB 이상', ['reverselunge_1.webp', 'reverselunge_2.webp', 'reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

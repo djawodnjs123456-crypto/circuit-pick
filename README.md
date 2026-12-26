@@ -142,6 +142,13 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v55 · 🎨 뒤로 대각선 런지(`reverselunge`) 2컷 미러 → 6컷 순환 업그레이드 (정면 **허리손**)**
+  - **서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 미러 2컷** — `EX_FRAMES.reverselunge = [_1, _2, _3, _1, _4, _5]` (480ms 순환 · 4번째 컷은 `_1` 재사용).
+    - ① `reverselunge_1.webp` 서기(정면 · 발 어깨너비 · 정면 응시) → ② `reverselunge_2.webp` 왼발을 오른다리 뒤로 대각선으로 들며 넘기는 중간 동작 → ③ `reverselunge_3.webp` 왼발을 오른다리 뒤 대각선으로 디딘 **깊은 커시 런지**(머리 꼭대기 36px 아래 · 앞무릎 90° · 뒤꿈치 든 뒷발) → ④ `reverselunge_1.webp`(서기 복귀) → ⑤ `reverselunge_4.webp`(=② x=240 정확 미러, 오른발 중간) → ⑥ `reverselunge_5.webp`(=③ x=240 정확 미러, 오른발 깊은 런지).
+  - 세 원본 컷 모두 **머리 중심 X=240 · 머리 크기(√면적) 일치 · 바닥선 y=450** — 저장 WebP 재측정 **Δhead_x 0.00px · Δscale 0.73% · Δfloor_y 0.00px**. 미러 컷은 중심선 x=240 완전 반전(1px 밀림 0).
+  - 새·갱신 그림 5장(`_1`·`_2` 갱신, `_3`·`_4`·`_5` 신규 · 480×480 투명 WebP) · 애니메이션 65세트 유지 · 프레임 고유 파일 135 → **138장** · 종목·난이도 변화 없음(중급).
+  - `sw.js` CACHE `circuitpick-v55`, 스크립트 `?v=55`, 배지 `Patch 1.0.55`. 단위 **956** / 로컬·라이브 E2E **28(`verify-v55-anim.py`)** 통과.
+  - 검수 시트 `downloads/cp-v55-reverselunge-sheet.png` · 카드 화면 `downloads/cp-v55-live-cards.png`.
 - **v54 · 🎞️ 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 (애니메이션 44 → 65세트 · 정적 홀드 11종목은 1컷 유지 · 76/76 일러스트)**
   - **팔굽혀펴기(`pushup`)·초급/중급 정적 1컷 21종목 전부 애니화** — 새 프레임 43장(2컷 20세트 + 3컷 팔 돌리기 1세트) · 480×480 투명 WebP · head scale Δ **0.02~1.14%** · 바닥선 Δ **0~1px**.
     - 팔굽혀펴기(`pushup`, 고정 3/4 옆 오른쪽: 하이 플랭크 → 팔꿈치 굽혀 가슴 가까이) · 박수 팔굽혀펴기(`clappush`, 같은 몸통 비율: 로우 플랭크 → 팔 펴고 손뼉) · 엎드려 무릎 당기기(`climber`, 고정 3/4: 무릎 가슴 쪽 → 하이 플랭크) · 달리기 자세 무릎 당기기(`sprinter`, 정면 3/4 좌우 미러: 오른무릎 ↔ 왼무릎)
@@ -487,12 +494,15 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v50 · 그림 39종목+애니메이션 프레임·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v55 · 그림 76종목+애니메이션 프레임 138장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
    ├─ test-core.js       단위 테스트 944개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사 포함)
    ├─ verify-v47-anim.py 🏃 v47 Playwright 검증 32가지 (버전·초급/중급/상급·30/30/30·애니메이션 3세트·480ms 순환·layout shift 0·타바타·구역별·종목 관리·폴백·390 넘침 0·콘솔 오류 0)
+   ├─ verify-v55-anim.py 🎨 v55 Playwright 검증 28가지 (버전·reverselunge 5장 200/480×480·미러 정확도·6컷 배열·480ms 순서·layout shift 0·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ make-ex-art-v55.py 🎨 v55 뒤로 대각선 런지 6컷 파이프라인 (build/ex-raw-v55 → img/ex · 드리프트 실측 포함)
+   ├─ build-v55-sheet.py 검수용 콘택트 시트 → downloads/cp-v55-reverselunge-sheet.png
    ├─ verify-v48-anim.py 🎨 v48 Playwright 검증 29가지 (버전·새 프레임 10장 200/WebP·13세트 1:1·480ms 순환·layout shift 0·타바타·구역별·종목 관리 13썸네일·390 넘침 0·콘솔 오류 0)
    ├─ verify-v49-anim.py 🎨 v49 Playwright 검증 38가지 (버전·새 그림 17장 200/WebP·plank_1 삭제·32/30/30/76·17세트 1:1·플랭크·홀드 6종 1컷 정적·480ms 순환·layout shift 0·타바타·구역별·종목 관리 76줄/17썸네일·390 넘침 0·콘솔 오류 0)
    ├─ verify-v50-anim.py 🎯 v50 17종 위치·크기 고정 — 버전·프레임 35장 200/480×480 RGBA·17세트 1:1·480ms 순환·layout shift 0·타바타·구역별·종목 관리 17썸네일·390 넘침 0·콘솔 오류 0 (37가지)
@@ -531,6 +541,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
+python3 tests/verify-v55-anim.py # 🎨 v55 뒤로 대각선 런지 6컷 순환 — 프레임 5장·미러 정확도·480ms 순서·layout shift 0·종목 관리·390·콘솔 0 (약 25초)
+python3 tests/verify-v55-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v54-anim.py # 🎞️ v54 남은 '움직이는' 21종목 애니화 — 43장·65세트·순환·layout shift 0 (v55에서 버전을 올려 대체됨)
 python3 tests/verify-v24-dodge.py # ⚡ 초능력 피구 v24 (옛 동작 · v26에서 대체됨)
 python3 tests/verify-v28-dodge.py # ⚡ 초능력 피구 v28 — ⚔️ VS 보기(두 팀 한 화면)·양팀 조작·연동 (옛 동작 · v29에서 대체됨)
 python3 tests/verify-v30-dodge.py # ⚡ 초능력 피구 v30 — 📖 카드 설명 28장 도감 · ⏱ 경기 타이머 · 일시정지 시 카드 타이머 동시 정지/재개 · 폰↔PC 연동 (약 1분)

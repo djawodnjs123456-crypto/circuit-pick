@@ -37,6 +37,7 @@
   /* v52: fastfeet(넓은 낮은 자세)·scissorhop(고정 옆모습) 재디자인 + 중급 6세트 추가 → 30세트 */
   /* v53 (피날레): 상급 마지막 14세트 추가 → 44세트 (전체 76종목 100% 일러스트) */
   /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 → 65세트 (진짜 정적 홀드 11종목은 1컷 유지 · 76/76 일러스트) */
+  /* v55: reverselunge(뒤로 대각선 런지) 2컷 미러 → 6컷 순환 — 서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 반전 2컷 */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -88,7 +89,7 @@
     sprinter: ['img/ex/sprinter_1.webp', 'img/ex/sprinter_2.webp'],
     sumo: ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp'],
     lunge: ['img/ex/lunge_1.webp', 'img/ex/lunge_2.webp'],
-    reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp'],
+    reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_4.webp', 'img/ex/reverselunge_5.webp'],
     dropsquat: ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp'],
     squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp'],

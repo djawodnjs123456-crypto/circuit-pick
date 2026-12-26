@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v54';
+const CACHE = 'circuitpick-v55';
 const ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,11 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=54',
-  './js/core.js?v=54',
-  './js/sfx.js?v=54',
-  './js/bgm.js?v=54',
-  './js/app.js?v=54',
+  './js/word-art.js?v=55',
+  './js/core.js?v=55',
+  './js/sfx.js?v=55',
+  './js/bgm.js?v=55',
+  './js/app.js?v=55',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -147,6 +147,9 @@ const ASSETS = [
   './img/ex/reverselunge.webp',
   './img/ex/reverselunge_1.webp',
   './img/ex/reverselunge_2.webp',
+  './img/ex/reverselunge_3.webp',
+  './img/ex/reverselunge_4.webp',
+  './img/ex/reverselunge_5.webp',
   './img/ex/revlunge_straight_1.webp',
   './img/ex/revlunge_straight_2.webp',
   './img/ex/russian.webp',

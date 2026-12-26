@@ -40,6 +40,7 @@
   /* v55: reverselunge(뒤로 대각선 런지) 2컷 미러 → 6컷 순환 — 서기 → 왼발 중간 동작 → 깊은 커시 런지 → 서기 복귀 → 오른발 반전 2컷 */
   /* v57: reverselunge ②↔③ 무릎 각도 자연스럽게 수정 — ② 중간(왼발 들려 오른발목 뒤) · ③ 깊은 커시 런지(앞무릎 정면) 새 그림, 6컷 순환 유지 */
   /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow (중립 _1 → 동작 _2 → 중립 _1 재사용 → 반대 동작 _3 · 팔 크게 돌리기 제외) */
+  /* v58: heeltouch(누워서 발뒤꿈치 터치) 4컷 → 2컷 반복 [_1 준비 → _2 같은쪽 손으로 같은쪽 뒤꿈치 터치] · reverselunge(뒤로 대각선 런지) 6컷 → 4컷 순환 [_1 서기 → _3 왼발 깊은 커시 런지 → _1 서기 → _5 오른발 깊은 커시 런지(= _3 미러)] — 중간 동작 _2·_4 제거 */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -91,7 +92,7 @@
     sprinter: ['img/ex/sprinter_1.webp', 'img/ex/sprinter_2.webp'],
     sumo: ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp'],
     lunge: ['img/ex/lunge_1.webp', 'img/ex/lunge_2.webp'],
-    reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_4.webp', 'img/ex/reverselunge_5.webp'],
+    reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_5.webp'],
     dropsquat: ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp'],
     squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_1.webp', 'img/ex/squatelbow_3.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp'],
@@ -102,7 +103,7 @@
     russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp', 'img/ex/russian_1.webp', 'img/ex/russian_3.webp'],
     deadbug: ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp'],
     crossknee: ['img/ex/crossknee_1.webp', 'img/ex/crossknee_2.webp'],
-    heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp', 'img/ex/heeltouch_1.webp', 'img/ex/heeltouch_3.webp'],
+    heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp'],
     legraise: ['img/ex/legraise_1.webp', 'img/ex/legraise_2.webp'],
     plankjack: ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp'],
     vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp']

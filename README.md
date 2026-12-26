@@ -142,7 +142,15 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
-- **v57 · 🎨 뒤로 대각선 런지(`reverselunge`) ②↔③ 무릎 각도 자연스럽게 수정 (v55 6컷 순환 유지)**
+- **v58 · 🎨 깔끔한 2컷 반복(`heeltouch`) + 4컷 순환(`reverselunge`) — 새 그림 없이 배열만 단순화**
+  - **사용자 요청**: "누워서 뒤꿈치 터치는 그냥 옆으로 누워서 한쪽팔로만 터치 후 다시 돌아오는 거 두 컷만 해서 반복해 줘" · "3, 4번만 빼 줘" → 기존 `heeltouch_1`·`heeltouch_2` 그림은 **그대로 재사용**(바이트 변경 없음), `EX_FRAMES.heeltouch = ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp']` 2컷 반복(480ms): ① 준비(손 허리 옆 · 뒤꿈치에서 떨어짐) → ② 같은쪽 손으로 같은쪽 뒤꿈치 터치 → ① → ② …
+  - **뒤로 대각선 런지(`reverselunge`)** 6컷 → 4컷 순환: `EX_FRAMES.reverselunge = ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_5.webp']` — ① 서기(허리손) → ② 왼발 깊은 커시 런지 → ③ 서기(=①) → ④ 오른발 깊은 커시 런지(=②의 x=240 정확 미러) · 혼동을 주던 중간 동작 `_2`·`_4` 제거.
+  - **움직임 확인**: `heeltouch` ①→② 변경 픽셀 4,195px 중 3,219px이 팔·뒤꿈치 영역(x 260~471 · y 341~455)에 집중, 머리·몸통은 고정 — 같은쪽 손이 같은쪽 뒤꿈치로 뻗는 움직임이 뚜렷.
+  - **고정 지표 (저장 WebP 재측정): `heeltouch` Δhair_x 0.00px · Δscale 0.00% · Δfloor_y 0px / `reverselunge` Δhead_x 0.00px · Δscale 0.32% · Δfloor_y 0px · Δhead_top 28px(서기↔런지, 의도) · 미러 ④=② x=240 정확 반전(shift 0).**
+  - 프레임 파일 수: 고유 143 → **140장** (v58에서 빠진 `heeltouch_3` · `reverselunge_2` · `reverselunge_4`는 `sw.js` 프리캐시에서도 제거) · 애니 65세트 · 76종목 그대로.
+  - `sw.js` CACHE `circuitpick-v58`, 스크립트 `?v=58`, 배지 `Patch 1.0.58`. 단위 **966** / 로컬·라이브 E2E **47(`verify-v58-anim.py`)** 통과.
+  - 검수 시트 `downloads/cp-v58-heeltouch-sheet.png` · `downloads/cp-v58-reverselunge-4cut-sheet.png` · 카드 화면 `downloads/cp-v58-live-cards.png`.
+- **v57 · 🎨 뒤로 대각선 런지(`reverselunge`) ②↔③ 무릎 각도 자연스럽게 수정 (v55 6컷 순환 유지 · v58에서 4컷으로 단순화)**
   - **사용자 지적**: "대각선 런지가 뒤로 넘기기에서 왜 갑자기 옆으로 변환돼?" — v55 ②는 왼발을 뒤로 들었는데 ③에서 앞무릎이 옆으로 45° 벌어지며 넓은 옆 런지(기마 자세)처럼 바뀌던 문제.
   - ② `reverselunge_2.webp` **새 중간 동작** — 정면 · 허리손 · 오른발로 서서 왼발을 오른발목 뒤로 대각선으로 들며 넘기는 순간(왼발 들림 · 무릎 살짝 굽힘 · 발끝 아래로).
   - ③ `reverselunge_3.webp` **새 깊은 커시 런지** — 정면 · 허리손, 앞(오른)무릎이 정면을 향한 채 발 위에 있고, 왼다리는 오른다리 뒤로 교차하며 왼무릎이 바닥 가까이 내려앉음 · 왼뒤꿈치 들고 발끝으로 디딤. ②와 같은 정면 다리 방향이라 ②→③ 전환이 자연스러움.
@@ -515,12 +523,14 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v57 · 그림 76종목+애니메이션 프레임 143장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v58 · 그림 76종목+애니메이션 프레임 140장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 962개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 5종목 4컷 순환·v57 reverselunge ②③ 교체 포함)
-   ├─ verify-v57-anim.py 🎨 v57 Playwright 검증 31가지 (버전·5장 200/480×480·미러 정확도·드리프트·6컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ test-core.js       단위 테스트 966개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷 포함)
+   ├─ verify-v58-anim.py 🎨 v58 Playwright 검증 47가지 (버전·프리캐시 정리·5장 200/480×480·heeltouch 2컷 움직임·reverselunge 미러 정확도·드리프트·2컷/4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ build-v58-sheet.py 검수용 콘택트 시트 → downloads/cp-v58-heeltouch-sheet.png · downloads/cp-v58-reverselunge-4cut-sheet.png
+   ├─ verify-v57-anim.py 🎨 v57 Playwright 검증 31가지 (버전·5장 200/480×480·미러 정확도·드리프트·6컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v58에서 버전을 올려 대체됨)
    ├─ make-ex-art-v57.py 🎨 v57 뒤로 대각선 런지 ②③ 교체 파이프라인 (build/ex-raw-v57 → img/ex · 고정 배율 · 드리프트 실측)
    ├─ build-v57-sheet.py 검수용 콘택트 시트 → downloads/cp-v57-reverselunge-sheet.png
    ├─ verify-v56-anim.py 🎨 v56 Playwright 검증 30가지 (버전·15장 200/480×480·드리프트·5종목 4컷 배열·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v57에서 버전을 올려 대체됨)
@@ -568,7 +578,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v57-anim.py # 🎨 v57 뒤로 대각선 런지 ②↔③ 무릎 각도 수정 — 5장 200/480×480·미러 정확도·6컷 순환 480ms·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 20초)
+python3 tests/verify-v58-anim.py # 🎨 v58 heeltouch 2컷 반복 · reverselunge 4컷 순환 — 5장 200/480×480·2컷 움직임·미러 정확도·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 30초)
+python3 tests/verify-v58-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v57-anim.py # 🎨 v57 뒤로 대각선 런지 ②↔③ 무릎 각도 수정 — 5장 200/480×480·미러 정확도·6컷 순환 480ms·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v58에서 버전을 올려 대체됨)
 python3 tests/verify-v57-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v56-anim.py # 🎨 v56 5종목 4컷 순환 — 15장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v57에서 버전을 올려 대체됨)
 python3 tests/verify-v56-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

@@ -429,14 +429,14 @@
   ok('v55: 뒤로 대각선 런지 = 중급 동작 포함', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i));
   ok('v55: 뒤로 대각선 런지 = v54 애니 세트(6컷으로 업그레이드)', v54Anim.indexOf('reverselunge') >= 0);
   /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow
-     EX_FRAMES.{id} = [id_1(중립), id_2(한쪽 동작), id_1(중립 재사용), id_3(반대쪽 동작)] · 팔 크게 돌리기(armcircle) 제외 */
-  var v56Ids = ['bicycle', 'deadbug', 'heeltouch', 'russian', 'squatelbow'];
-  eq('v56: 4컷 업그레이드 5종목 모두 덱에 있음', v56Ids.filter(function (id) { return !byId[id]; }), []);
-  ok('v56: 5종목 모두 기존 v54 애니 세트', v56Ids.every(function (id) { return v54Anim.indexOf(id) >= 0; }));
-  eq('v56: 5종목 이름·분류·설명 유지', v56Ids.map(function (id) { return [byId[id].name, byId[id].cat, byId[id].tip]; }), [
+     EX_FRAMES.{id} = [id_1(중립), id_2(한쪽 동작), id_1(중립 재사용), id_3(반대쪽 동작)] · 팔 크게 돌리기(armcircle) 제외
+     v58: heeltouch 는 2컷 반복 [_1, _2]으로 되돌림 → 4컷 유지 4종목 */
+  var v56Ids = ['bicycle', 'deadbug', 'russian', 'squatelbow'];
+  eq('v56: 4컷 업그레이드 4종목 모두 덱에 있음 (heeltouch 는 v58에서 2컷)', v56Ids.filter(function (id) { return !byId[id]; }), []);
+  ok('v56: 4종목 모두 기존 v54 애니 세트', v56Ids.every(function (id) { return v54Anim.indexOf(id) >= 0; }));
+  eq('v56: 4종목 이름·분류·설명 유지', v56Ids.map(function (id) { return [byId[id].name, byId[id].cat, byId[id].tip]; }), [
     ['자전거 복근 운동', 'core', '누워서 자전거 타듯 다리 굽히기'],
     ['누워서 팔다리 교차', 'core', '허리에 힘, 팔·다리 반대쪽씩 뻗기'],
-    ['누워서 발뒤꿈치 터치', 'core', '누워서 무릎 굽히고 좌우 발뒤꿈치를 번갈아 터치'],
     ['앉아서 허리 비틀기', 'core', '앉아서 허리 세우고 좌우로 비틀기'],
     ['스쿼트 + 팔꿈치 교차', 'lower', '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로']
   ]);
@@ -444,6 +444,11 @@
   /* v57: 뒤로 대각선 런지(reverselunge) ②↔③ 무릎 각도 수정 — ②·③ 그림만 새로, 6컷 순환·이름·분류 유지 */
   eq('v57: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
   ok('v57: 뒤로 대각선 런지 = 중급 동작 포함 · 6컷 애니 세트 유지', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i) && v54Anim.indexOf('reverselunge') >= 0);
+  /* v58: heeltouch 2컷 반복 · reverselunge 4컷 순환(중간 _2·_4 제거) — 종목 이름·분류·설명은 그대로 */
+  eq('v58: 누워서 발뒤꿈치 터치 = 이름·분류·설명 유지', [byId.heeltouch && byId.heeltouch.name, byId.heeltouch && byId.heeltouch.cat, byId.heeltouch && byId.heeltouch.tip], ['누워서 발뒤꿈치 터치', 'core', '누워서 무릎 굽히고 좌우 발뒤꿈치를 번갈아 터치']);
+  ok('v58: 누워서 발뒤꿈치 터치 = 중급 동작 포함 · v54 애니 세트 유지', !!(byId.heeltouch && byId.heeltouch.t && byId.heeltouch.t.i) && v54Anim.indexOf('heeltouch') >= 0);
+  eq('v58: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
+  ok('v58: 뒤로 대각선 런지 = 중급 동작 포함 · 4컷 애니 세트 유지', !!(byId.reverselunge && byId.reverselunge.t && byId.reverselunge.t.i) && v54Anim.indexOf('reverselunge') >= 0);
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -579,25 +584,43 @@
       if (!urls.length) return true;
       return urls.some(function (u) { return !fs.existsSync(pathMod.join(__dirname, '..', u.replace(/^'|'$/g, ''))); });
     }), []);
-    /* v55: 뒤로 대각선 런지(reverselunge) 2컷 미러 → 6컷 순환
-       서기(_1) → 왼발 중간(_2) → 깊은 커시 런지(_3) → 서기(_1 재사용) → 미러 중간(_4) → 미러 깊은 런지(_5) */
-    var v55RL = ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_2.webp', 'img/ex/reverselunge_3.webp',
-      'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_4.webp', 'img/ex/reverselunge_5.webp'];
+    /* v58: 뒤로 대각선 런지(reverselunge) 6컷 → 4컷 순환 (중간 동작 _2·_4 제거)
+       서기(_1) → 왼발 깊은 커시 런지(_3) → 서기(_1 재사용) → 오른발 깊은 커시 런지(_5 = _3 x=240 미러) */
+    var v58RL = ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_3.webp',
+      'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_5.webp'];
     var rlLine = (exBlock.match(/^\s{4}reverselunge:\s*\[([^\]]+)\]/m) || ['', ''])[1];
     var rlUrls = (rlLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
-    eq('v55: reverselunge 6컷 순환 (서기 → 중간 → 깊은 런지 → 서기 → 미러 2컷)', rlUrls, v55RL);
-    ok('v55: reverselunge 4번째 컷은 1번 컷 재사용(서기 복귀)', rlUrls[3] === rlUrls[0] && rlUrls[0] === 'img/ex/reverselunge_1.webp');
-    eq('v55: reverselunge 새 프레임 3장(_3·_4·_5) 파일 존재', ['reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].filter(function (f) {
+    eq('v58: reverselunge 4컷 순환 (서기 → 왼발 런지 → 서기 → 오른발 런지)', rlUrls, v58RL);
+    ok('v58: reverselunge 3번째 컷은 1번 컷 재사용(서기 복귀)', rlUrls[2] === rlUrls[0] && rlUrls[0] === 'img/ex/reverselunge_1.webp');
+    eq('v58: reverselunge 프레임 3장(_1·_3·_5) 파일 존재', ['reverselunge_1.webp', 'reverselunge_3.webp', 'reverselunge_5.webp'].filter(function (f) {
       return !fs.existsSync(pathMod.join(exDir, f));
     }), []);
-    ok('v55: reverselunge 프레임 5장 모두 WebP 헤더·8KB 이상', ['reverselunge_1.webp', 'reverselunge_2.webp', 'reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].every(function (f) {
+    ok('v58: reverselunge 프레임 3장 모두 WebP 헤더·15KB 이상', ['reverselunge_1.webp', 'reverselunge_3.webp', 'reverselunge_5.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v58: reverselunge_3 ≠ _5(미러) — 같은 그림 아님', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('reverselunge_3.webp').equals(buf('reverselunge_5.webp'));
+    })());
+    /* v58: 누워서 발뒤꿈치 터치(heeltouch) 4컷 → 2컷 반복 — [_1 준비 → _2 같은쪽 손으로 같은쪽 뒤꿈치 터치] */
+    var htLine = (exBlock.match(/^\s{4}heeltouch:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var htUrls = (htLine.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v58: heeltouch 2컷 반복 [_1, _2] (3·4번 컷 제거)', htUrls, ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp']);
+    ok('v58: heeltouch_1·_2 파일 존재 · WebP 헤더·8KB 이상', ['heeltouch_1.webp', 'heeltouch_2.webp'].every(function (f) {
       var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
-    /* v56: 5종목 2컷 → 4컷 순환 — EX_FRAMES.{id} = [id_1(중립), id_2(한쪽), id_1(재사용), id_3(반대쪽)] */
-    var v56Ids = ['bicycle', 'deadbug', 'heeltouch', 'russian', 'squatelbow'];
+    ok('v58: heeltouch_1 ≠ _2 — 손이 뒤꿈치로 움직이는 다른 그림', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('heeltouch_1.webp').equals(buf('heeltouch_2.webp'));
+    })());
+    /* v56: 4종목 2컷 → 4컷 순환 — EX_FRAMES.{id} = [id_1(중립), id_2(한쪽), id_1(재사용), id_3(반대쪽)] */
+    var v56Ids = ['bicycle', 'deadbug', 'russian', 'squatelbow'];
     var v56Bad = [];
     v56Ids.forEach(function (id) {
       var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
@@ -605,51 +628,43 @@
       var want = ['img/ex/' + id + '_1.webp', 'img/ex/' + id + '_2.webp', 'img/ex/' + id + '_1.webp', 'img/ex/' + id + '_3.webp'];
       if (JSON.stringify(urls) !== JSON.stringify(want)) v56Bad.push(id + ':' + urls.join(','));
     });
-    eq('v56: 5종목 EX_FRAMES 4컷 순환 [_1, _2, _1, _3] (중립 재사용)', v56Bad, []);
-    ok('v56: 5종목 모두 3번째 컷 = 1번 컷(중립) 재사용', v56Ids.every(function (id) {
+    eq('v56: 4종목 EX_FRAMES 4컷 순환 [_1, _2, _1, _3] (중립 재사용)', v56Bad, []);
+    ok('v56: 4종목 모두 3번째 컷 = 1번 컷(중립) 재사용', v56Ids.every(function (id) {
       var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
       var urls = (line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
       return urls.length === 4 && urls[2] === urls[0];
     }));
     var v56Files = [];
     v56Ids.forEach(function (id) { v56Files.push(id + '_1.webp', id + '_2.webp', id + '_3.webp'); });
-    eq('v56: 5종목 × 3장 = 15장 프레임 파일 존재', v56Files.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
-    ok('v56: 15장 모두 480×480 RGBA WebP (8KB 이상)', v56Files.every(function (f) {
+    eq('v56: 4종목 × 3장 = 12장 프레임 파일 존재', v56Files.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    ok('v56: 12장 모두 480×480 RGBA WebP (8KB 이상)', v56Files.every(function (f) {
       var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
-    ok('v56: 65세트 유지 · 고유 프레임 파일 143장 (v55 138 + 새 _3 5장)', exKeys.length === 65 && (function () {
+    /* v58: 65세트 유지 · 고유 프레임 파일 143 → 140장 (heeltouch_3 · reverselunge_2 · reverselunge_4 3장 빠짐) */
+    ok('v58: 65세트 유지 · 고유 프레임 파일 140장 (v57 143 − 3장)', exKeys.length === 65 && (function () {
       var u = {};
       exKeys.forEach(function (id) {
         var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
         var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
         urls.forEach(function (x) { u[x] = 1; });
       });
-      return Object.keys(u).length === 143;
+      return Object.keys(u).length === 140;
     })());
-    /* v57: reverselunge ②·③ 교체 — 6컷 배열·미러 쌍 유지, 프레임 5장 WebP, 미러 컷은 서로 반전된 다른 그림 */
-    eq('v57: reverselunge 6컷 배열·미러 쌍 유지', rlUrls, v55RL);
-    ok('v57: reverselunge 프레임 5장 모두 WebP 헤더·15KB 이상', ['reverselunge_1.webp', 'reverselunge_2.webp', 'reverselunge_3.webp', 'reverselunge_4.webp', 'reverselunge_5.webp'].every(function (f) {
-      var fp = pathMod.join(exDir, f);
-      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
-      var b = fs.readFileSync(fp);
-      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    /* v58: sw.js 프리캐시 — 쓰는 프레임만 · 뺀 프레임 제거 · CACHE v58 · 쉼표 정상 */
+    var swSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'sw.js'), 'utf8');
+    ok("v58: sw.js CACHE = 'circuitpick-v58'", swSrc.indexOf("const CACHE = 'circuitpick-v58';") >= 0);
+    ok('v58: sw.js 프리캐시에 heeltouch_1·_2 · reverselunge_1·_3·_5 포함', ['heeltouch_1', 'heeltouch_2', 'reverselunge_1', 'reverselunge_3', 'reverselunge_5'].every(function (n) {
+      return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
     }));
-    ok('v57: reverselunge_2 ≠ _4(미러) · _3 ≠ _5(미러) — 같은 그림 아님', (function () {
-      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
-      return !buf('reverselunge_2.webp').equals(buf('reverselunge_4.webp')) && !buf('reverselunge_3.webp').equals(buf('reverselunge_5.webp'));
-    })());
-    ok('v57: 65세트 유지 · 고유 프레임 파일 143장 유지', exKeys.length === 65 && (function () {
-      var u = {};
-      exKeys.forEach(function (id) {
-        var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
-        var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
-        urls.forEach(function (x) { u[x] = 1; });
-      });
-      return Object.keys(u).length === 143;
-    })());
+    ok('v58: sw.js 프리캐시에서 뺀 프레임(heeltouch_3 · reverselunge_2 · reverselunge_4) 제거됨', ['heeltouch_3', 'reverselunge_2', 'reverselunge_4'].every(function (n) {
+      return swSrc.indexOf("'./img/ex/" + n + ".webp'") < 0;
+    }));
+    ok('v58: sw.js 프리캐시 목록 쉼표 누락 없음 (인접 문자열만 있는 줄 0)', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
+    var idxSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'index.html'), 'utf8');
+    ok('v58: index.html Patch 1.0.58 배지 · 스크립트 ?v=58', idxSrc.indexOf('Patch 1.0.58') >= 0 && idxSrc.indexOf('js/app.js?v=58') >= 0 && idxSrc.indexOf('js/app.js?v=57') < 0);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

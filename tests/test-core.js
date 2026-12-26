@@ -473,6 +473,13 @@
   ok('v60: 막기 3종 모두 덱에 있고·상급 중복 없음 (초급 전용)', ['lowblock', 'midblock', 'highblock'].every(function (id) {
     var e = byId[id]; return !!(e && e.t && e.t.b) && !e.t.i && !e.t.a;
   }));
+  /* v63: Patch 1.0.63 — 반버피(halfburpee) 팁을 그림(쪼그려 손 짚기 ↔ 플랭크)에 맞게 수정 */
+  eq('v63: 반버피 = 이름·분류 유지 · 팁 「손 짚고 쪼그리기 ↔ 플랭크 반복」',
+    [byId.halfburpee && byId.halfburpee.name, byId.halfburpee && byId.halfburpee.cat, byId.halfburpee && byId.halfburpee.tip],
+    ['반버피', 'cardio', '손 짚고 쪼그리기 ↔ 플랭크 반복']);
+  ok('v63: 반버피 옛 팁(엎드렸다 일어나 점프 없이 서기) 덱 어디에도 없음', C.DECK.every(function (e) {
+    return String(e.tip || '').indexOf('엎드렸다 일어나 점프 없이') < 0;
+  }));
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -848,12 +855,14 @@
       var h = function (f) { return crypto.createHash('md5').update(fs.readFileSync(pathMod.join(exDir, f))).digest('hex'); };
       return h('bicycle_1.webp') !== '2b3d0e3c51c307e632b1fe1e43565602' && h('bicycle_2.webp') !== '50a3d53ba6d07b34f537e82bf33a32b2';
     })());
-    ok("v62: sw.js CACHE = 'circuitpick-v62' · 스크립트 ?v=62 · 프리캐시 bicycle_1·_2 포함 · 쉼표 정상",
-      swSrc.indexOf("const CACHE = 'circuitpick-v62';") >= 0 && swSrc.indexOf('./js/app.js?v=62') >= 0 &&
-      swSrc.indexOf('./js/app.js?v=61') < 0 && swSrc.indexOf("'./img/ex/bicycle_1.webp'") >= 0 &&
+    ok("v63: sw.js CACHE = 'circuitpick-v63' · 스크립트 ?v=63 · 프리캐시 bicycle_1·_2 포함 · 쉼표 정상",
+      swSrc.indexOf("const CACHE = 'circuitpick-v63';") >= 0 && swSrc.indexOf('./js/app.js?v=63') >= 0 &&
+      swSrc.indexOf('./js/app.js?v=62') < 0 && swSrc.indexOf("'./img/ex/bicycle_1.webp'") >= 0 &&
       swSrc.indexOf("'./img/ex/bicycle_2.webp'") >= 0 && !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
-    ok('v62: index.html Patch 1.0.62 배지 · 스크립트 ?v=62 · v61 잔여 0', idxSrc.indexOf('Patch 1.0.62') >= 0 &&
-      idxSrc.indexOf('js/app.js?v=62') >= 0 && idxSrc.indexOf('?v=61') < 0 && idxSrc.indexOf('Patch 1.0.61') < 0);
+    ok('v63: index.html Patch 1.0.63 배지 · 스크립트 ?v=63 · v62 잔여 0', idxSrc.indexOf('Patch 1.0.63') >= 0 &&
+      idxSrc.indexOf('js/app.js?v=63') >= 0 && idxSrc.indexOf('?v=62') < 0 && idxSrc.indexOf('Patch 1.0.62') < 0);
+    ok('v63: halfburpee 팁 수정 (반버피 · 카드 tip 에도 반영)',
+      byId.halfburpee && byId.halfburpee.name === '반버피' && byId.halfburpee.tip === '손 짚고 쪼그리기 ↔ 플랭크 반복', JSON.stringify(byId.halfburpee));
     ok('v62: v61 부팅 최적화 유지 (FRAME_URLS · preloadVisibleFrames · requestIdleCallback · FRAME_LAZY_BATCH 4)',
       appSrc.indexOf('FRAME_URLS') >= 0 && appSrc.indexOf('preloadVisibleFrames') >= 0 &&
       appSrc.indexOf('requestIdleCallback') >= 0 && appSrc.indexOf('FRAME_LAZY_BATCH = 4') >= 0);

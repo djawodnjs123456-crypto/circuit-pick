@@ -142,6 +142,16 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v61 · ⚡ 버퍼링 폭격 제거 · 📱 아이폰 상단 안전여백/홈 세로 균형 · 🎨 deadbug ② 다리 겹침 수정**
+  - **사용자 지적**: "버퍼링 걸리는 이유가 머야?"(첫 화면이 느리고 버벅임) · 아이폰 홈 캡처(`IMG_3264.jpg`) — 상단 바가 다이내믹 아일랜드 밑에 바짝 붙고 아래가 비어 보임 · `cp-v59-sheet.png` 누워서 팔다리 교차 ②번 **"2번에 다리 겹쳤다"**.
+  - **① 부팅 버퍼링 폭격 제거 (`js/app.js`)**: 부팅 때 `EX_FRAMES` 65세트를 모두 `new Image()`로 돌려 **148장(참조 156번)을 동시에 다운로드**하던 루프 제거 → ㉠ 중복 URL **148장만 1장씩**(`FRAME_URLS`) ㉡ 부팅 직후 **화면에 보이는 `img[data-frames]` 카드만 즉시** 미리받기(`preloadVisibleFrames` · `decode()`) ㉢ 나머지는 `window.load` 뒤 `requestIdleCallback` 유휴 시간에 **4장씩**(`FRAME_LAZY_BATCH=4`) 280ms 간격으로 천천히 ㉣ `tickFrames()`는 이미 받은 URL 재요청 0(`FRAME_PRELOAD` 1 URL=1 Image)·`src`가 같으면 다시 안 씀 ㉤ 카드를 뽑으면(`renderStage`) `preloadVisibleFrames()`로 뽑힌 카드 컷을 즉시 준비.
+    - 실측: 홈 첫 로드 **load 전 `img/ex/*.webp` 요청 148장 → 0장** · load+1s **148장 → 12장** · 유휴 시간에 나머지도 결국 148장 전부 미리받음 · 카드 480ms 순환·layout shift 0·깨진 이미지 0.
+  - **② 아이폰 상단 안전여백·홈 세로 균형 (`index.html`)**: `viewport-fit=cover`인데 `env(safe-area-inset-*)`가 한 군데도 없어 상단 바가 상태바/다이내믹 아일랜드 밑에 붙던 문제 — `:root`에 `--sat/--sab/--sal/--sar`를 `env(safe-area-inset-*)`(0px fallback)로 두고 `header.top` 패딩(기본 9px / 폰 7px / 낮은 가로 5px)에 더함 · `main` 아래 패딩 `12px + --sab` · 홈 `#viewHome`은 `justify-content:center` 대신 **auto 마진**(`hub-head` margin-top:auto · `patch-row` margin-bottom:auto)으로 세로 중앙 정렬(넘칠 때 위가 잘려 스크롤 안 되던 문제도 제거).
+    - 검증(390×844에 safe-area top 59 · bottom 34 주입): `header.top` padding-top **66px**(7+59) · ⚡ 마크 y≥59 · **위 여백 99px ↔ 아래 여백 91px(차 8px)** · 4장 카드·패치 배지가 홈 인디케이터(34px) 위 · 가로 넘침 0 · 세로 스크롤 0. 360×800(위 87 ↔ 아래 79) · 1280×720 도 넘침 0.
+    - 스크린샷 `downloads/cp-v61-home-390.png`.
+  - **③ deadbug ② 다리 겹침 수정 (`img/ex/deadbug_2.webp` 1장만 교체)**: 기존 `gen_dbg_2_a.png`는 굽힌 탁상 다리 위에 발이 2개 겹쳐 그려지고 내려온 다리와 뒤엉킨 그림 오류 → 새 원본 `build/ex-raw-v61/gen_dbg_2_b.png`(이미지 편집)로 **굽힌 뒤(back)다리 1개(발 1개) + 앞(near)다리 바닥 가까이 일자로(발 1개)** — v59 `DEADBUG` 공유 변환(중립 `ref_dbg_neutral.png` 기준) 그대로 배치 → **hair_x 90.00px · hair_top 330 · floor_y 451** · √A 86.4(중립 87.1 · ④ 77.1은 팔이 턱을 가린 기존 값) · ②≠④ · 4컷 배열 `[_1,_2,_1,_3]` 유지 · ①·③·④ 그대로.
+    - 파이프라인 `tests/make-ex-art-v61.py` · 검수 시트 `downloads/cp-v61-deadbug-sheet.png`(이전 ② ↔ 새 ② 확대 비교 + ②↔④ 실루엣 겹침).
+  - `sw.js` CACHE `circuitpick-v61`, 스크립트 `?v=61`, 배지 `Patch 1.0.61`. 단위 **978**(브라우저) + Node 전용 v61 검사 10개 추가 / 로컬 E2E **45(`verify-v61-anim.py`)** 통과 · 카드 화면 `downloads/cp-v61-deadbug-cards.png`.
 - **v60 · 🎨 사범님 실제 영상 기준 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 새 그림 7장 + 미러 6장**
   - **사용자 지적**: 막기 3종이 실제 시범 영상(`9823.mp4`) 자세와 달랐고 · 드롭 스쿼트는 "발 모았다 벌려 앉으며 바닥 찍고 점프"인데 점프 컷이 없었고 · 플랭크 다리 벌려 뛰기는 곧게 선 하이 플랭크라 "쪼그려 앉은 개구리 다리 벌리기"처럼 보였다.
   - **아래막기(`lowblock`) · 몸통막기(`midblock`) · 얼굴막기(`highblock`) — 각 4컷 순환** (사범님 영상 6프레임 `downloads/blocks_ref/{low,mid,high}_{prep,block}.png` 을 자세 참고로, `base_stand.png`(스쿼트 서기 정면)에서 팔만 바꾼 형제 컷 6장):
@@ -553,12 +563,15 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v60 · 그림 76종목+애니메이션 프레임 148장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v61 · 그림 76종목+애니메이션 프레임 148장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 978개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack 검사 포함)
-   ├─ verify-v60-anim.py 🎨 v60 Playwright 검증 97가지 (버전·프리캐시 미러 6+dropsquat_3·17장 200/480×480·막기 3종 4컷 드리프트·미러 정확·예비→막기 동작·dropsquat 3컷 109px 하강·점프 47px·plankjack 다리만 변경·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ test-core.js       단위 테스트 978개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack·v61 소스 검사 10개 포함)
+   ├─ verify-v61-anim.py ⚡ v61 Playwright 검증 45가지 (버전·부팅 요청 0장/≤32장·148장 유휴 4장씩·deadbug_2 새 해시·hair_x 90/top 330/floor 451·390×844 safe-area top 59 주입 상단 66px·홈 위 99↔아래 91px 균형·360×800·1280×720 넘침 0·카드 즉시 미리받기·480ms 순환·layout shift 0·SW 등록·콘솔 오류 0)
+   ├─ make-ex-art-v61.py 🎨 v61 deadbug_2 재배치 파이프라인 (build/ex-raw-v61/gen_dbg_2_b.png → img/ex · v59 공유 변환 그대로 · 드리프트 실측)
+   ├─ build-v61-sheet.py 검수용 콘택트 시트 → downloads/cp-v61-deadbug-sheet.png
+   ├─ verify-v60-anim.py 🎨 v60 Playwright 검증 97가지 (버전·프리캐시 미러 6+dropsquat_3·17장 200/480×480·막기 3종 4컷 드리프트·미러 정확·예비→막기 동작·dropsquat 3컷 109px 하강·점프 47px·plankjack 다리만 변경·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v61에서 버전을 올려 대체됨)
    ├─ make-ex-art-v60.py 🎨 v60 파이프라인 (build/ex-raw-v60 → img/ex · 막기 6장 공유 변환 · 미러 생성 · dropsquat_1 재배치 · plankjack 공유 변환 · 드리프트 실측)
    ├─ build-v60-sheet.py 검수용 콘택트 시트 → downloads/cp-v60-sheet.png
    ├─ verify-v59-anim.py 🎨 v59 Playwright 검증 67가지 (버전·프리캐시 shouldertap_3·8장 200/480×480·sumo 79px 하강·shouldertap 4컷 양 손 바닥↔한 손 터치·deadbug 4컷 앞다리↔뒷다리·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
@@ -614,7 +627,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v60-anim.py # 🎨 v60 사범님 실제 영상 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 17장 200/480×480·드리프트·미러·동작·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 60초)
+python3 tests/verify-v61-anim.py # ⚡ v61 버퍼링 폭격 제거 · 아이폰 안전여백/홈 균형 · deadbug ② 다리 겹침 — 부팅 요청 0장·148장 유휴 4장씩·390×844 safe-area·360×800·1280×720·480ms 순환·SW 등록·콘솔 0 (약 30초)
+python3 tests/verify-v61-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v60-anim.py # 🎨 v60 사범님 실제 영상 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 17장 200/480×480·드리프트·미러·동작·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v61에서 버전을 올려 대체됨)
 python3 tests/verify-v60-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v59-anim.py # 🎨 v59 sumo 서기↔깊은 앉기 79px · shouldertap 4컷(양 손 바닥 중립) · deadbug 4컷(앞다리↔뒷다리) — 8장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v60에서 버전을 올려 대체됨)
 python3 tests/verify-v59-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

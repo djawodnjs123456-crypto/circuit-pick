@@ -120,21 +120,99 @@
     if (f) return f[0];
     return EX_ART[id] || '';
   }
-  /* 미리 받아 두기 — 첫 프레임 바뀔 때 깜빡임 없이 (zero flicker) */
-  Object.keys(EX_FRAMES).forEach(function (id) {
-    EX_FRAMES[id].forEach(function (u) { var im = new Image(); im.src = u; });
-  });
+  /* v61: 부팅 버퍼링 폭격 제거 — 예전엔 부팅하자마자 148장(중복 포함 156번)을 한꺼번에 Image()로 받아
+     페이지 렌더·SW 설치와 대역폭을 다투었다. 이제는 중복 URL 을 1장씩만, 보이는 카드는 즉시,
+     나머지는 로드 후 유휴 시간에 4장씩 천천히 받는다. (요청 1 URL = Image 1개 = 캐시 1번) */
+  var FRAME_URLS = (function () {
+    var seen = {}, list = [];
+    Object.keys(EX_FRAMES).forEach(function (id) {
+      EX_FRAMES[id].forEach(function (u) { if (!seen[u]) { seen[u] = 1; list.push(u); } });
+    });
+    return list;
+  })();
+  var FRAME_PRELOAD = {};        /* url → Image (이미 요청한 URL 은 다시 만들지 않음) */
+  var FRAME_LAZY_QUEUE = FRAME_URLS.slice();
+  var FRAME_LAZY_STARTED = false;
+  var FRAME_LAZY_BATCH = 4;      /* 유휴 시간 한 번에 최대 4장 */
+
+  function preloadFrame(u) {
+    if (!u || FRAME_PRELOAD[u]) return FRAME_PRELOAD[u] || null;
+    var im = new Image();
+    FRAME_PRELOAD[u] = im;
+    im.decoding = 'async';
+    im.src = u;
+    if (im.decode) { try { im.decode().catch(function () {}); } catch (e) {} }
+    return im;
+  }
+  function framesOf(img) {
+    return (img.getAttribute('data-frames') || '').split('|');
+  }
+  function preloadVisibleFrames() {
+    var imgs = document.querySelectorAll('img[data-frames]');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      /* 지금 화면에 보이는 카드·그림만 즉시 (홈 화면에서는 0장) */
+      if (!img.getClientRects || img.getClientRects().length === 0) continue;
+      var frames = framesOf(img);
+      for (var j = 0; j < frames.length; j++) preloadFrame(frames[j]);
+    }
+  }
+  function lazyPreloadStep() {
+    FRAME_LAZY_STARTED = true;
+    var n = 0;
+    while (n < FRAME_LAZY_BATCH && FRAME_LAZY_QUEUE.length) {
+      var u = FRAME_LAZY_QUEUE.shift();
+      if (FRAME_PRELOAD[u]) continue;
+      preloadFrame(u);
+      n++;
+    }
+    if (FRAME_LAZY_QUEUE.length) scheduleLazyPreload();
+  }
+  function scheduleLazyPreload() {
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(function () { setTimeout(lazyPreloadStep, 280); }, { timeout: 1500 });
+    } else {
+      setTimeout(lazyPreloadStep, 480);
+    }
+  }
+  function startLazyPreload() {
+    if (FRAME_LAZY_STARTED) return;
+    preloadVisibleFrames();
+    setTimeout(function () {
+      if (FRAME_LAZY_STARTED) return;
+      /* 보이는 카드 프레임은 대기열에서 빼고 나머지만 유휴 시간에 조금씩 */
+      scheduleLazyPreload();
+    }, 400);
+  }
+  /* 부팅 직후: 화면에 보이는 img[data-frames] 만 즉시 (홈이면 없음 → 요청 0) */
+  preloadVisibleFrames();
+  if (document.readyState === 'complete') {
+    startLazyPreload();
+  } else {
+    window.addEventListener('load', startLazyPreload, { once: true });
+  }
+  /* 검증용(v61): 프레임 미리받기 현황 */
+  function framePreloadStats() {
+    var req = Object.keys(FRAME_PRELOAD).length;
+    var pending = FRAME_LAZY_QUEUE.filter(function (u) { return !FRAME_PRELOAD[u]; }).length;
+    return { total: FRAME_URLS.length, requested: req, pending: pending, lazyStarted: FRAME_LAZY_STARTED };
+  }
   function tickFrames() {
     var imgs = document.querySelectorAll('img[data-frames]');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
       /* 보이는 그림만 순환 (숨은 탭·숨은 카드 뒤에서는 멈춰 둠) */
       if (!img.getClientRects || img.getClientRects().length === 0) continue;
-      var frames = (img.getAttribute('data-frames') || '').split('|');
+      var frames = framesOf(img);
       if (frames.length < 2) continue;
+      /* 보이는 카드의 모든 컷은 미리 받아 둠 (이미 받은 URL 은 요청 0) */
+      for (var k = 0; k < frames.length; k++) {
+        if (!FRAME_PRELOAD[frames[k]]) preloadFrame(frames[k]);
+      }
       var idx = img._cpFrame || 0;
       idx = (idx + 1) % frames.length;
       img._cpFrame = idx;
+      /* 같은 주소면 다시 쓰지 않음 (불필요한 재요청·깜빡임 0) */
       if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
     }
   }
@@ -3560,6 +3638,7 @@
     if (showingCards) {
       if (!skipGrid) {
         el.grid.innerHTML = App.cards.map(cardHTML).join('');
+        preloadVisibleFrames();   /* v61: 뽑힌 카드 컷만 즉시 미리 받기 */
         requestAnimationFrame(function () {
           layout();
           setTimeout(layout, 60);
@@ -10621,6 +10700,8 @@
         try { Tab.audio.dispatchEvent(new Event('ended')); } catch (e) {}
         return this.state().music;
       },
+      /* 검증용(v61): 프레임 미리받기 현황 (부팅 폭격 제거 확인) */
+      framePreload: function () { return framePreloadStats(); },
       /* 검증용(v42): 현재 <audio> 상태(소스·재생 중·위치·길이) */
       beatAudio: function () {
         var a = Tab.audio;

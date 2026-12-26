@@ -788,6 +788,45 @@
     ok('v60: sw.js 프리캐시 목록 쉼표 누락 없음', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
     ok('v60: sw.js 스크립트 ?v=60', swSrc.indexOf('./js/app.js?v=60') >= 0 && swSrc.indexOf('./js/core.js?v=60') >= 0);
     ok('v60: index.html Patch 1.0.60 배지 · 스크립트 ?v=60', idxSrc.indexOf('Patch 1.0.60') >= 0 && idxSrc.indexOf('js/app.js?v=60') >= 0 && idxSrc.indexOf('js/app.js?v=59') < 0);
+    /* v61: Patch 1.0.61 — ①부팅 버퍼링 폭격 제거 ②아이폰 안전영역·홈 세로 균형 ③deadbug_2 다리 겹침 수정 */
+    eq('v61: deadbug 4컷 순환 배열 유지 [_1 중립, _2, _1, _3]', dbUrls,
+      ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp']);
+    ok('v61: deadbug_2.webp 새 그림으로 교체 (v60 이전 해시 c71898ff… 와 다름 · 55f5a8c6…)', (function () {
+      var crypto = require('crypto');
+      var fp = pathMod.join(exDir, 'deadbug_2.webp');
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      if (b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP') return false;
+      var h = crypto.createHash('md5').update(b).digest('hex');
+      return h !== 'c71898ff32f3de58ee134d16f4450a3e' && h === '55f5a8c6fdaddf3f35e3d7b48760f201';
+    })());
+    ok('v61: app.js 부팅 시 EX_FRAMES 전체 Image() 일괄 폭격 제거 · 보이는 카드만 즉시 + 유휴 4장씩',
+      appSrc.indexOf('EX_FRAMES[id].forEach(function (u) { var im = new Image(); im.src = u; });') < 0 &&
+      appSrc.indexOf('FRAME_URLS') >= 0 && appSrc.indexOf('preloadVisibleFrames') >= 0 &&
+      appSrc.indexOf('requestIdleCallback') >= 0 && appSrc.indexOf('FRAME_LAZY_BATCH = 4') >= 0);
+    ok('v61: app.js 프레임 미리받기 중복 방지(FRAME_PRELOAD 1 URL = 1 Image) · 같은 src 는 다시 안 씀',
+      appSrc.indexOf('if (!u || FRAME_PRELOAD[u]) return') >= 0 &&
+      appSrc.indexOf("if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);") >= 0);
+    ok('v61: EX_FRAMES 중복 제거 고유 프레임 148장 (참조 156번)', (function () {
+      var u = {};
+      (exBlock.match(/'img\/ex\/[^']+'/g) || []).forEach(function (x) { u[x] = 1; });
+      return Object.keys(u).length === 148;
+    })());
+    ok('v61: index.html iPhone 안전영역 — env(safe-area-inset-top/bottom) → --sat/--sab · header.top·main 적용',
+      idxSrc.indexOf('env(safe-area-inset-top') >= 0 && idxSrc.indexOf('env(safe-area-inset-bottom') >= 0 &&
+      /header\.top\{[^}]*var\(--sat\)/.test(idxSrc) && /main\{[^}]*var\(--sab\)/.test(idxSrc) &&
+      idxSrc.indexOf('padding:calc(7px + var(--sat))') >= 0 && idxSrc.indexOf('padding:calc(5px + var(--sat))') >= 0);
+    ok('v61: index.html 홈 세로 균형 — auto 마진(허브 머리 위·패치줄 아래) · justify-content:flex-start',
+      idxSrc.indexOf('#viewHome > .hub-head{margin-top:auto}') >= 0 &&
+      idxSrc.indexOf('#viewHome > .patch-row{margin-bottom:auto}') >= 0 &&
+      /#viewHome\{[^}]*justify-content:flex-start/.test(idxSrc));
+    ok("v61: sw.js CACHE = 'circuitpick-v61' · 스크립트 ?v=61", swSrc.indexOf("const CACHE = 'circuitpick-v61';") >= 0 &&
+      swSrc.indexOf('./js/app.js?v=61') >= 0 && swSrc.indexOf('./js/app.js?v=60') < 0);
+    ok('v61: index.html Patch 1.0.61 배지 · 스크립트 ?v=61 · v60 잔여 0', idxSrc.indexOf('Patch 1.0.61') >= 0 &&
+      idxSrc.indexOf('js/app.js?v=61') >= 0 && idxSrc.indexOf('?v=60') < 0 && idxSrc.indexOf('Patch 1.0.60') < 0);
+    ok('v61: sw.js 프리캐시 deadbug_1·_2·_3 포함 · 쉼표 누락 없음', ['deadbug_1', 'deadbug_2', 'deadbug_3'].every(function (n) {
+      return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
+    }) && !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

@@ -33,6 +33,11 @@
     --r:16px;
     --sh:0 10px 28px rgba(15,23,42,.08);
     --sh2:0 18px 44px rgba(15,23,42,.14);
+    /* v61: iPhone 다이내믹 아일랜드·홈 인디케이터 안전 영역 (viewport-fit=cover) */
+    --sat:env(safe-area-inset-top, 0px);
+    --sab:env(safe-area-inset-bottom, 0px);
+    --sal:env(safe-area-inset-left, 0px);
+    --sar:env(safe-area-inset-right, 0px);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html{background:var(--bg)}
@@ -66,7 +71,7 @@
   header.top{
     position:relative; z-index:6; flex:0 0 auto;
     display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-    padding:9px clamp(10px,1.4vw,20px);
+    padding:calc(9px + var(--sat)) calc(clamp(10px,1.4vw,20px) + var(--sar)) 9px calc(clamp(10px,1.4vw,20px) + var(--sal));
     border-bottom:1px solid var(--line);
     background:rgba(255,255,255,.88);
     backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
@@ -110,7 +115,7 @@
   .icon-btn.off{opacity:.45}
 
   /* ================= 본문 ================= */
-  main{position:relative; z-index:2; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px; padding:10px clamp(10px,1.6vw,24px) 12px}
+  main{position:relative; z-index:2; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px; padding:10px calc(clamp(10px,1.6vw,24px) + var(--sar)) calc(12px + var(--sab)) calc(clamp(10px,1.6vw,24px) + var(--sal))}
 
   /* ---------- 화면(뷰) ---------- */
   .view{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px}
@@ -123,7 +128,10 @@
   }
 
   /* ---------- 홈: 3장 런처 허브 ---------- */
-  #viewHome{align-items:center; justify-content:center; gap:clamp(14px,3.2vh,36px); padding:clamp(8px,2vh,24px) 0; overflow-y:auto}
+  /* v61: 홈 — 세로 중앙 정렬은 auto 마진으로 (넘칠 때 위쪽이 잘려 스크롤되지 않는 문제 방지) */
+  #viewHome{align-items:center; justify-content:flex-start; gap:clamp(14px,3.2vh,36px); padding:clamp(8px,2vh,24px) 0; overflow-y:auto}
+  #viewHome > .hub-head{margin-top:auto}
+  #viewHome > .patch-row{margin-bottom:auto}
   .hub-head{text-align:center; padding:0 12px}
   .hub-mark{
     display:inline-grid; place-items:center; width:clamp(44px,7.6vh,68px); height:clamp(44px,7.6vh,68px);
@@ -189,7 +197,7 @@
     .patch-row{width:min(680px,100%)}
   }
   @media (max-width:700px){
-    #viewHome{justify-content:center; gap:clamp(12px,2.4vh,22px); padding-top:clamp(6px,2vh,18px)}
+    #viewHome{justify-content:flex-start; gap:clamp(12px,2.4vh,22px); padding-top:clamp(6px,2vh,18px)}
     .hub{grid-template-columns:1fr; width:min(460px,100%)}
     .patch-row{width:min(460px,100%)}
     .hub-card{flex-direction:row; align-items:center; justify-content:flex-start; text-align:left; gap:12px; padding:12px 14px; border-radius:18px; min-height:0}
@@ -2937,7 +2945,7 @@
     .tab-music{margin-left:0}
   }
   @media (max-width:640px){
-    header.top{padding:7px 10px; gap:6px; flex-wrap:nowrap}
+    header.top{padding:calc(7px + var(--sat)) calc(10px + var(--sar)) 7px calc(10px + var(--sal)); gap:6px; flex-wrap:nowrap}
     .brand-txt{display:none}
     .brand .mark{width:32px; height:32px; border-radius:11px; font-size:17px}
     .sync-pill{padding:5px 8px; gap:3px; font-size:10.5px}
@@ -2947,7 +2955,7 @@
     .tool i{display:none}
     .tool-ico{font-size:14px}
     .top-mid{display:none}
-    main{padding:8px 9px 10px; gap:8px}
+    main{padding:8px calc(9px + var(--sar)) calc(10px + var(--sab)) calc(9px + var(--sal)); gap:8px}
     .setup{padding:8px 9px; gap:8px; border-radius:14px}
     .modes{flex:0 0 auto; padding:3px}
     .mode-pill{padding:7px 9px; gap:4px}
@@ -3041,8 +3049,8 @@
   /* ===== 낮은 가로 화면(휴대폰 가로 844x390 · 915x412 등) =====
      설정은 자동으로 접히고(⚙️ 설정으로 다시 펼침) 카드 무대가 화면을 다 씁니다. */
   @media (max-height:540px){
-    header.top{padding:5px 8px; gap:6px}
-    main{padding:5px 7px 6px; gap:5px}
+    header.top{padding:calc(5px + var(--sat)) calc(8px + var(--sar)) 5px calc(8px + var(--sal)); gap:6px}
+    main{padding:5px calc(7px + var(--sar)) calc(6px + var(--sab)) calc(7px + var(--sal)); gap:5px}
     .tabata{gap:5px}
     .tab-set{padding:4px 7px; gap:4px; border-radius:12px}
     .tab-cfg{gap:4px 8px}
@@ -3970,7 +3978,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.60 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.61 🔄</span>
     </div>
   </section>
 
@@ -4960,10 +4968,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=60"></script>
-<script src="js/core.js?v=60"></script>
-<script src="js/sfx.js?v=60"></script>
-<script src="js/bgm.js?v=60"></script>
-<script src="js/app.js?v=60"></script>
+<script src="js/word-art.js?v=61"></script>
+<script src="js/core.js?v=61"></script>
+<script src="js/sfx.js?v=61"></script>
+<script src="js/bgm.js?v=61"></script>
+<script src="js/app.js?v=61"></script>
 </body>
 </html>

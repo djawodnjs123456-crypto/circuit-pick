@@ -98,7 +98,7 @@
       t: { i: { n: 10, u: '회' } } },
     { id: 'burpee', name: '버피테스트', emoji: '💥', cat: 'cardio', boss: true, tip: '엎드렸다 일어나 점프까지 한 번에',
       t: { a: { n: 12, u: '회' } } },
-    { id: 'halfburpee', name: '반버피', emoji: '💫', cat: 'cardio', tip: '손 짚고 쪼그리기 ↔ 플랭크 반복',
+    { id: 'halfburpee', name: '반버피', emoji: '💫', cat: 'cardio', tip: '손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복',
       t: { a: { n: 14, u: '회' } } },
     { id: 'spiderclimber', name: '스파이더 클라이머', emoji: '🕷️', cat: 'cardio', tip: '엎드려 무릎을 팔 바깥쪽으로 번갈아 당기기',
       t: { a: { n: 20, u: '회' } } },

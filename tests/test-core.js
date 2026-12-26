@@ -456,6 +456,24 @@
   ok('v59: 플랭크 어깨 터치 = 중급 동작 포함 · 4컷 애니 세트(2컷→4컷)', !!(byId.shouldertap && byId.shouldertap.t && byId.shouldertap.t.i) && v54Anim.indexOf('shouldertap') >= 0);
   eq('v59: 누워서 팔다리 교차 = 이름·분류·설명 유지', [byId.deadbug && byId.deadbug.name, byId.deadbug && byId.deadbug.cat, byId.deadbug && byId.deadbug.tip], ['누워서 팔다리 교차', 'core', '허리에 힘, 팔·다리 반대쪽씩 뻗기']);
   ok('v59: 누워서 팔다리 교차 = 중급 동작 포함 · 4컷 애니 세트 유지', !!(byId.deadbug && byId.deadbug.t && byId.deadbug.t.i) && v54Anim.indexOf('deadbug') >= 0);
+  /* v60: 사범님 실제 시범 영상 기준 막기 3종 4컷 · 드롭 스쿼트 3컷(점프) · 플랭크 다리 벌려 뛰기 2컷 — 종목 이름·분류·설명은 그대로 */
+  eq('v60: 드롭 스쿼트 = 이름·분류·설명 유지', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, byId.dropsquat && byId.dropsquat.tip],
+    ['드롭 스쿼트', 'lower', '발 모았다 벌려 앉으며 바닥 찍고 점프']);
+  ok('v60: 드롭 스쿼트 = 상급(a) 12회 · v54 애니 세트 유지', !!(byId.dropsquat && byId.dropsquat.t && byId.dropsquat.t.a && byId.dropsquat.t.a.n === 12) && v54Anim.indexOf('dropsquat') >= 0);
+  eq('v60: 플랭크 다리 벌려 뛰기 = 이름·분류·설명 유지', [byId.plankjack && byId.plankjack.name, byId.plankjack && byId.plankjack.cat, byId.plankjack && byId.plankjack.tip],
+    ['플랭크 다리 벌려 뛰기', 'core', '엎드려 버티며 다리만 벌렸다 모으기']);
+  ok('v60: 플랭크 다리 벌려 뛰기 = 상급(a) 15회 · v54 애니 세트 유지', !!(byId.plankjack && byId.plankjack.t && byId.plankjack.t.a && byId.plankjack.t.a.n === 15) && v54Anim.indexOf('plankjack') >= 0);
+  eq('v60: 막기 3종 = 초급(b) 20회 · 태권도 분류 · 설명 유지', [
+    byId.lowblock && byId.lowblock.t.b.n, byId.midblock && byId.midblock.t.b.n, byId.highblock && byId.highblock.t.b.n,
+    byId.lowblock && byId.lowblock.cat, byId.midblock && byId.midblock.cat, byId.highblock && byId.highblock.cat,
+    byId.lowblock && byId.lowblock.tip, byId.midblock && byId.midblock.tip, byId.highblock && byId.highblock.tip],
+    [20, 20, 20, 'taekwondo', 'taekwondo', 'taekwondo',
+      '팔을 무릎 앞까지 곧게 내려 막기 — 반대 주먹은 허리',
+      '팔꿈치를 내리고 팔뚝을 세워 가슴 앞을 막기 — 반대 주먹은 허리',
+      '팔뚝을 이마 위로 비스듬히 올려 머리를 막기 — 반대 주먹은 허리']);
+  ok('v60: 막기 3종 모두 덱에 있고·상급 중복 없음 (초급 전용)', ['lowblock', 'midblock', 'highblock'].every(function (id) {
+    var e = byId[id]; return !!(e && e.t && e.t.b) && !e.t.i && !e.t.a;
+  }));
   /* v52: 중급 마지막 8종 — 정적 2종(singlebridge·heeltouch) + 애니 6세트 */
   var v52Static = ['singlebridge', 'heeltouch'];
   var v52Anim = ['highknee_fast', 'stepburpee', 'revlunge_straight', 'squatpulse', 'plankupdown', 'highfrontkick'];
@@ -709,6 +727,67 @@
     ok('v59: sw.js 프리캐시 목록 쉼표 누락 없음 (인접 문자열만 있는 줄 0)', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
     var idxSrc = fs.readFileSync(pathMod.join(__dirname, '..', 'index.html'), 'utf8');
     ok('v59: index.html Patch 1.0.59 배지 · 스크립트 ?v=59', idxSrc.indexOf('Patch 1.0.59') >= 0 && idxSrc.indexOf('js/app.js?v=59') >= 0 && idxSrc.indexOf('js/app.js?v=58') < 0);
+    /* v60: 사범님 실제 시범 영상(9823.mp4) 기준 — 막기 3종 4컷 · 드롭 스쿼트 3컷(점프 추가) · 플랭크 다리 벌려 뛰기 2컷 재디자인 */
+    var v60Blocks = ['lowblock', 'midblock', 'highblock'];
+    var v60Bad = [];
+    v60Blocks.forEach(function (id) {
+      var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
+      var urls = (line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+      var want = ['img/ex/' + id + '_1.webp', 'img/ex/' + id + '_2.webp', 'img/ex/' + id + '_3.webp', 'img/ex/' + id + '_4.webp'];
+      if (JSON.stringify(urls) !== JSON.stringify(want)) v60Bad.push(id + ':' + urls.join(','));
+    });
+    eq('v60: 막기 3종 EX_FRAMES 4컷 순환 [_1 예비, _2 막기, _3 미러 예비, _4 미러 막기]', v60Bad, []);
+    var v60Drop = (exBlock.match(/^\s{4}dropsquat:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var v60DropUrls = (v60Drop.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v60: dropsquat 3컷 [서기 _1 → 드롭 스쿼트 _2 → 공중 점프 _3]', v60DropUrls,
+      ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp', 'img/ex/dropsquat_3.webp']);
+    var v60PJ = (exBlock.match(/^\s{4}plankjack:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var v60PJUrls = (v60PJ.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v60: plankjack 2컷 [_1 두 발 모아 ↔ _2 다리 활짝]', v60PJUrls, ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp']);
+    var v60New = ['lowblock_3.webp', 'lowblock_4.webp', 'midblock_3.webp', 'midblock_4.webp', 'highblock_3.webp', 'highblock_4.webp', 'dropsquat_3.webp'];
+    eq('v60: 새 프레임 7장 (미러 6 + dropsquat_3) 파일 존재', v60New.filter(function (f) {
+      return !fs.existsSync(pathMod.join(exDir, f));
+    }), []);
+    ok('v60: 새 프레임 7장 모두 WebP 헤더 · 15KB 이상', v60New.every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v60: 막기 3종 미러 컷(_3·_4)은 원본(_1·_2)과 다른 그림 (좌우 반전)', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return ['lowblock', 'midblock', 'highblock'].every(function (id) {
+        return !buf(id + '_1.webp').equals(buf(id + '_3.webp')) && !buf(id + '_2.webp').equals(buf(id + '_4.webp'));
+      });
+    })());
+    ok('v60: dropsquat_3 은 _1·_2 와 다른 그림 (공중 점프 컷)', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('dropsquat_3.webp').equals(buf('dropsquat_1.webp')) && !buf('dropsquat_3.webp').equals(buf('dropsquat_2.webp'));
+    })());
+    ok('v60: 65세트 유지 · 고유 프레임 파일 148장 (v59 141 + 미러 6 + dropsquat_3)', exKeys.length === 65 && (function () {
+      var u = {};
+      exKeys.forEach(function (id) {
+        var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
+        var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
+        urls.forEach(function (x) { u[x] = 1; });
+      });
+      return Object.keys(u).length === 148;
+    })());
+    eq('v60: 종목 이름·분류·설명은 그대로 (드롭 스쿼트 · 플랭크 다리 벌려 뛰기 · 막기 3종)', [
+      byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.tip,
+      byId.plankjack && byId.plankjack.name, byId.plankjack && byId.plankjack.tip,
+      byId.lowblock && byId.lowblock.name, byId.midblock && byId.midblock.name, byId.highblock && byId.highblock.name],
+      ['드롭 스쿼트', '발 모았다 벌려 앉으며 바닥 찍고 점프',
+       '플랭크 다리 벌려 뛰기', '엎드려 버티며 다리만 벌렸다 모으기',
+       '아래막기', '몸통막기', '얼굴막기']);
+    ok("v60: sw.js CACHE = 'circuitpick-v60'", swSrc.indexOf("const CACHE = 'circuitpick-v60';") >= 0);
+    ok('v60: sw.js 프리캐시에 막기 3종 _1~_4 · dropsquat_1~_3 · plankjack_1·_2 포함', ['lowblock_1', 'lowblock_2', 'lowblock_3', 'lowblock_4', 'midblock_1', 'midblock_2', 'midblock_3', 'midblock_4',
+      'highblock_1', 'highblock_2', 'highblock_3', 'highblock_4', 'dropsquat_1', 'dropsquat_2', 'dropsquat_3', 'plankjack_1', 'plankjack_2'].every(function (n) {
+      return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
+    }));
+    ok('v60: sw.js 프리캐시 목록 쉼표 누락 없음', !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
+    ok('v60: sw.js 스크립트 ?v=60', swSrc.indexOf('./js/app.js?v=60') >= 0 && swSrc.indexOf('./js/core.js?v=60') >= 0);
+    ok('v60: index.html Patch 1.0.60 배지 · 스크립트 ?v=60', idxSrc.indexOf('Patch 1.0.60') >= 0 && idxSrc.indexOf('js/app.js?v=60') >= 0 && idxSrc.indexOf('js/app.js?v=59') < 0);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

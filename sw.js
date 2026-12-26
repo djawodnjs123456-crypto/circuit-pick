@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v59';
+const CACHE = 'circuitpick-v60';
 const ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,11 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=59',
-  './js/core.js?v=59',
-  './js/sfx.js?v=59',
-  './js/bgm.js?v=59',
-  './js/app.js?v=59',
+  './js/word-art.js?v=60',
+  './js/core.js?v=60',
+  './js/sfx.js?v=60',
+  './js/bgm.js?v=60',
+  './js/app.js?v=60',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -79,6 +79,7 @@ const ASSETS = [
   './img/ex/dropsquat.webp',
   './img/ex/dropsquat_1.webp',
   './img/ex/dropsquat_2.webp',
+  './img/ex/dropsquat_3.webp',
   './img/ex/fastfeet_1.webp',
   './img/ex/fastfeet_2.webp',
   './img/ex/flutterkick_1.webp',
@@ -94,6 +95,8 @@ const ASSETS = [
   './img/ex/heeltouch_2.webp',
   './img/ex/highblock_1.webp',
   './img/ex/highblock_2.webp',
+  './img/ex/highblock_3.webp',
+  './img/ex/highblock_4.webp',
   './img/ex/highfrontkick_1.webp',
   './img/ex/highfrontkick_2.webp',
   './img/ex/highknee_fast_1.webp',
@@ -126,12 +129,16 @@ const ASSETS = [
   './img/ex/legraise_2.webp',
   './img/ex/lowblock_1.webp',
   './img/ex/lowblock_2.webp',
+  './img/ex/lowblock_3.webp',
+  './img/ex/lowblock_4.webp',
   './img/ex/lunge.webp',
   './img/ex/lunge_1.webp',
   './img/ex/lunge_2.webp',
   './img/ex/lyingkneetuck.webp',
   './img/ex/midblock_1.webp',
   './img/ex/midblock_2.webp',
+  './img/ex/midblock_3.webp',
+  './img/ex/midblock_4.webp',
   './img/ex/onelegbalance.webp',
   './img/ex/pikepush_1.webp',
   './img/ex/pikepush_2.webp',

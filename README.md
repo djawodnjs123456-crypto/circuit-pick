@@ -142,6 +142,28 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v60 · 🎨 사범님 실제 영상 기준 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 새 그림 7장 + 미러 6장**
+  - **사용자 지적**: 막기 3종이 실제 시범 영상(`9823.mp4`) 자세와 달랐고 · 드롭 스쿼트는 "발 모았다 벌려 앉으며 바닥 찍고 점프"인데 점프 컷이 없었고 · 플랭크 다리 벌려 뛰기는 곧게 선 하이 플랭크라 "쪼그려 앉은 개구리 다리 벌리기"처럼 보였다.
+  - **아래막기(`lowblock`) · 몸통막기(`midblock`) · 얼굴막기(`highblock`) — 각 4컷 순환** (사범님 영상 6프레임 `downloads/blocks_ref/{low,mid,high}_{prep,block}.png` 을 자세 참고로, `base_stand.png`(스쿼트 서기 정면)에서 팔만 바꾼 형제 컷 6장):
+    - `EX_FRAMES.{id} = [id_1 예비(prep), id_2 막기(block), id_3 = ① x=240 정확 미러, id_4 = ② x=240 정확 미러]` — 왼팔로 막기 → 반대(오른팔)로 막기.
+    - **아래막기**: ① 예비 — 막는 주먹이 반대 어깨 위(가슴 앞), 반대 팔은 앞 아래로 → ② 완성 — 막는 팔 곧게 왼쪽 아래로 뻗어 주먹 무릎 앞, 반대 주먹은 허리로.
+    - **몸통막기**: ① 예비 — 막는 팔 바깥 위로 벌림 + 반대 주먹 앞으로 → ② 완성 — 팔꿈치 아래로, 팔뚝 수직 정중선 가슴 앞, 반대 주먹은 허리로.
+    - **얼굴막기**: ① 예비 — 막는 주먹 반대 어깨 앞(가슴 앞) 교차, 반대 팔 아래로 → ② 완성 — 이마 위로 비스듬한 팔뚝 대각선 막기, 반대 주먹은 허리로.
+    - 여섯 장 모두 1024 원본에서 몸통·머리·발 위치가 같은 형제 컷 → **공유 변환 1벌**: Δhead_x **0.00px**(머리 중심 X=240.00) · Δfloor_y **0px**(바닥선 450) · Δhead_top **0px** · Δscale **0.32% / 0.12%** (아래·몸통) · 미러 컷 ③④는 ①·②의 x=240 정확 반전(오차 ≤ WebP 손실 19).
+    - ⚠️ 얼굴막기 ②·④는 **팔뚝이 이마를 가려** 자동 머리 측정 √A가 95.7~95.9 로 작게 나오지만, 실제 머리·몸통은 공유 변환 그대로다 — **턱(얼굴 아래) 중심 X 244.0=244.0 · 236.0=236.0(Δ0.00) · 턱 폭 108px 고정**으로 확인.
+  - **드롭 스쿼트(`dropsquat`) 2컷 → 3컷**: `EX_FRAMES.dropsquat = [dropsquat_1 서기(허리손), dropsquat_2 넓게 앉아 손 바닥, dropsquat_3 공중 점프]` — ① 좁게 서기(v54 원본에서 T 를 ②와 맞춰 재배치) → ② 넓게 앉아 손 바닥 찍기(**기존 그림 그대로, 손대지 않음**) → ③ **공중으로 힘차게 점프**(양팔 위로 쭉 · 무릎 굽혀 발이 바닥선 **450 위로 47px** — 발바닥 y=403 · 머리 꼭대기 16). Δhead_x 0.00px · Δscale 0.38% · ②는 머리 109px 하강(22→131).
+  - **플랭크 다리 벌려 뛰기(`plankjack`) 2컷 재디자인** — `plank.webp` 와 같은 3/4 전완(팔뚝) 플랭크: ① `plankjack_1` 두 발 나란히 모아 ↔ ② `plankjack_2` 두 다리 활짝 V자로 벌려(한쪽 다리만 바뀜). 머리 중심 X=376.5 · 머리 √A 124.5 · 머리 꼭대기 y=177 · 바닥선 450 **그대로** — Δhead_x 0.00px · Δhead_top 0px · Δfloor_y 0px · Δscale 0.03% · 변경 픽셀 11,720px 중 **11,549px(98.5%)이 다리 쪽(x<240)** · 머리 영역(y<170) 변경 **0px**.
+  - 애니 65세트 유지(4컷 8→**11** · 3컷 3→**4** · 2컷 54→**50**) · 고유 프레임 파일 141 → **148장**(미러 6장 `lowblock_3·4` `midblock_3·4` `highblock_3·4` + `dropsquat_3`, 갱신 `lowblock_1·2` `midblock_1·2` `highblock_1·2` `dropsquat_1` `plankjack_1·2`) · 76종목 그대로.
+  - **76종목 팁 ↔ 그림 전수 검수(읽기 전용, 이번 패치에서 손대지 않음 — 사용자 확인 대기 후보 7종목)**:
+    1. `halfburpee`(반버피) — 팁 "엎드렸다 일어나 점프 없이 **서기**" ↔ 2컷 [쪼그려 손 짚기 ↔ 플랭크] — '일어서기' 컷 없음.
+    2. `climber`(엎드려 무릎 당기기) — 팁 "무릎을 **번갈아**" ↔ 2컷 [플랭크 ↔ 한쪽 무릎] — 한쪽 다리만 반복.
+    3. `spiderclimber`(스파이더 클라이머) — 팁 "**번갈아** 당기기" ↔ 2컷 [무릎 바깥 ↔ 플랭크] — 한쪽만.
+    4. `scissorhop`(제자리 가위 뛰기) — 팁 "앞뒤로 벌렸다 **모으며**" ↔ 2컷 모두 벌린 자세(앞뒤 교대) — '모으기' 컷 없음.
+    5. `doublefrontkick`(연속 이단 앞차기) — 팁 "한 발로 앞차기 **두 번**" ↔ 2컷 [낮게 옆차기 ↔ 높게 앞차기] — 같은 발 두 번 흐름 아님.
+    6. `widejumpsquat`(와이드 스쿼트 점프) — 팁 "쪼그려 앉았다 **점프**" ↔ ②가 허리손 서기 모습·발이 19px만 뜸 — 점프 느낌 약함.
+    7. `shouldermarch`(어깨 터치 제자리 행진) — 팁 "**반대쪽 어깨** 터치" ↔ 2컷 모두 두 손이 양어깨에 — 한 손씩 반대쪽 어깨로 보이지 않음(확인 필요).
+  - `sw.js` CACHE `circuitpick-v60`, 스크립트 `?v=60`, 배지 `Patch 1.0.60`. 단위 **978** / 로컬·라이브 E2E **97(`verify-v60-anim.py`)** 통과.
+  - 검수 시트 `downloads/cp-v60-sheet.png` · 카드 화면 `downloads/cp-v60-lowblock-cards.png` · `downloads/cp-v60-midblock-cards.png` · `downloads/cp-v60-highblock-cards.png` · `downloads/cp-v60-dropsquat-cards.png` · `downloads/cp-v60-plankjack-cards.png`.
 - **v59 · 🎨 와이드 스쿼트 · 플랭크 어깨 터치 4컷 · 누워서 팔다리 교차 4컷 — 새 그림 7장**
   - **사용자 피드백**: "와이드스쿼트는 일어나는게 잘 안보이고 플랭크 어깨터치도 양 손이 내려왔다가 가야해 누워서 팔다리 교차도 앞에 다리는 안내려오네 그리고 팔도 이상해보여"
   - **와이드 스쿼트(`sumo`) — 「서기 ↔ 깊은 앉기」 높이 차 뚜렷**: `sumo_1` 넓게 서기(허리손 · 다리 거의 폄 · 머리 꼭대기 y=28) ↔ `sumo_2` 깊은 수모 스쿼트(허리손 · 엉덩이 바닥 가까이 · y=107) — **머리 79px 하강**(서기 높이 421px → 앉기 342px) · `EX_FRAMES.sumo = ['img/ex/sumo_1.webp', 'img/ex/sumo_2.webp']` 2컷 그대로 · Δhead_x 0.00px · Δscale 0.42% · Δfloor_y 0px.
@@ -531,11 +553,14 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v59 · 그림 76종목+애니메이션 프레임 141장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v60 · 그림 76종목+애니메이션 프레임 148장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 972개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug 검사 포함)
+   ├─ test-core.js       단위 테스트 978개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack 검사 포함)
+   ├─ verify-v60-anim.py 🎨 v60 Playwright 검증 97가지 (버전·프리캐시 미러 6+dropsquat_3·17장 200/480×480·막기 3종 4컷 드리프트·미러 정확·예비→막기 동작·dropsquat 3컷 109px 하강·점프 47px·plankjack 다리만 변경·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
+   ├─ make-ex-art-v60.py 🎨 v60 파이프라인 (build/ex-raw-v60 → img/ex · 막기 6장 공유 변환 · 미러 생성 · dropsquat_1 재배치 · plankjack 공유 변환 · 드리프트 실측)
+   ├─ build-v60-sheet.py 검수용 콘택트 시트 → downloads/cp-v60-sheet.png
    ├─ verify-v59-anim.py 🎨 v59 Playwright 검증 67가지 (버전·프리캐시 shouldertap_3·8장 200/480×480·sumo 79px 하강·shouldertap 4컷 양 손 바닥↔한 손 터치·deadbug 4컷 앞다리↔뒷다리·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0)
    ├─ make-ex-art-v59.py 🎨 v59 파이프라인 (build/ex-raw-v59 → img/ex · sumo 독립 스케일 · shouldertap/deadbug 공유 변환 · 드리프트 실측)
    ├─ build-v59-sheet.py 검수용 콘택트 시트 → downloads/cp-v59-sheet.png
@@ -589,7 +614,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v59-anim.py # 🎨 v59 sumo 서기↔깊은 앉기 79px · shouldertap 4컷(양 손 바닥 중립) · deadbug 4컷(앞다리↔뒷다리) — 8장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 40초)
+python3 tests/verify-v60-anim.py # 🎨 v60 사범님 실제 영상 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 17장 200/480×480·드리프트·미러·동작·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (약 60초)
+python3 tests/verify-v60-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v59-anim.py # 🎨 v59 sumo 서기↔깊은 앉기 79px · shouldertap 4컷(양 손 바닥 중립) · deadbug 4컷(앞다리↔뒷다리) — 8장 200/480×480·드리프트·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v60에서 버전을 올려 대체됨)
 python3 tests/verify-v59-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v58-anim.py # 🎨 v58 heeltouch 2컷 반복 · reverselunge 4컷 순환 — 5장 200/480×480·2컷 움직임·미러 정확도·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v59에서 버전을 올려 대체됨)
 python3 tests/verify-v58-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

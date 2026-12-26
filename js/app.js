@@ -43,6 +43,7 @@
   /* v58: heeltouch(누워서 발뒤꿈치 터치) 4컷 → 2컷 반복 [_1 준비 → _2 같은쪽 손으로 같은쪽 뒤꿈치 터치] · reverselunge(뒤로 대각선 런지) 6컷 → 4컷 순환 [_1 서기 → _3 왼발 깊은 커시 런지 → _1 서기 → _5 오른발 깊은 커시 런지(= _3 미러)] — 중간 동작 _2·_4 제거 */
   /* v59: shouldertap(플랭크 어깨 터치) 2컷 → 4컷 순환 [_1 양 손 바닥 중립 → _2 오른손이 왼쪽 어깨 터치 → _1 → _3 왼손이 오른쪽 어깨 터치] · deadbug(누워서 팔다리 교차) 4컷 [_1 중립 → _2 앞다리 내려옴 + 먼팔 overhead → _1 → _3 뒷다리 내려옴 + 가까운팔 overhead] · sumo(와이드 스쿼트) 2컷 [_1 넓게 서기(허리손) ↔ _2 깊은 수모 스쿼트] 새 그림 */
   /* v60: 사범님 실제 시범 영상(9823.mp4) 막기 3종 4컷 — lowblock·midblock·highblock = [_1 예비 → _2 막기 → _3 ① 미러 → _4 ② 미러] (서기 정면 · 머리 X=240 · 바닥 450) · dropsquat 2→3컷 [_1 서기 → _2 드롭 스쿼트 손 바닥 → _3 공중 점프 양팔 위로] · plankjack 2컷 전완 플랭크 [_1 발 모아 ↔ _2 다리 활짝] 재디자인 */
+  /* v62: bicycle(자전거 복근 운동) 4컷 → 2컷 [_1 앞다리 무릎 가슴으로 접고 뒤다리 쭉(낮게) ↔ _2 뒤다리 무릎 접고 앞다리 쭉] — 두 발이 같이 위아래로 까딱이던 문제 수정, 한쪽 무릎 접힘↔반대 다리 쭉이 480ms 마다 번갈아 교차 */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -101,7 +102,7 @@
     inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
     hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp'],
     armcircle: ['img/ex/armcircle_1.webp', 'img/ex/armcircle_2.webp', 'img/ex/armcircle_3.webp'],
-    bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp', 'img/ex/bicycle_1.webp', 'img/ex/bicycle_3.webp'],
+    bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp'],
     russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp', 'img/ex/russian_1.webp', 'img/ex/russian_3.webp'],
     deadbug: ['img/ex/deadbug_1.webp', 'img/ex/deadbug_2.webp', 'img/ex/deadbug_1.webp', 'img/ex/deadbug_3.webp'],
     crossknee: ['img/ex/crossknee_1.webp', 'img/ex/crossknee_2.webp'],

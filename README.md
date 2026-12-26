@@ -142,6 +142,15 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v62 · 🚲 자전거 복근 운동(`bicycle`) 진짜 양발 교차 페달링 2컷**
+  - **사용자 지적** (`IMG_3265.jpg`): `"자전거운동도 발 교차되어야지 위아래 왔다갔다 하면안되지 영상 참조해서해"` — v56 4컷 `[_1 중립 → _2 → _1 → _3]`은 두 발이 나란히 위로 솟아 둘이 같이 위아래로 까닥이는 것처럼 보였다.
+  - **새 그림 2장** (`build/ex-raw-v62/gen_bicycle_v62_A_c.png` · `B_c.png`, 기존 중립 원본을 `images --edit`로 다리만 수정):
+    - **① `bicycle_1.webp` — 앞(near)다리 무릎을 가슴으로 바싹 접고(정강이 뒤로 접혀 발 안 보임) + 뒤(far)다리 오른쪽으로 길게 쭉 뻗어 바닥 위 낮게**.
+    - **② `bicycle_2.webp` — 뒤(far)다리 무릎을 가슴으로 접고(앞다리 뒤로 숨음, 발끝 살짝) + 앞(near)다리 오른쪽 위로 길게 쭉 뻗기**.
+  - `EX_FRAMES.bicycle = [bicycle_1, bicycle_2]` **2컷 반복(480ms)** — 중립 컷·`bicycle_3.webp` 삭제(sw 프리캐시에서도 제거, 고유 프레임 148→**147장** · 65세트 유지). 한쪽 무릎이 들어오면 반대 다리가 길게 펴지는 페달 동작이 480ms 마다 번갈아 교차.
+  - 고정: 두 컷 같은 중립 원본에서 다리만 고친 형제 컷 → 공유 변환 1벌 · **Δhair_x 0.00px · Δscale(√A) 0.01% · Δfloor_y 0px · Δhead_top 0px** (hair_x 114.50 · top 183 · bottom 450) · 480×480 RGBA WebP q90 · 흰 도복 보존.
+  - 파이프라인 `tests/make-ex-art-v62.py` · 검수 시트 `downloads/cp-v62-bicycle-sheet.png`(①·② 확대 비교 · ①↔② 실루엣 겹침 · 수치) · v61 부팅 최적화(보이는 카드만 즉시 + 유휴 4장씩) 그대로 유지.
+  - `sw.js` CACHE `circuitpick-v62`, 스크립트 `?v=62`, 배지 `Patch 1.0.62`. 단위 **978**(브라우저) + Node 전용 v62 검사 10개 추가 / 로컬·라이브 E2E **`verify-v62-anim.py`** 통과.
 - **v61 · ⚡ 버퍼링 폭격 제거 · 📱 아이폰 상단 안전여백/홈 세로 균형 · 🎨 deadbug ② 다리 겹침 수정**
   - **사용자 지적**: "버퍼링 걸리는 이유가 머야?"(첫 화면이 느리고 버벅임) · 아이폰 홈 캡처(`IMG_3264.jpg`) — 상단 바가 다이내믹 아일랜드 밑에 바짝 붙고 아래가 비어 보임 · `cp-v59-sheet.png` 누워서 팔다리 교차 ②번 **"2번에 다리 겹쳤다"**.
   - **① 부팅 버퍼링 폭격 제거 (`js/app.js`)**: 부팅 때 `EX_FRAMES` 65세트를 모두 `new Image()`로 돌려 **148장(참조 156번)을 동시에 다운로드**하던 루프 제거 → ㉠ 중복 URL **148장만 1장씩**(`FRAME_URLS`) ㉡ 부팅 직후 **화면에 보이는 `img[data-frames]` 카드만 즉시** 미리받기(`preloadVisibleFrames` · `decode()`) ㉢ 나머지는 `window.load` 뒤 `requestIdleCallback` 유휴 시간에 **4장씩**(`FRAME_LAZY_BATCH=4`) 280ms 간격으로 천천히 ㉣ `tickFrames()`는 이미 받은 URL 재요청 0(`FRAME_PRELOAD` 1 URL=1 Image)·`src`가 같으면 다시 안 씀 ㉤ 카드를 뽑으면(`renderStage`) `preloadVisibleFrames()`로 뽑힌 카드 컷을 즉시 준비.
@@ -563,12 +572,15 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v61 · 그림 76종목+애니메이션 프레임 148장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v62 · 그림 76종목+애니메이션 프레임 147장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
-   ├─ test-core.js       단위 테스트 978개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack·v61 소스 검사 10개 포함)
-   ├─ verify-v61-anim.py ⚡ v61 Playwright 검증 45가지 (버전·부팅 요청 0장/≤32장·148장 유휴 4장씩·deadbug_2 새 해시·hair_x 90/top 330/floor 451·390×844 safe-area top 59 주입 상단 66px·홈 위 99↔아래 91px 균형·360×800·1280×720 넘침 0·카드 즉시 미리받기·480ms 순환·layout shift 0·SW 등록·콘솔 오류 0)
+   ├─ test-core.js       단위 테스트 978개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목→3종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack·v61 소스 검사 10개·v62 bicycle 2컷 검사 10개 포함)
+   ├─ verify-v62-anim.py 🚲 v62 Playwright 검증 (버전·bicycle 2컷 [_1,_2]·bicycle_3 삭제·드리프트 hair_x 114.50/scale 0.01%/floor 450·카드 480ms 순환·layout shift 0·v61 부팅 최적화 유지 147장·390/360/1280 넘침 0·SW 등록·캐시 circuitpick-v62·콘솔 오류 0)
+   ├─ make-ex-art-v62.py 🎨 v62 bicycle 2컷 재배치 파이프라인 (build/ex-raw-v62/gen_bicycle_v62_A_c.png·B_c.png → img/ex · v56 공유 변환 · 드리프트 실측)
+   ├─ build-v62-sheet.py 검수용 콘택트 시트 → downloads/cp-v62-bicycle-sheet.png
+   ├─ verify-v61-anim.py ⚡ v61 Playwright 검증 45가지 (버전·부팅 요청 0장/≤32장·148장 유휴 4장씩·deadbug_2 새 해시·hair_x 90/top 330/floor 451·390×844 safe-area top 59 주입 상단 66px·홈 위 99↔아래 91px 균형·360×800·1280×720 넘침 0·카드 즉시 미리받기·480ms 순환·layout shift 0·SW 등록·콘솔 오류 0 · v62에서 버전을 올려 대체됨)
    ├─ make-ex-art-v61.py 🎨 v61 deadbug_2 재배치 파이프라인 (build/ex-raw-v61/gen_dbg_2_b.png → img/ex · v59 공유 변환 그대로 · 드리프트 실측)
    ├─ build-v61-sheet.py 검수용 콘택트 시트 → downloads/cp-v61-deadbug-sheet.png
    ├─ verify-v60-anim.py 🎨 v60 Playwright 검증 97가지 (버전·프리캐시 미러 6+dropsquat_3·17장 200/480×480·막기 3종 4컷 드리프트·미러 정확·예비→막기 동작·dropsquat 3컷 109px 하강·점프 47px·plankjack 다리만 변경·480ms 순서·layout shift 0·SW 등록·종목 관리·390 넘침 0·콘솔 오류 0 · v61에서 버전을 올려 대체됨)
@@ -627,7 +639,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v61-anim.py # ⚡ v61 버퍼링 폭격 제거 · 아이폰 안전여백/홈 균형 · deadbug ② 다리 겹침 — 부팅 요청 0장·148장 유휴 4장씩·390×844 safe-area·360×800·1280×720·480ms 순환·SW 등록·콘솔 0 (약 30초)
+python3 tests/verify-v62-anim.py # 🚲 v62 자전거 복근 운동 양발 교차 2컷 · v61 최적화 유지 — 147장 유휴 4장씩·480ms 순환·SW circuitpick-v62·390/360/1280 넘침 0·콘솔 0
+python3 tests/verify-v62-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v61-anim.py # ⚡ v61 버퍼링 폭격 제거 · 아이폰 안전여백/홈 균형 · deadbug ② 다리 겹침 — 부팅 요청 0장·148장 유휴 4장씩·390×844 safe-area·360×800·1280×720·480ms 순환·SW 등록·콘솔 0 (약 30초 · v62에서 버전을 올려 대체됨)
 python3 tests/verify-v61-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v60-anim.py # 🎨 v60 사범님 실제 영상 막기 3종 4컷 · 드롭 스쿼트 점프 · 플랭크 다리 벌려 뛰기 — 17장 200/480×480·드리프트·미러·동작·480ms 순서·layout shift 0·SW 등록·종목 관리·390·콘솔 0 (v61에서 버전을 올려 대체됨)
 python3 tests/verify-v60-anim.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로

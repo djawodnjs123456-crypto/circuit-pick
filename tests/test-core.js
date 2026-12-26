@@ -430,12 +430,11 @@
   ok('v55: 뒤로 대각선 런지 = v54 애니 세트(6컷으로 업그레이드)', v54Anim.indexOf('reverselunge') >= 0);
   /* v56: 5종목 2컷 → 4컷 순환 — bicycle·deadbug·heeltouch·russian·squatelbow
      EX_FRAMES.{id} = [id_1(중립), id_2(한쪽 동작), id_1(중립 재사용), id_3(반대쪽 동작)] · 팔 크게 돌리기(armcircle) 제외
-     v58: heeltouch 는 2컷 반복 [_1, _2]으로 되돌림 → 4컷 유지 4종목 */
-  var v56Ids = ['bicycle', 'deadbug', 'russian', 'squatelbow'];
-  eq('v56: 4컷 업그레이드 4종목 모두 덱에 있음 (heeltouch 는 v58에서 2컷)', v56Ids.filter(function (id) { return !byId[id]; }), []);
-  ok('v56: 4종목 모두 기존 v54 애니 세트', v56Ids.every(function (id) { return v54Anim.indexOf(id) >= 0; }));
-  eq('v56: 4종목 이름·분류·설명 유지', v56Ids.map(function (id) { return [byId[id].name, byId[id].cat, byId[id].tip]; }), [
-    ['자전거 복근 운동', 'core', '누워서 자전거 타듯 다리 굽히기'],
+     v58: heeltouch 는 2컷 반복 [_1, _2]으로 되돌림 · v62: bicycle 은 2컷 반복 [_1, _2]으로 교체 → 4컷 유지 3종목 */
+  var v56Ids = ['deadbug', 'russian', 'squatelbow'];
+  eq('v56: 4컷 업그레이드 3종목 모두 덱에 있음 (heeltouch v58 · bicycle v62 제외)', v56Ids.filter(function (id) { return !byId[id]; }), []);
+  ok('v56: 3종목 모두 기존 v54 애니 세트', v56Ids.every(function (id) { return v54Anim.indexOf(id) >= 0; }));
+  eq('v56: 3종목 이름·분류·설명 유지', v56Ids.map(function (id) { return [byId[id].name, byId[id].cat, byId[id].tip]; }), [
     ['누워서 팔다리 교차', 'core', '허리에 힘, 팔·다리 반대쪽씩 뻗기'],
     ['앉아서 허리 비틀기', 'core', '앉아서 허리 세우고 좌우로 비틀기'],
     ['스쿼트 + 팔꿈치 교차', 'lower', '쪼그려 앉으며 팔꿈치를 무릎 안쪽으로']
@@ -644,8 +643,9 @@
       var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
       return !buf('heeltouch_1.webp').equals(buf('heeltouch_2.webp'));
     })());
-    /* v56: 4종목 2컷 → 4컷 순환 — EX_FRAMES.{id} = [id_1(중립), id_2(한쪽), id_1(재사용), id_3(반대쪽)] */
-    var v56Ids = ['bicycle', 'deadbug', 'russian', 'squatelbow'];
+    /* v56: 4종목 2컷 → 4컷 순환 — EX_FRAMES.{id} = [id_1(중립), id_2(한쪽), id_1(재사용), id_3(반대쪽)]
+       v62: bicycle 은 2컷 [_1, _2] 교체 → 4컷 3종목 */
+    var v56Ids = ['deadbug', 'russian', 'squatelbow'];
     var v56Bad = [];
     v56Ids.forEach(function (id) {
       var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
@@ -653,30 +653,30 @@
       var want = ['img/ex/' + id + '_1.webp', 'img/ex/' + id + '_2.webp', 'img/ex/' + id + '_1.webp', 'img/ex/' + id + '_3.webp'];
       if (JSON.stringify(urls) !== JSON.stringify(want)) v56Bad.push(id + ':' + urls.join(','));
     });
-    eq('v56: 4종목 EX_FRAMES 4컷 순환 [_1, _2, _1, _3] (중립 재사용)', v56Bad, []);
-    ok('v56: 4종목 모두 3번째 컷 = 1번 컷(중립) 재사용', v56Ids.every(function (id) {
+    eq('v56: 3종목 EX_FRAMES 4컷 순환 [_1, _2, _1, _3] (중립 재사용)', v56Bad, []);
+    ok('v56: 3종목 모두 3번째 컷 = 1번 컷(중립) 재사용', v56Ids.every(function (id) {
       var line = (exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm')) || ['', ''])[1];
       var urls = (line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
       return urls.length === 4 && urls[2] === urls[0];
     }));
     var v56Files = [];
     v56Ids.forEach(function (id) { v56Files.push(id + '_1.webp', id + '_2.webp', id + '_3.webp'); });
-    eq('v56: 4종목 × 3장 = 12장 프레임 파일 존재', v56Files.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
-    ok('v56: 12장 모두 480×480 RGBA WebP (8KB 이상)', v56Files.every(function (f) {
+    eq('v56: 3종목 × 3장 = 9장 프레임 파일 존재', v56Files.filter(function (f) { return !fs.existsSync(pathMod.join(exDir, f)); }), []);
+    ok('v56: 9장 모두 480×480 RGBA WebP (8KB 이상)', v56Files.every(function (f) {
       var fp = pathMod.join(exDir, f);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 8000) return false;
       var b = fs.readFileSync(fp);
       return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
     }));
     /* v59: 65세트 유지 · 고유 프레임 파일 140 → 141장 (shouldertap_3 추가) */
-    ok('v59: 65세트 유지 · 고유 프레임 파일 141장 (v58 140 + shouldertap_3)', exKeys.length === 65 && (function () {
+    ok('v59: 65세트 유지 · 고유 프레임 파일 140장 (v58 140 · v62 bicycle_3 삭제로 141→140)', exKeys.length === 65 && (function () {
       var u = {};
       exKeys.forEach(function (id) {
         var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
         var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
         urls.forEach(function (x) { u[x] = 1; });
       });
-      return Object.keys(u).length === 141;
+      return Object.keys(u).length === 140;
     })());
     /* v59: shouldertap 2컷 → 4컷 순환 [_1 양 손 바닥 중립 → _2 오른손이 왼쪽 어깨 → _1 → _3 왼손이 오른쪽 어깨] */
     var stLine = (exBlock.match(/^\s{4}shouldertap:\s*\[([^\]]+)\]/m) || ['', ''])[1];
@@ -764,14 +764,14 @@
       var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
       return !buf('dropsquat_3.webp').equals(buf('dropsquat_1.webp')) && !buf('dropsquat_3.webp').equals(buf('dropsquat_2.webp'));
     })());
-    ok('v60: 65세트 유지 · 고유 프레임 파일 148장 (v59 141 + 미러 6 + dropsquat_3)', exKeys.length === 65 && (function () {
+    ok('v60: 65세트 유지 · 고유 프레임 파일 147장 (v59 141 + 미러 6 + dropsquat_3 − v62 bicycle_3 1)', exKeys.length === 65 && (function () {
       var u = {};
       exKeys.forEach(function (id) {
         var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
         var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []) : [];
         urls.forEach(function (x) { u[x] = 1; });
       });
-      return Object.keys(u).length === 148;
+      return Object.keys(u).length === 147;
     })());
     eq('v60: 종목 이름·분류·설명은 그대로 (드롭 스쿼트 · 플랭크 다리 벌려 뛰기 · 막기 3종)', [
       byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.tip,
@@ -807,10 +807,10 @@
     ok('v61: app.js 프레임 미리받기 중복 방지(FRAME_PRELOAD 1 URL = 1 Image) · 같은 src 는 다시 안 씀',
       appSrc.indexOf('if (!u || FRAME_PRELOAD[u]) return') >= 0 &&
       appSrc.indexOf("if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);") >= 0);
-    ok('v61: EX_FRAMES 중복 제거 고유 프레임 148장 (참조 156번)', (function () {
+    ok('v61: EX_FRAMES 중복 제거 고유 프레임 147장 (v62 bicycle_3 삭제 후 · 참조 154번)', (function () {
       var u = {};
       (exBlock.match(/'img\/ex\/[^']+'/g) || []).forEach(function (x) { u[x] = 1; });
-      return Object.keys(u).length === 148;
+      return Object.keys(u).length === 147;
     })());
     ok('v61: index.html iPhone 안전영역 — env(safe-area-inset-top/bottom) → --sat/--sab · header.top·main 적용',
       idxSrc.indexOf('env(safe-area-inset-top') >= 0 && idxSrc.indexOf('env(safe-area-inset-bottom') >= 0 &&
@@ -827,6 +827,38 @@
     ok('v61: sw.js 프리캐시 deadbug_1·_2·_3 포함 · 쉼표 누락 없음', ['deadbug_1', 'deadbug_2', 'deadbug_3'].every(function (n) {
       return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
     }) && !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
+    /* v62: Patch 1.0.62 — bicycle(자전거 복근 운동) 진짜 양발 교차 페달링 2컷 [_1, _2] (v56 4컷 → 2컷) */
+    var v62Line = (exBlock.match(/^\s{4}bicycle:\s*\[([^\]]+)\]/m) || ['', ''])[1];
+    var v62Urls = (v62Line.match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); });
+    eq('v62: bicycle 2컷 반복 [_1, _2] — 중립·_3 제거', v62Urls, ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp']);
+    ok('v62: bicycle_3.webp 삭제 · sw.js 프리캐시에서도 제거', !fs.existsSync(pathMod.join(exDir, 'bicycle_3.webp')) &&
+      swSrc.indexOf('./img/ex/bicycle_3.webp') < 0);
+    ok('v62: bicycle_1·_2 480×480 RGBA WebP (15KB 이상)', ['bicycle_1.webp', 'bicycle_2.webp'].every(function (f) {
+      var fp = pathMod.join(exDir, f);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) return false;
+      var b = fs.readFileSync(fp);
+      return b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP';
+    }));
+    ok('v62: bicycle_1 ≠ bicycle_2 — 무릎 접힘·뻗은 다리가 서로 다른 그림', (function () {
+      var buf = function (f) { return fs.readFileSync(pathMod.join(exDir, f)); };
+      return !buf('bicycle_1.webp').equals(buf('bicycle_2.webp'));
+    })());
+    ok('v62: bicycle_1·_2 는 v56 이전 해시와 다른 새 그림', (function () {
+      var crypto = require('crypto');
+      var h = function (f) { return crypto.createHash('md5').update(fs.readFileSync(pathMod.join(exDir, f))).digest('hex'); };
+      return h('bicycle_1.webp') !== '2b3d0e3c51c307e632b1fe1e43565602' && h('bicycle_2.webp') !== '50a3d53ba6d07b34f537e82bf33a32b2';
+    })());
+    ok("v62: sw.js CACHE = 'circuitpick-v62' · 스크립트 ?v=62 · 프리캐시 bicycle_1·_2 포함 · 쉼표 정상",
+      swSrc.indexOf("const CACHE = 'circuitpick-v62';") >= 0 && swSrc.indexOf('./js/app.js?v=62') >= 0 &&
+      swSrc.indexOf('./js/app.js?v=61') < 0 && swSrc.indexOf("'./img/ex/bicycle_1.webp'") >= 0 &&
+      swSrc.indexOf("'./img/ex/bicycle_2.webp'") >= 0 && !/'[ \t]*\n[ \t]*'\.\//.test(swSrc));
+    ok('v62: index.html Patch 1.0.62 배지 · 스크립트 ?v=62 · v61 잔여 0', idxSrc.indexOf('Patch 1.0.62') >= 0 &&
+      idxSrc.indexOf('js/app.js?v=62') >= 0 && idxSrc.indexOf('?v=61') < 0 && idxSrc.indexOf('Patch 1.0.61') < 0);
+    ok('v62: v61 부팅 최적화 유지 (FRAME_URLS · preloadVisibleFrames · requestIdleCallback · FRAME_LAZY_BATCH 4)',
+      appSrc.indexOf('FRAME_URLS') >= 0 && appSrc.indexOf('preloadVisibleFrames') >= 0 &&
+      appSrc.indexOf('requestIdleCallback') >= 0 && appSrc.indexOf('FRAME_LAZY_BATCH = 4') >= 0);
+    ok('v62: bicycle 종목 이름·분류·설명 유지', byId.bicycle && byId.bicycle.name === '자전거 복근 운동' &&
+      byId.bicycle.cat === 'core' && byId.bicycle.tip === '누워서 자전거 타듯 다리 굽히기', JSON.stringify(byId.bicycle));
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */

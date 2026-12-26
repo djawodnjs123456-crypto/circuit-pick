@@ -149,11 +149,17 @@ with sync_playwright() as p:
         if (!('serviceWorker' in navigator)) return {ok:false, why:'no sw'};
         const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 25000))]);
         if (!reg) return {ok:false, why:'ready timeout'};
-        const keys = await caches.keys();
-        let a = null, old = null;
+        let a = false, keys = [], old = null;
+        for (let t = 0; t < 40; t++) {
+          try {
+            const ca = await caches.open('circuitpick-v63');
+            a = !!(await ca.match('js/app.js?v=63'));
+            if (a) break;
+          } catch (e) {}
+          await new Promise(r => setTimeout(r, 500));
+        }
         try {
-          const ca = await caches.open('circuitpick-v63');
-          a = !!(await ca.match('js/app.js?v=63'));
+          keys = await caches.keys();
           old = keys.find(k => k === 'circuitpick-v62') || null;
         } catch (e) {}
         return {ok:true, keys, a, old, state: reg.active ? reg.active.state : ''};

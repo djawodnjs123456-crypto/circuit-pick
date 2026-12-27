@@ -513,6 +513,23 @@
   .card.rope .btarget{font-size:calc(var(--cw,220px)*.095); padding:calc(var(--cw,220px)*.022) calc(var(--cw,220px)*.055)}
   .card.rope .btip{font-size:max(8.5px, calc(var(--cw,220px)*.045))}
   .card.rope .bstage{background:linear-gradient(180deg,#f8fafc,#f3f7ff)}
+  /* v65: 줄넘기 그림 카드 — 이름(위) + 4컷 애니메이션 일러스트 (그림 없는 종목은 기존 큰 글씨 그대로) */
+  .card.rope .bstage.has-art{
+    flex-direction:column; gap:calc(var(--cw,220px)*.008);
+    padding:calc(var(--cw,220px)*.032) 0 calc(var(--cw,220px)*.006);
+  }
+  .card.rope .bstage.has-art::before{display:none}
+  .card.rope .bstage.has-art .rname{
+    flex:0 0 auto; font-size:calc(var(--cw,220px)*.094); line-height:1.1;
+    padding:0 calc(var(--cw,220px)*.04);
+  }
+  .card.rope .bstage.has-art .rname.len6{font-size:calc(var(--cw,220px)*.088)}
+  .card.rope .bstage.has-art .rname.len8{font-size:calc(var(--cw,220px)*.078)}
+  .card.rope .bstage.has-art .rname.len10{font-size:calc(var(--cw,220px)*.07)}
+  .card.rope .bstage.has-art .ex-art{
+    flex:1 1 0; min-height:0; width:100%; height:0;
+    padding:0 calc(var(--cw,220px)*.035) calc(var(--cw,220px)*.008);
+  }
 
   /* 카드 한 장 다시 뽑기 */
   .reroll{
@@ -3978,7 +3995,7 @@
       </button>
     </div>
     <div class="patch-row">
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.64 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.65 🔄</span>
     </div>
   </section>
 
@@ -4968,10 +4985,10 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=64"></script>
-<script src="js/core.js?v=64"></script>
-<script src="js/sfx.js?v=64"></script>
-<script src="js/bgm.js?v=64"></script>
-<script src="js/app.js?v=64"></script>
+<script src="js/word-art.js?v=65"></script>
+<script src="js/core.js?v=65"></script>
+<script src="js/sfx.js?v=65"></script>
+<script src="js/bgm.js?v=65"></script>
+<script src="js/app.js?v=65"></script>
 </body>
 </html>

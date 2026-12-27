@@ -51,7 +51,7 @@
 - **v50: 17세트 전부 '위치·크기 0px 고정'** — 컷마다 머리 중심 X=240 · 머리 크기(√면적 ±1.2% 이내) · 바닥선 y=450 을 맞췄고, 좌우 대칭 7세트는 기준 컷을 중심선(x=240) 기준 **완전 좌우 반전**해 머리 X·Y·크기·발 앵커 드리프트가 0px 입니다. 자세가 바뀌는 컷(스쿼트·스쿼트 점프·윗몸 말아올리기 등)에서 머리 높이가 달라지는 것은 동작 자체이며, 캐릭터 크기와 바닥 접촉점은 그대로입니다.
 - **정적 홀드 6종(기마 서기 버티기·무릎 대고 플랭크·한 발 들고 균형 잡기·제자리 쪼그려 앉아 버티기·무릎 들고 버티기·엎드려 손 떼고 가슴 들기)** 과 **플랭크**는 동작 없이 한 장(1컷) 고정 그림입니다.
 - 어려운 종목은 **🔥 BOSS 카드** — 샴페인골드 테두리와 홀로그램 시트, 금빛 `🔥 BOSS` 리본.
-- **줄넘기 모드**는 동작 그림 없이 **큰 기술 이름 + 목표 + 팁**만, 청록(teal) 카드로 깔끔하게.
+- **줄넘기 모드**는 청록(teal) 카드입니다. **v65부터 초급 8종목**(`앞뒤이동 · 좌우이동 · 트위스트 · 앞뒤벌려모아 · 좌우벌려모아 · 좌우벌려교차 · 번갈아 · 번갈아두박자`)은 이름(위) + **줄이 머리 위 ↔ 발밑으로 도는 4컷 애니메이션**(컷당 `400ms`, 이름은 그대로)으로 나오고, 나머지 35종목은 그림 없이 **큰 기술 이름 + 목표 + 팁**만 깔끔하게 나옵니다(빈 그림·깨진 이미지 없음).
 
 ### 카드 한 장만 다시 뽑기
 
@@ -142,6 +142,15 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v65 · 🪢 서킷픽 줄넘기 그림 모드 오픈 — 초급 8종목 4컷 줄 회전 (`Patch 1.0.65`)**
+  - **배경**: 2026-12-27 사용자가 `"줄넘기도 해줘봐"` → 확인용 v2 샘플(`컷당 400ms`, 줄이 머리 위 ↔ 발밑으로 도는 4컷) OK → 초급 8종목부터 본앱 반영.
+  - **승인 v2 재사용 3종목** (`handoffs/work_rope_sample/aligned_v2` → `img/ex/`): `rope_fbmove` 앞뒤이동뛰기(옆모습 ±20px) · `rope_twist` 트위스트뛰기 · `rope_alt` 번갈아뛰기.
+  - **새 초급 5종목** (raw_v65 마스터 5장 `images --edit` → `cut_rope_v2.py` 컷아웃 → v2 정렬): `rope_lrmove` 좌우이동뛰기(정면 바운스 −20/+20px) · `rope_fbspread` 앞뒤벌려모아뛰기(옆모습) · `rope_lrspread` 좌우벌려모아뛰기 · `rope_lrcross` 좌우벌려교차뛰기 · `rope_alttwo` 번갈아두박자뛰기(`rope_alt` 4컷을 [오른 발밑→오른 위→왼 발밑→왼 위] 두 박자 순서로 재배열).
+  - 새 그림 **8장** + 공유 11장 = `img/ex/rope_*.webp` **19장** (480×480 RGBA WebP q90 · 흰 도복 불투명 · 로프 청록 `#24A3B2` · 머리 X 240(이동 컷 ±20) · √면적 80 · 지면 434 · 점프 정점 420 / 옆모습 공중 410) · 수치 `handoffs/work_rope_sample/metrics_v65.json`.
+  - `js/app.js` `EX_FRAMES` 에 줄넘기 8종목 4컷 추가 · `ROPE_FRAME_MS = 400` (줄넘기만 400ms, 나머지 480ms 유지 — 80ms 타이머 하나로 그림마다 자기 박자 `_cpNext`) · 줄넘기 그림 카드는 `.bstage.has-art`(이름 위 + 일러스트 아래) · 그림 없는 줄넘기 종목은 기존 글씨 레이아웃 그대로.
+  - 부팅 최적화(v61) 유지: 홈 첫 로드 `img/ex` 요청 load 전 0장 · 유휴 4장씩 · 미리받기 고유 프레임 147→**166장**.
+  - `sw.js` CACHE `circuitpick-v65`, 스크립트 `?v=65`, 배지 `Patch 1.0.65`. 단위 **980** / 로컬·라이브 E2E **`verify-v65-rope.py`**(87가지) 통과.
+  - 시트 `downloads/cp-v65-rope-sheet.png` · 카드 화면 `downloads/cp-v65-rope-390.png`·`cp-v65-rope-1280.png` · 라이브 `downloads/cp-v65-live-rope-card.png`.
 - **v64 · ✍️ 반버피(`halfburpee`) 설명 문구 — 「손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복」**
   - v63에 이어 같은 카드의 팁 문구만 수정: `js/core.js` `halfburpee` tip `"손 짚고 쪼그리기 ↔ 플랭크 반복"` → **`"손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"`**(사용자 요청 표현).
   - 이름 '반버피' · 분류 '유산소(cardio)' · 목표 상급 14회 · 그림 2컷(`halfburpee_1·_2`)·프레임·다른 종목·이미지는 **그대로**(손대지 않음).
@@ -517,6 +526,7 @@
 - **🐣 초급 (18)** — 모아뛰기 · 앞뒤이동뛰기 · 좌우이동뛰기 · 트위스트뛰기 · 앞뒤벌려모아뛰기 ·
   좌우벌려모아뛰기 · 좌우벌려교차뛰기 · 번갈아뛰기 · 엇걸어풀어뛰기 · 번갈아두박자뛰기 ·
   앞흔들어뛰기 · 뒤들어모아뛰기 · 옆흔들어뛰기 · 가위바위보뛰기 · 느린스윙 · 빠른스윙 · 되돌리기 · 되돌려뛰기
+  · **v65 그림 있음(8)** — 앞뒤이동뛰기 · 좌우이동뛰기 · 트위스트뛰기 · 앞뒤벌려모아뛰기 · 좌우벌려모아뛰기 · 좌우벌려교차뛰기 · 번갈아뛰기 · 번갈아두박자뛰기 (4컷 `400ms`)
 - **⚡ 중급 (9)** — 2중뛰기(🔥BOSS) · 더블스윙 · CO · CC · SO · SC · DC(🔥BOSS) · 1.5중 SO · 1.5중 SC
 - **🔥 상급 (16)** — 토드 · 3중뛰기(🔥BOSS) · 토드스윙 · EB · AS · CL · 토드2중뛰기(🔥BOSS) ·
   메간(🔥BOSS) · OOC · OCO · CCO · COC · SCC · SCO · 인벌스토드(🔥BOSS) · 엘리펀트토드(🔥BOSS)
@@ -582,12 +592,13 @@ circuit-pick/
 ├─ js/app.js             화면 조작 · 저장 · 카드 나눠주기 연출 · 타바타 타이머
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v64 · 그림 76종목+애니메이션 프레임 147장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v65 · 그림 76종목+줄넘기 8종목+애니메이션 프레임 166장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
    ├─ test-core.js       단위 테스트 980개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목→3종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack·v61 소스 검사 10개·v62 bicycle 2컷 검사 10개·v64 halfburpee 팁 검사 2개 포함)
-   ├─ verify-v64-tip.py ✍️ v64 Playwright 검증 18가지 (버전·Patch 1.0.64·halfburpee 팁 → "손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"·옛 문구 0·뽑은 반버피 카드 .btip 표시·그림 2컷 로드·SW 캐시 circuitpick-v64·콘솔 오류 0)
+   ├─ verify-v65-rope.py 🪢 v65 Playwright 검증 87가지 (버전·rope 19장 200/480×480/정렬/잘림 0·줄넘기 8종목 카드 4컷 400ms·390/1280 안 겹침·그림 없는 줄넘기 글씨 유지·회로 480ms 유지·부팅 166장 유휴 4장씩·SW 캐시 circuitpick-v65·콘솔 오류 0)
+   ├─ verify-v64-tip.py ✍️ v64 Playwright 검증 18가지 (버전·Patch 1.0.64·halfburpee 팁 → "손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"·옛 문구 0·뽑은 반버피 카드 .btip 표시·그림 2컷 로드·SW 캐시 circuitpick-v64·콘솔 오류 0 · v65에서 버전을 올려 대체됨)
    ├─ verify-v63-tip.py ✍️ v63 Playwright 검증 18가지 (v63 「플랭크 반복」 문구 기준 · v64에서 버전을 올려 대체됨)
    ├─ verify-v62-anim.py 🚲 v62 Playwright 검증 (버전·bicycle 2컷 [_1,_2]·bicycle_3 삭제·드리프트 hair_x 114.50/scale 0.01%/floor 450·카드 480ms 순환·layout shift 0·v61 부팅 최적화 유지 147장·390/360/1280 넘침 0·SW 등록·캐시 circuitpick-v62·콘솔 오류 0 · v63에서 버전을 올려 대체됨)
    ├─ make-ex-art-v62.py 🎨 v62 bicycle 2컷 재배치 파이프라인 (build/ex-raw-v62/gen_bicycle_v62_A_c.png·B_c.png → img/ex · v56 공유 변환 · 드리프트 실측)
@@ -651,7 +662,9 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v64-tip.py # ✍️ v64 반버피 설명 문구 수정 — Patch 1.0.64·카드 .btip "손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"·그림 2컷 로드·SW circuitpick-v64·콘솔 0 (약 5초)
+python3 tests/verify-v65-rope.py # 🪢 v65 줄넘기 그림 모드 — Patch 1.0.65·rope 19장 480×480 정렬·초급 8종목 4컷 400ms·그림 없는 줄넘기 글씨 유지·부팅 166장 유휴 4장씩·SW circuitpick-v65·콘솔 0 (약 60초)
+python3 tests/verify-v65-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v64-tip.py # ✍️ v64 반버피 설명 문구 수정 — Patch 1.0.64·카드 .btip "손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"·그림 2컷 로드·SW circuitpick-v64·콘솔 0 (v65에서 버전을 올려 대체됨)
 python3 tests/verify-v64-tip.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
 python3 tests/verify-v63-tip.py # (v63 기준 · v64에서 버전을 올려 대체됨)
 python3 tests/verify-v62-anim.py # 🚲 v62 자전거 복근 운동 양발 교차 2컷 · v61 최적화 유지 — 147장 유휴 4장씩·480ms 순환·SW circuitpick-v62·390/360/1280 넘침 0·콘솔 0 (v63에서 버전을 올려 대체됨)

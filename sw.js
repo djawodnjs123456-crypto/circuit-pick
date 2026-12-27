@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v64';
+const CACHE = 'circuitpick-v65';
 const ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,11 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=64',
-  './js/core.js?v=64',
-  './js/sfx.js?v=64',
-  './js/bgm.js?v=64',
-  './js/app.js?v=64',
+  './js/word-art.js?v=65',
+  './js/core.js?v=65',
+  './js/sfx.js?v=65',
+  './js/bgm.js?v=65',
+  './js/app.js?v=65',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -158,6 +158,26 @@ const ASSETS = [
   './img/ex/reverselunge_5.webp',
   './img/ex/revlunge_straight_1.webp',
   './img/ex/revlunge_straight_2.webp',
+  /* v65 — 줄넘기 그림 모드: 초급 8종목 4컷 (승인 v2 3종목 + 새 초급 5종목, 같은 그림은 1장 공유 = 19장) */
+  './img/ex/rope_alt_1.webp',
+  './img/ex/rope_alt_2.webp',
+  './img/ex/rope_alt_3.webp',
+  './img/ex/rope_alt_4.webp',
+  './img/ex/rope_fbmove_1.webp',
+  './img/ex/rope_fbmove_2.webp',
+  './img/ex/rope_fbmove_3.webp',
+  './img/ex/rope_fbspread_1.webp',
+  './img/ex/rope_fbspread_3.webp',
+  './img/ex/rope_lrcross_3.webp',
+  './img/ex/rope_lrmove_1.webp',
+  './img/ex/rope_lrmove_3.webp',
+  './img/ex/rope_lrspread_1.webp',
+  './img/ex/rope_lrspread_2.webp',
+  './img/ex/rope_lrspread_3.webp',
+  './img/ex/rope_twist_1.webp',
+  './img/ex/rope_twist_2.webp',
+  './img/ex/rope_twist_3.webp',
+  './img/ex/rope_twist_4.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

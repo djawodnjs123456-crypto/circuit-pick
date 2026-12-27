@@ -109,12 +109,32 @@
     heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp'],
     legraise: ['img/ex/legraise_1.webp', 'img/ex/legraise_2.webp'],
     plankjack: ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp'],
-    vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp']
+    vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp'],
+    /* v65 (Patch 1.0.65): 줄넘기 그림 모드 — 초급 8종목 4컷 (컷당 400ms · 승인 v2 3종목 + 새 초급 5종목)
+       · 같은 그림은 파일 1장을 URL 로 공유: 점프+머리 위 = rope_lrspread_2 · 옆모습 공중 = rope_fbmove_2 · 좌우 벌려 = rope_lrspread_1
+       · rope_lrmove = 정면 기본 바운스를 왼쪽(−20px) ↔ 오른쪽(+20px) 이동  ·  rope_alttwo = rope_alt 4컷을 [오른 발밑 → 오른 머리 위 → 왼 발밑 → 왼 머리 위] 두 박자 순서로 재배열 */
+    rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
+    rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
+    rope_fbspread: ['img/ex/rope_fbspread_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbspread_3.webp', 'img/ex/rope_fbmove_2.webp'],
+    rope_lrspread: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_lrcross: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrcross_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_alt: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_2.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_4.webp'],
+    rope_alttwo: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_4.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_2.webp']
   };
   var EX_FRAME_MS = 480;
+  /* v65: 줄넘기 8종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
+     400·480 모두 80ms 배수 → 타이머 하나로 80ms 마다 확인하고 그림마다 자기 박자(_cpNext)에 맞춰 바꿉니다. */
+  var ROPE_FRAME_MS = 400;
+  var FRAME_TICK_MS = 80;
+  var ROPE_FRAME_IDS = {
+    rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
+    rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1
+  };
   function frameAttr(id) {
     var f = EX_FRAMES[id];
-    return f ? ' data-frames="' + f.join('|') + '"' : '';
+    if (!f) return '';
+    return ' data-frames="' + f.join('|') + '"' + (ROPE_FRAME_IDS[id] ? ' data-fms="' + ROPE_FRAME_MS + '"' : '');
   }
   function artSrcOf(id) {
     var f = EX_FRAMES[id];
@@ -199,6 +219,7 @@
     return { total: FRAME_URLS.length, requested: req, pending: pending, lazyStarted: FRAME_LAZY_STARTED };
   }
   function tickFrames() {
+    var now = Date.now();
     var imgs = document.querySelectorAll('img[data-frames]');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
@@ -210,6 +231,11 @@
       for (var k = 0; k < frames.length; k++) {
         if (!FRAME_PRELOAD[frames[k]]) preloadFrame(frames[k]);
       }
+      var ms = parseInt(img.getAttribute('data-fms'), 10) || EX_FRAME_MS;
+      if (!img._cpNext) { img._cpNext = now + ms; continue; }   /* v65: 그림마다 자기 박자 (줄넘기 400ms · 나머지 480ms) */
+      if (now < img._cpNext) continue;
+      img._cpNext += ms;
+      if (img._cpNext < now) img._cpNext = now + ms;            /* 숨겼다 돌아오면 몰아서 넘기지 않음 */
       var idx = img._cpFrame || 0;
       idx = (idx + 1) % frames.length;
       img._cpFrame = idx;
@@ -217,7 +243,7 @@
       if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
     }
   }
-  setInterval(tickFrames, EX_FRAME_MS);
+  setInterval(tickFrames, FRAME_TICK_MS);
 
   function exerciseArt(c) {
     var src = artSrcOf(c.id);
@@ -3558,8 +3584,10 @@
     var showTier = rope || App.difficulty === 'all';
     var badge = showTier ? (tierInfo.emoji + ' ' + diffLabel(tierInfo)) : (c.catIcon + ' ' + c.catLabel);
     var target = '<div class="btarget"><b>' + c.amount + '</b><small>' + esc(c.unit) + '</small></div>';
+    /* v65: 줄넘기 카드도 그림이 있는 8종목은 이름(위) + 4컷 애니메이션 일러스트 · 그림 없는 줄넘기 종목은 기존 큰 글씨 그대로 */
+    var ropeArt = rope && !!EX_FRAMES[c.id];
     var stage = rope
-      ? '<div class="bstage"><div class="rname' + nameLenClass(c.name) + '">' + esc(c.name) + '</div></div>'
+      ? '<div class="bstage' + (ropeArt ? ' has-art' : '') + '"><div class="rname' + nameLenClass(c.name) + '">' + esc(c.name) + '</div>' + (ropeArt ? exerciseArt(c) : '') + '</div>'
       : '<div class="bstage">' + exerciseArt(c) + '</div>';
     var foot = '<div class="bfoot">' +
         '<div class="brow">' +
@@ -3568,7 +3596,7 @@
         '</div>' +
         '<div class="btip">' + esc(c.tip) + '</div>' +
       '</div>';
-    var face = rope ? ' rope' : '';
+    var face = rope ? ' rope' + (ropeArt ? ' rope-art' : '') : '';
     return '' +
       '<div class="card cat-' + c.cat + (c.flipped ? ' flipped' : '') + (c.boss ? ' boss' : '') + face + '"' +
       ' data-i="' + i + '" role="button" tabindex="0" style="--acc:' + acc + ';--d:' + (i * 70) + 'ms"' +

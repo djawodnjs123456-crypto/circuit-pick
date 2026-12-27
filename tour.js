@@ -44,14 +44,15 @@
   var HINT_NEXT = '강조된 곳을 누르거나 [다음 ▶]을 눌러요';
   var HINT_LAST = '화면을 터치하거나 [완료 🎉]를 누르면 끝나요';
 
-  var SYNC_SUB = PRO ? '체험 중엔 잠김 · 💎 유료에서 폰↔TV 최대 3대 연결' : '폰↔TV·PC를 같은 방 번호로 실시간 연결';
+  var SYNC_SUB = PRO ? '체험 중엔 잠김 · 💎 유료에서 최대 3대 연결' : '폰↔TV·PC를 같은 방 번호로 실시간 연결';
   var SYNC_SUB_PAID = '폰↔TV·PC 실시간 연결 · 한 이용권 최대 3대';
+  var ROPE_SUB = PRO ? '급수별 기술 카드 · 큰 글씨 안내 · 타바타 연동' : '초급 4컷 그림 · 중·상급 큰 글씨 · 타바타 연동';
 
   /* 📖 튜토리얼 선택 창 — 6가지 과정 (홈 카드 순서와 같음) */
   var SUBJECTS = [
     { id: 'home',    ico: '🏠',  title: '홈 화면',        sub: '4가지 모드와 위쪽 설정 버튼 한눈에 보기', tint: 'rgba(59,139,255,.16)' },
     { id: 'circuit', ico: '🏋️', title: '서킷 트레이닝',   sub: '장수·난이도 · 카드 뽑기 · ↻ 다시 뽑기 · 타이머', tint: 'rgba(59,139,255,.16)' },
-    { id: 'rope',    ico: '🪢',  title: '줄넘기 모드',    sub: '초급 4컷 그림 · 중·상급 큰 글씨 · 타바타 연동', tint: 'rgba(20,184,166,.18)' },
+    { id: 'rope',    ico: '🪢',  title: '줄넘기 모드',    sub: ROPE_SUB, tint: 'rgba(20,184,166,.18)' },
     { id: 'tabata',  ico: '⏱️',  title: '타바타 타이머',  sub: '운동·휴식 시간 · 라운드 · 음악과 영어 코치', tint: 'rgba(16,185,129,.18)' },
     { id: 'tools',   ico: '🧰',  title: '수업 도구 4종',  sub: '주사위 · 추억의 뽑기 · 초능력 피구 · 단어 게임', tint: 'rgba(99,102,241,.18)' },
     { id: 'sync',    ico: '📡',  title: '실시간 연동',    sub: SYNC_SUB, tint: 'rgba(245,158,11,.20)' }
@@ -234,7 +235,9 @@
       {
         id: 'home-rope', radius: 20,
         target: function () { return vis(hubCard('rope')); },
-        html: '🪢 <b>줄넘기</b> — 급수별 기술 카드! 초급 18종목은 움직이는 <b>4컷 그림</b>, 중·상급은 <b>큰 글씨</b>로 나와요.',
+        html: PRO
+          ? '🪢 <b>줄넘기</b> — 급수별(초·중·상급) 기술 카드! 도장에서 쓰는 기술 이름이 <b>큰 글씨</b>로 크게 나와요.'
+          : '🪢 <b>줄넘기</b> — 급수별 기술 카드! 초급 18종목은 움직이는 <b>4컷 그림</b>, 중·상급은 <b>큰 글씨</b>로 나와요.',
         onEnter: ensureHome, onTap: tapNext
       },
       {
@@ -334,34 +337,46 @@
       {
         id: 'rope-diff', radius: 14,
         target: function () { return vis('#diffs'); },
-        html: '난이도 — 🐣 <b>초급 18종목</b>은 줄이 머리 위 ↔ 발밑으로 도는 <b>4컷 그림</b>, ⚡ 중급 · 🔥 상급은 <b>큰 글씨</b> 기술 안내예요.',
+        html: PRO
+          ? '난이도 — 🐣 <b>초급 18</b> · ⚡ 중급 9 · 🔥 상급 16, 급수별 기술 카드예요. 기술 이름이 <b>큰 글씨</b>로 나와서 멀리서도 잘 보여요.'
+          : '난이도 — 🐣 <b>초급 18종목</b>은 줄이 머리 위 ↔ 발밑으로 도는 <b>4컷 그림</b>, ⚡ 중급 · 🔥 상급은 <b>큰 글씨</b> 기술 안내예요.',
         onEnter: function () { enterPlay('rope'); },
         onTap: function () { setBeginnerForTour(); next(); }
       },
       {
         id: 'rope-start', radius: 14,
         target: function () { return vis('#startBtn'); },
-        html: '<b>🃏 카드 뽑기 시작!</b> — 초급으로 뽑으면 4컷 그림 카드가 나와요.',
+        html: PRO
+          ? '<b>🃏 카드 뽑기 시작!</b> — 급수별 줄넘기 기술 카드가 나와요.'
+          : '<b>🃏 카드 뽑기 시작!</b> — 초급으로 뽑으면 4컷 그림 카드가 나와요.',
         onEnter: function () { enterPlay('rope'); setBeginnerForTour(); },
         onTap: function () { rawClick(byId('startBtn')); next(); }
       },
       {
         id: 'rope-grid', radius: 18,
         target: function () { return dealt() ? vis(byId('grid')) : null; },
-        html: '초급 카드는 <b>이름 + 움직이는 4컷 그림</b>이에요. 카드를 눌러 뒤집어 보세요!',
+        html: PRO
+          ? '줄넘기 기술 카드가 펼쳐졌어요. 카드를 눌러 뒤집어 보세요!'
+          : '초급 카드는 <b>이름 + 움직이는 4컷 그림</b>이에요. 카드를 눌러 뒤집어 보세요!',
         onTap: function () { if (anyUnflipped()) rawClick(byId('flipAllBtn')); next(); }
       },
       {
-        id: 'rope-art', radius: 16,
-        target: function () { return vis($('#grid .card.rope-art.flipped[data-i="0"]')); },
-        html: '줄이 <b>머리 위 ↔ 발밑으로 0.4초마다</b> 움직여서 동작을 눈으로 바로 이해해요. 이름·목표 횟수·팁도 함께 나와요.',
+        id: PRO ? 'rope-card' : 'rope-art', radius: 16,
+        target: function () {
+          return vis($(PRO ? '#grid .card.flipped[data-i="0"]' : '#grid .card.rope-art.flipped[data-i="0"]'));
+        },
+        html: PRO
+          ? '기술 이름이 <b>큰 글씨</b>로, 아래에는 <b>목표 횟수·시간</b>과 한 줄 팁이 함께 나와요.'
+          : '줄이 <b>머리 위 ↔ 발밑으로 0.4초마다</b> 움직여서 동작을 눈으로 바로 이해해요. 이름·목표 횟수·팁도 함께 나와요.',
         onEnter: function () { if (dealt() && !$('#grid .card.flipped') && anyUnflipped()) rawClick(byId('flipAllBtn')); },
         onTap: tapNext
       },
       {
         id: 'rope-tabata', radius: 14,
         target: function () { return vis('#tabataLinkBtn'); },
-        html: '<b>🔥 타바타로 이어하기</b> — 뽑은 줄넘기 카드 순서 그대로 타바타 타이머로 넘어가요. 타바타에서도 4컷 그림이 움직여요!',
+        html: PRO
+          ? '<b>🔥 타바타로 이어하기</b> — 뽑은 줄넘기 카드 순서 그대로 타바타 타이머로 넘어가요!'
+          : '<b>🔥 타바타로 이어하기</b> — 뽑은 줄넘기 카드 순서 그대로 타바타 타이머로 넘어가요. 타바타에서도 4컷 그림이 움직여요!',
         hint: HINT_LAST, onTap: tapNext
       }
     ];

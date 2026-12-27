@@ -142,6 +142,16 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v67 · 🪢 되돌리기·되돌려뛰기 영상 기준 교체 + 뒤들어모아뛰기 옆모습 (`Patch 1.0.67`)**
+  - **배경**: 2026-12-27 사용자가 `"되돌리기는 어떻게하는지몰라?"` → `오늘도빡쌤` `되돌리기 배우기!`(yKqf6D8WIfc) 영상 → 4단계 그대로 다시 그리고, `"되돌려뛰기도 똑같은데?"` 확인 → 같은 손·줄 순서에 **점프 바운스**만 더한 되돌려뛰기, 그리고 v66에서 W자 앉기처럼 보이던 `뒤들어모아뛰기` 컷1을 **3/4 옆모습**으로 교체.
+  - **`rope_reverse`(`되돌리기`)** 4컷: `[lrspread_3 앞으로 넘겨줌 → reverse_1 ★왼손 등 뒤(허리)·오른손 얼굴 옆 위로 올려 청록 줄이 머리 위로 슝 → lrspread_1 양손 펴며 풀기 → reverse_2 = reverse_1 정확한 좌우 미러(오른손 등 뒤 + 왼손 얼굴 옆 위)]`. v66의 뒤꿈치 뒤 로프와 `↺` 화살표 **제거**.
+  - **`rope_reversejump`(`되돌려뛰기`)** 4컷: 되돌리기와 **같은 순서를 뛰면서** — 전 컷 공중 `−18px`(발바닥 416·무릎 굽힘) `[reversejump_1 공중 발밑 → reversejump_2 공중 ★되돌리기 자세 → reversejump_3 공중 양손 펴기 → reversejump_4 = reversejump_2 미러]`.
+  - **`rope_backmoa`(`뒤들어모아뛰기`)** 4컷: **3/4 옆모습 통일** `[backmoa_1 ★양 발뒤꿈치를 엉덩이 쪽으로 뒤로 접은 공중 −18px + 줄 발밑 → fbmove_2 옆모습 공중 머리 위 → backmoa_3 옆모습 모아 발밑(aligned_v2/side_under) → fbmove_2]`.
+  - **새 마스터 5장** (`handoffs/work_rope_sample/raw_v67/` ← `images --edit` → `cut_rope_v2.py` 컷아웃 → `scripts/make_rope_v67.py` v2 정렬): `front_reverse_hand_v1`(왼손 등 뒤·오른손 얼굴 옆 위) · `front_jump_reverse_hand_v1`(공중 키 자세) · `front_jump_under_v1`(공중 발밑) · `front_jump_open_v1`(공중 양손 펴기) · `side_backheels_under_v2`(3/4 옆모습 뒤꿈치 뒤로 접기).
+  - **새 그림 3장** (`rope_reversejump_2` · `rope_reversejump_4`(미러) · `rope_backmoa_3`) + 이름 유지·그림 교체 5장 (`rope_reverse_1`·`rope_reverse_2`·`rope_reversejump_1`·`rope_reversejump_3`·`rope_backmoa_1`) = `img/ex/rope_*.webp` **35장** · 총 고유 프레임 179→**182장**.
+  - 정렬: 머리 X 240.00(이동 설계 4장만 220/260: fbmove·lrmove) · √면적 79.99~80.01(PNG) · 발바닥 434 / 420 / 410 / 되돌려뛰기·뒤꿈치 접기 공중 416 · 잘림 0 · 수치 `handoffs/work_rope_sample/metrics_v67.json`.
+  - `sw.js` CACHE `circuitpick-v67`, 스크립트 `?v=67`, 배지 `Patch 1.0.67`. v61 부팅 최적화 유지. 단위 **980** / 로컬·라이브 E2E **`verify-v67-rope.py`** 통과.
+  - 시트 `downloads/cp-v67-rope-fix-sheet.png` · 라이브 `downloads/cp-v67-live-rope-fix.png` · 카드 화면 `downloads/cp-v67-rope-390.png`·`cp-v67-rope-1280.png`.
 - **v66 · 🪢 줄넘기 초급 완성 18/18 + 좌우벌려모아뛰기 시작 순서 교정 (`Patch 1.0.66`)**
   - **배경**: v65에서 초급 8종목만 그림이 있던 것을, 남은 초급 10종목(`모아뛰기 · 엇걸어풀어뛰기 · 앞흔들어뛰기 · 뒤들어모아뛰기 · 옆흔들어뛰기 · 가위바위보뛰기 · 느린스윙 · 빠른스윙 · 되돌리기 · 되돌려뛰기`)까지 모두 4컷 줄 회전 일러스트로 완성 → **초급 18/18**.
   - **`rope_lrspread` 순서 교정**: `[벌려 _1 → 공중 _2 → 모아 _3 → 공중 _2]` → **`[모아 _3 → 공중 _2 → 벌려 _1 → 공중 _2]`** (첫 컷이 모아).
@@ -672,8 +682,10 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v66-rope.py # 🪢 v66 줄넘기 초급 완성 18/18 — Patch 1.0.66·rope 32장 480×480 정렬·전 초급 4컷 400ms·lrspread 모아 _3 시작·부팅 179장 유휴 4장씩·SW circuitpick-v66·콘솔 0 (약 80초)
-python3 tests/verify-v66-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v67-rope.py # 🪢 v67 되돌리기·되돌려뛰기·뒤들어모아뛰기 교체 — Patch 1.0.67·rope 35장 480×480 정렬·되돌려뛰기 공중 416·미러·↺ 없음·부팅 182장 유휴 4장씩·SW circuitpick-v67·콘솔 0 (약 80초)
+python3 tests/verify-v67-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v66-rope.py # 🪢 v66 기준 (v67에서 버전을 올려 대체됨 — rope 32장·공유 목록이 v67과 달라 실패함)
+python3 tests/verify-v66-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/
 python3 tests/verify-v65-rope.py # 🪢 v65 기준 (v66에서 버전을 올려 대체됨)
 python3 tests/verify-v65-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/
 python3 tests/verify-v64-tip.py # ✍️ v64 반버피 설명 문구 수정 — Patch 1.0.64·카드 .btip "손 짚고 쪼그리기 ↔ 엎드려 뻗쳐 반복"·그림 2컷 로드·SW circuitpick-v64·콘솔 0 (v65에서 버전을 올려 대체됨)

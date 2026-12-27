@@ -119,7 +119,11 @@
        · rope_untie = [_1 팔 X 교차 → _2 → _3 → _2] · rope_backmoa = [_1 뒤꿈치 뒤로 접기 → _2 → _3 → _2]
        · rope_fswing = [_1 앞쪽 고리 → fbmove_2 → _3 미러 → fbmove_2] · rope_sswing = [_1 옆 고리 오른쪽 → _2 → _3 미러 → _2]
        · rope_slow = [_3 ↔ _2 넓고 높은 아치] · rope_fast = [_1 ↔ _2 낮고 좁은 아치·웅크림] · rope_fswing·sswing 공중은 fbmove_2 / lrspread_2 재사용
-       · rope_reverse = [_1 뒤꿈치 뒤로 + ↺ → _2 뒤로 도는 아치 + ↺] · rope_reversejump = [_1 뒤로 이동(+20) → _2 → _3 뒤로 이동(−20) → _2] */
+       · rope_reverse = [_1 뒤꿈치 뒤로 + ↺ → _2 뒤로 도는 아치 + ↺] · rope_reversejump = [_1 뒤로 이동(+20) → _2 → _3 뒤로 이동(−20) → _2]
+       v67 (Patch 1.0.67): 되돌리기·되돌려뛰기·뒤들어모아뛰기 영상(오늘도빡쌤 '되돌리기 배우기') 기준 교체 — ↺ 화살표 제거 · rope_*.webp 35장
+       · rope_reverse(되돌리기) = [lrspread_3 앞으로 넘겨줌 → reverse_1 ★왼손 등 뒤(허리)·오른손 얼굴 옆 위, 줄이 머리 위로 → lrspread_1 양손 펴며 풀기 → reverse_2 = reverse_1 정확한 좌우 미러]
+       · rope_reversejump(되돌려뛰기) = 되돌리기와 같은 손·줄 순서를 뛰면서 — 전 컷 공중(−18px·무릎 굽힘) [reversejump_1 공중 발밑 → reversejump_2 ★공중 되돌리기 자세 → reversejump_3 공중 양손 펴기 → reversejump_4 미러]
+       · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 통일 [backmoa_1 ★양 발뒤꿈치 뒤로 접기 + 줄 발밑 → fbmove_2 공중 머리 위 → backmoa_3 옆모습 모아 발밑 → fbmove_2] */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -131,13 +135,13 @@
     rope_moa: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_untie: ['img/ex/rope_untie_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_fswing: ['img/ex/rope_fswing_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fswing_3.webp', 'img/ex/rope_fbmove_2.webp'],
-    rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_backmoa_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_sswing: ['img/ex/rope_sswing_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_sswing_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_rps: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_slow: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp'],
     rope_fast: ['img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp', 'img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp'],
-    rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp'],
-    rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reverse_2.webp']
+    rope_reverse: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_reverse_1.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_reverse_2.webp'],
+    rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
   };
   var EX_FRAME_MS = 480;
   /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.

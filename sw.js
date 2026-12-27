@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v66';
+const CACHE = 'circuitpick-v67';
 const ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,11 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=66',
-  './js/core.js?v=66',
-  './js/sfx.js?v=66',
-  './js/bgm.js?v=66',
-  './js/app.js?v=66',
+  './js/word-art.js?v=67',
+  './js/core.js?v=67',
+  './js/sfx.js?v=67',
+  './js/bgm.js?v=67',
+  './js/app.js?v=67',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -187,11 +187,15 @@ const ASSETS = [
   './img/ex/rope_reverse_1.webp',
   './img/ex/rope_reverse_2.webp',
   './img/ex/rope_reversejump_1.webp',
+  './img/ex/rope_reversejump_2.webp',
   './img/ex/rope_reversejump_3.webp',
+  './img/ex/rope_reversejump_4.webp',
   './img/ex/rope_slow_2.webp',
   './img/ex/rope_sswing_1.webp',
   './img/ex/rope_sswing_3.webp',
   './img/ex/rope_untie_1.webp',
+  /* v67 — 되돌리기·되돌려뛰기·뒤들어모아뛰기 영상 기준 교체: 새 그림 3장 (reversejump_2·reversejump_4·backmoa_3 · rope_*.webp 35장) */
+  './img/ex/rope_backmoa_3.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

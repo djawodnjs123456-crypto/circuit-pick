@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v68';
+const CACHE = 'circuitpick-v69';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=68',
-  './js/core.js?v=68',
-  './js/sfx.js?v=68',
-  './js/bgm.js?v=68',
-  './js/app.js?v=68',
-  './tour.js?v=68',
+  './js/word-art.js?v=69',
+  './js/core.js?v=69',
+  './js/sfx.js?v=69',
+  './js/bgm.js?v=69',
+  './js/app.js?v=69',
+  './tour.js?v=69',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -197,6 +197,9 @@ const ASSETS = [
   './img/ex/rope_untie_1.webp',
   /* v67 — 되돌리기·되돌려뛰기·뒤들어모아뛰기 영상 기준 교체: 새 그림 3장 (reversejump_2·reversejump_4·backmoa_3 · rope_*.webp 35장) */
   './img/ex/rope_backmoa_3.webp',
+  /* v69 — 되돌리기·되돌려뛰기 사범님 실사 영상 기준 4컷 교체: 새 그림 2장 (rope_reverse_3·rope_reverse_4 · 1~4 교체 · rope_*.webp 37장) */
+  './img/ex/rope_reverse_3.webp',
+  './img/ex/rope_reverse_4.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

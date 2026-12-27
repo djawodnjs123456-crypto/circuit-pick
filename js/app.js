@@ -124,7 +124,10 @@
        v67 (Patch 1.0.67): 되돌리기·되돌려뛰기·뒤들어모아뛰기 영상(오늘도빡쌤 '되돌리기 배우기') 기준 교체 — ↺ 화살표 제거 · rope_*.webp 35장
        · rope_reverse(되돌리기) = [lrspread_3 앞으로 넘겨줌 → reverse_1 ★왼손 등 뒤(허리)·오른손 얼굴 옆 위, 줄이 머리 위로 → lrspread_1 양손 펴며 풀기 → reverse_2 = reverse_1 정확한 좌우 미러]
        · rope_reversejump(되돌려뛰기) = 되돌리기와 같은 손·줄 순서를 뛰면서 — 전 컷 공중(−18px·무릎 굽힘) [reversejump_1 공중 발밑 → reversejump_2 ★공중 되돌리기 자세 → reversejump_3 공중 양손 펴기 → reversejump_4 미러]
-       · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 통일 [backmoa_1 ★양 발뒤꿈치 뒤로 접기 + 줄 발밑 → fbmove_2 공중 머리 위 → backmoa_3 옆모습 모아 발밑 → fbmove_2] */
+       · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 통일 [backmoa_1 ★양 발뒤꿈치 뒤로 접기 + 줄 발밑 → fbmove_2 공중 머리 위 → backmoa_3 옆모습 모아 발밑 → fbmove_2]
+       v69 (Patch 1.0.69): 되돌리기·되돌려뛰기 — 사범님 실사 시범 영상 프레임(downloads/reverse_ref/step1~3) 기준으로 4컷 전부 새 그림 교체 · rope_*.webp 37장
+       · rope_reverse(되돌리기 · 서서 434) = [reverse_1 ★컷1 왼손 등 뒤(허리)·오른팔 몸 앞 가로질러 왼쪽 옆구리, 줄이 허리를 감음 → reverse_2 ★컷2 왼손 등 뒤 + 오른손 얼굴 바로 앞(눈 높이) 수직으로 감아 올림, 줄이 머리 위로 → reverse_3 컷3 양팔 양옆 위로 활짝 펴며 풀기, 줄 머리 위 아치 → reverse_4 = 컷2 정확한 좌우 미러(오른손 등 뒤 + 왼손 얼굴 앞)]
+       · rope_reversejump(되돌려뛰기 · 공중 −18px=416 · 무릎 살짝 굽힘) = 되돌리기와 같은 4컷 손동작을 뛰면서 [reversejump_1 가로질러 허리 → reversejump_2 ★얼굴 앞 수직 올림 → reversejump_3 양팔 활짝 → reversejump_4 미러] */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -141,7 +144,7 @@
     rope_rps: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_slow: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp'],
     rope_fast: ['img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp', 'img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp'],
-    rope_reverse: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_reverse_1.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_reverse_2.webp'],
+    rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_3.webp', 'img/ex/rope_reverse_4.webp'],
     rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
   };
   var EX_FRAME_MS = 480;

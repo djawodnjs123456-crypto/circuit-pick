@@ -112,24 +112,44 @@
     vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp'],
     /* v65 (Patch 1.0.65): 줄넘기 그림 모드 — 초급 8종목 4컷 (컷당 400ms · 승인 v2 3종목 + 새 초급 5종목)
        · 같은 그림은 파일 1장을 URL 로 공유: 점프+머리 위 = rope_lrspread_2 · 옆모습 공중 = rope_fbmove_2 · 좌우 벌려 = rope_lrspread_1
-       · rope_lrmove = 정면 기본 바운스를 왼쪽(−20px) ↔ 오른쪽(+20px) 이동  ·  rope_alttwo = rope_alt 4컷을 [오른 발밑 → 오른 머리 위 → 왼 발밑 → 왼 머리 위] 두 박자 순서로 재배열 */
+       · rope_lrmove = 정면 기본 바운스를 왼쪽(−20px) ↔ 오른쪽(+20px) 이동  ·  rope_alttwo = rope_alt 4컷을 [오른 발밑 → 오른 머리 위 → 왼 발밑 → 왼 머리 위] 두 박자 순서로 재배열
+       v66 (Patch 1.0.66): 초급 나머지 10종목 4컷 추가 → 초급 18/18 완성 (새 그림 13장 · rope_*.webp 32장)
+       · rope_lrspread 순서 교정: 모아(발밑 _3) → 공중(머리 위 _2) → 벌려(발밑 _1) → 공중(_2)
+       · rope_moa = [_3 모아 ↔ _2 공중] · rope_rps = [_1 보 → _2 → _3 바위 → _2] (새 그림 0)
+       · rope_untie = [_1 팔 X 교차 → _2 → _3 → _2] · rope_backmoa = [_1 뒤꿈치 뒤로 접기 → _2 → _3 → _2]
+       · rope_fswing = [_1 앞쪽 고리 → fbmove_2 → _3 미러 → fbmove_2] · rope_sswing = [_1 옆 고리 오른쪽 → _2 → _3 미러 → _2]
+       · rope_slow = [_3 ↔ _2 넓고 높은 아치] · rope_fast = [_1 ↔ _2 낮고 좁은 아치·웅크림] · rope_fswing·sswing 공중은 fbmove_2 / lrspread_2 재사용
+       · rope_reverse = [_1 뒤꿈치 뒤로 + ↺ → _2 뒤로 도는 아치 + ↺] · rope_reversejump = [_1 뒤로 이동(+20) → _2 → _3 뒤로 이동(−20) → _2] */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
     rope_fbspread: ['img/ex/rope_fbspread_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbspread_3.webp', 'img/ex/rope_fbmove_2.webp'],
-    rope_lrspread: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_lrspread: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_lrcross: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrcross_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_alt: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_2.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_4.webp'],
-    rope_alttwo: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_4.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_2.webp']
+    rope_alttwo: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_4.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_2.webp'],
+    rope_moa: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_untie: ['img/ex/rope_untie_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_fswing: ['img/ex/rope_fswing_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fswing_3.webp', 'img/ex/rope_fbmove_2.webp'],
+    rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_sswing: ['img/ex/rope_sswing_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_sswing_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_rps: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_slow: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp'],
+    rope_fast: ['img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp', 'img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp'],
+    rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp'],
+    rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reverse_2.webp']
   };
   var EX_FRAME_MS = 480;
-  /* v65: 줄넘기 8종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
+  /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
+     v66: 초급 18/18 전부 이 박자.
      400·480 모두 80ms 배수 → 타이머 하나로 80ms 마다 확인하고 그림마다 자기 박자(_cpNext)에 맞춰 바꿉니다. */
   var ROPE_FRAME_MS = 400;
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
-    rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1
+    rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,
+    rope_moa: 1, rope_untie: 1, rope_fswing: 1, rope_backmoa: 1, rope_sswing: 1,
+    rope_rps: 1, rope_slow: 1, rope_fast: 1, rope_reverse: 1, rope_reversejump: 1
   };
   function frameAttr(id) {
     var f = EX_FRAMES[id];

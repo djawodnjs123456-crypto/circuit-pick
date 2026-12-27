@@ -1,6 +1,6 @@
 'use strict';
 /* ==========================================================================
- * 📖 서킷픽 — 게임식 스포트라이트 튜토리얼 (tour.js · Patch 1.0.68)
+ * 📖 서킷픽 — 게임식 스포트라이트 튜토리얼 (tour.js · Patch 1.0.68 → 1.0.73 전체 보기 단계 추가)
  *
  *   판매용 서킷픽 PRO(app/tour.js)와 같은 엔진 · 같은 모양 (태권체크 PRO · 스마트킥 PRO · 포인트픽 가족)
  *   · 어두운 가림막 + 노란 발광 컷아웃 + 흰 말풍선 카드(진행 배지 1 / N · 점 진행바 · 건너뛰기 · 이전/다음)
@@ -10,8 +10,9 @@
  *
  *   과정(6가지 — 📖 튜토리얼 선택 창)
  *     home    — 홈 화면: 4가지 모드(서킷·줄넘기·타바타·도구)와 위쪽 설정 버튼
- *     circuit — 서킷 트레이닝: 장수 · 난이도 · 카드 뽑기 · 개별 다시 뽑기(↻) · 타이머 · 타바타로 이어하기
- *     rope    — 줄넘기 모드: 초급 4컷 그림 · 중·상급 큰 글씨 · 타바타 연동
+ *     circuit — 서킷 트레이닝: 장수 · 난이도 · 📋 전체 보기 · 카드 뽑기 · 개별 다시 뽑기(↻) · 타이머 · 타바타로 이어하기
+ *     rope    — 줄넘기 모드: 초급 4컷 그림 · 📋 전체 보기 · 중·상급 큰 글씨 · 타바타 연동
+ *   v73 — 새 기능 추가 규칙에 따라 [📋 전체 보기] 도감 단계를 서킷·줄넘기 두 과정에 넣었습니다 (#catOpenBtn).
  *     tabata  — 타바타 타이머: 운동/휴식 · 라운드(바퀴) · 배경음악 · 보기 방식 · 무대 · 시작
  *     tools   — 수업 도구 4종: 주사위 · 추억의 뽑기 · 초능력 피구 · 단어 게임
  *     sync    — 📡 실시간 연동: 방 번호로 폰↔PC(TV) 연결
@@ -28,7 +29,7 @@
  * ========================================================================== */
 (function () {
   /* ───────────── 판매용 PRO 빌드는 아래 3줄만 다릅니다 ───────────── */
-  var VERSION = '1.0.68';
+  var VERSION = '1.0.73';
   var PRO = false;                       /* circuit-pick-pro/app/tour.js → true */
   var TOUR_DONE_KEY = 'cp_tour_done';    /* PRO → 'cpp_tour_done' */
   var APP_NAME = PRO ? '서킷픽 PRO' : '서킷픽';
@@ -46,12 +47,12 @@
 
   var SYNC_SUB = PRO ? '체험 중엔 잠김 · 💎 유료에서 최대 3대 연결' : '폰↔TV·PC를 같은 방 번호로 실시간 연결';
   var SYNC_SUB_PAID = '폰↔TV·PC 실시간 연결 · 한 이용권 최대 3대';
-  var ROPE_SUB = PRO ? '급수별 기술 카드 · 큰 글씨 안내 · 타바타 연동' : '초급 4컷 그림 · 중·상급 큰 글씨 · 타바타 연동';
+  var ROPE_SUB = PRO ? '급수별 기술 카드 · 전체 보기 · 큰 글씨 안내 · 타바타 연동' : '초급 4컷 그림 · 전체 보기 도감 · 타바타 연동';
 
   /* 📖 튜토리얼 선택 창 — 6가지 과정 (홈 카드 순서와 같음) */
   var SUBJECTS = [
     { id: 'home',    ico: '🏠',  title: '홈 화면',        sub: '4가지 모드와 위쪽 설정 버튼 한눈에 보기', tint: 'rgba(59,139,255,.16)' },
-    { id: 'circuit', ico: '🏋️', title: '서킷 트레이닝',   sub: '장수·난이도 · 카드 뽑기 · ↻ 다시 뽑기 · 타이머', tint: 'rgba(59,139,255,.16)' },
+    { id: 'circuit', ico: '🏋️', title: '서킷 트레이닝',   sub: '장수·난이도 · 전체 보기 · 카드 뽑기 · ↻ 다시 뽑기 · 타이머', tint: 'rgba(59,139,255,.16)' },
     { id: 'rope',    ico: '🪢',  title: '줄넘기 모드',    sub: ROPE_SUB, tint: 'rgba(20,184,166,.18)' },
     { id: 'tabata',  ico: '⏱️',  title: '타바타 타이머',  sub: '운동·휴식 시간 · 라운드 · 음악과 영어 코치', tint: 'rgba(16,185,129,.18)' },
     { id: 'tools',   ico: '🧰',  title: '수업 도구 4종',  sub: '주사위 · 추억의 뽑기 · 초능력 피구 · 단어 게임', tint: 'rgba(99,102,241,.18)' },
@@ -290,6 +291,12 @@
         onEnter: function () { enterPlay('circuit'); }, onTap: tapNext
       },
       {
+        id: 'circuit-catalog', radius: 14,
+        target: function () { return vis('#catOpenBtn'); },
+        html: '📋 <b>전체 보기</b> — 수업 전에 <b>전체 · 초급 · 중급 · 상급</b> 탭으로 모든 서킷 카드의 그림·목표 횟수·팁을 먼저 한눈에 볼 수 있어요!',
+        onEnter: function () { enterPlay('circuit'); }, onTap: tapNext
+      },
+      {
         id: 'circuit-start', radius: 14,
         target: function () { return vis('#startBtn'); },
         html: '<b>🃏 카드 뽑기 시작!</b> — 카드가 사각사각 섞인 뒤 한 장씩 펼쳐져요.',
@@ -342,6 +349,14 @@
           : '난이도 — 🐣 <b>초급 18종목</b>은 줄이 머리 위 ↔ 발밑으로 도는 <b>4컷 그림</b>, ⚡ 중급 · 🔥 상급은 <b>큰 글씨</b> 기술 안내예요.',
         onEnter: function () { enterPlay('rope'); },
         onTap: function () { setBeginnerForTour(); next(); }
+      },
+      {
+        id: 'rope-catalog', radius: 14,
+        target: function () { return vis('#catOpenBtn'); },
+        html: PRO
+          ? '📋 <b>전체 보기</b> — 줄넘기도 <b>전체 · 초급 · 중급 · 상급</b> 탭으로 모든 기술 카드를 미리 한눈에 볼 수 있어요!'
+          : '📋 <b>전체 보기</b> — 줄넘기도 <b>전체 · 초급 · 중급 · 상급</b> 탭으로 모든 기술 카드를 미리 볼 수 있어요! 초급은 움직이는 그림, 중·상급은 큰 글씨예요.',
+        onEnter: function () { enterPlay('rope'); setBeginnerForTour(); }, onTap: tapNext
       },
       {
         id: 'rope-start', radius: 14,

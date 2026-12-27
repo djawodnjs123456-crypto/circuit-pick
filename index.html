@@ -298,6 +298,17 @@
   .start:hover{filter:brightness(1.05); box-shadow:0 12px 28px rgba(245,158,11,.42), inset 0 1px 0 rgba(255,255,255,.5)}
   .start:active{transform:translateY(1px) scale(.995)}
   .start:disabled{opacity:.5; cursor:not-allowed; filter:grayscale(.35)}
+  /* 📋 전체 보기 버튼 (v73) — 난이도 줄 옆의 작은 도감 버튼 하나 (홈 화면은 그대로) */
+  .cat-open-btn{
+    display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
+    padding:clamp(7px,1.2vh,10px) clamp(10px,1.2vw,14px); border-radius:12px;
+    border:1px solid var(--line2); background:linear-gradient(180deg,#ffffff,#f1f5f9);
+    font-size:clamp(11px,1.5vh,13.5px); font-weight:900; letter-spacing:-.01em; color:var(--ink2);
+    box-shadow:0 2px 6px rgba(15,23,42,.08); transition:.15s;
+  }
+  .cat-open-btn:hover{background:#fff; border-color:#94a3b8; color:#0f172a; transform:translateY(-1px)}
+  .cat-open-btn:active{transform:translateY(0) scale(.97)}
+  .cat-open-btn:focus-visible{outline:2px solid #3b8bff; outline-offset:2px}
 
   /* ---------- 난이도 섞기 ---------- */
   .mixbar{
@@ -2690,6 +2701,157 @@
   .dcat-detail .dvpoke{width:min(100%,430px)}
   .dcat-detail .dcat-hint{margin:0; font-size:clamp(9.5px,1.25vh,11.5px); font-weight:800; color:#94a3b8; text-align:center}
 
+  /* 📋 전체 보기 (카드 도감 · v73) — 서킷·줄넘기 카드 전체를 난이도별로 (로컬 팝업) */
+  .cp-cat{
+    position:fixed; inset:0; z-index:73; display:flex; align-items:center; justify-content:center;
+    padding:clamp(8px,1.8vh,20px);
+    background:radial-gradient(120% 90% at 50% 40%, rgba(15,23,42,.52), rgba(5,10,22,.86));
+    -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
+  }
+  .cp-cat[hidden]{display:none}
+  .cp-cat-card{
+    display:flex; flex-direction:column; width:min(96vw,1040px); max-height:94dvh;
+    border-radius:20px; overflow:hidden; background:#f8fafc;
+    box-shadow:0 26px 70px rgba(2,6,23,.5), inset 0 1px 0 #fff;
+    animation:dvPop .3s cubic-bezier(.2,.85,.25,1) both;
+  }
+  .cp-cat-head{
+    flex:0 0 auto; display:flex; align-items:center; gap:8px;
+    padding:clamp(7px,1.4vh,12px) clamp(9px,1.8vw,16px);
+    background:linear-gradient(135deg,#273449,#0f172a 60%,#1e293b); color:#fff;
+  }
+  .cp-cat[data-mode="rope"] .cp-cat-head{background:linear-gradient(135deg,#0f766e,#115e59 55%,#134e4a)}
+  .cp-cat-title{margin:0; flex:1 1 auto; min-width:0; font-size:clamp(12.5px,3.2vw,18px); font-weight:900; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .cp-cat-back,.cp-cat-x{
+    flex:0 0 auto; padding:5px 11px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(10px,1.35vh,13px); font-weight:900; color:#0f172a; background:#fff;
+    border:1px solid rgba(255,255,255,.7); box-shadow:0 2px 6px rgba(15,23,42,.18); cursor:pointer;
+  }
+  .cp-cat-back[hidden]{display:none}
+  .cp-cat-back:hover,.cp-cat-x:hover{background:#eef2f7}
+  .cp-cat-tabs{
+    flex:0 0 auto; display:flex; align-items:center; gap:5px; row-gap:4px; flex-wrap:wrap;
+    padding:clamp(6px,1.1vh,10px) clamp(9px,1.8vw,16px);
+    background:#fff; border-bottom:1px solid var(--line);
+  }
+  .cp-cat-tab{
+    display:inline-flex; align-items:center; gap:4px; padding:6px 10px; border-radius:999px; white-space:nowrap;
+    font-size:clamp(11px,3.1vw,13.5px); font-weight:900; letter-spacing:-.01em; color:#475569;
+    background:#f8fafc; border:1.5px solid #dbe4f0; transition:.14s; cursor:pointer;
+  }
+  .cp-cat-tab b{font-weight:900; font-variant-numeric:tabular-nums; opacity:.72; font-size:.92em}
+  .cp-cat-tab:hover{background:#eef2f7; color:#0f172a}
+  .cp-cat-tab.on{color:#fff; background:linear-gradient(180deg,#273449,#0f172a); border-color:#0f172a; box-shadow:0 5px 12px rgba(15,23,42,.22)}
+  .cp-cat-tab.on b{opacity:.95}
+  .cp-cat[data-mode="rope"] .cp-cat-tab.on{background:linear-gradient(180deg,#14b8a6,#0f766e); border-color:#0f766e; box-shadow:0 5px 12px rgba(15,118,110,.24)}
+  .cp-cat-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:clamp(8px,1.5vh,12px) clamp(8px,1.6vw,14px) clamp(12px,2vh,18px)}
+  .cp-cat-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(7px,1.4vw,12px); width:100%; max-width:1000px; margin:0 auto}
+  @media (min-width:641px){ .cp-cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (min-width:1000px){ .cp-cat-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  .cp-cat-item{
+    --ink:#1e293b; --tint:#f8fafc; --acc:#e2e8f0;
+    display:flex; flex-direction:column; align-items:stretch; gap:5px; min-width:0;
+    padding:7px 7px 8px; border-radius:14px; background:#fff; border:1px solid var(--acc);
+    box-shadow:0 2px 7px rgba(15,23,42,.06); text-align:center; cursor:pointer;
+    transition:transform .14s, box-shadow .14s; font:inherit; color:inherit;
+  }
+  .cp-cat-item:hover{transform:translateY(-2px); box-shadow:0 8px 18px rgba(15,23,42,.13)}
+  .cp-cat-item:active{transform:translateY(0) scale(.985)}
+  .cp-cat-item:focus-visible{outline:2px solid #3b8bff; outline-offset:2px}
+  .cp-cat-item.cat-cardio{--ink:#047857; --tint:#ecfdf5; --acc:#a7f3d0}
+  .cp-cat-item.cat-lower{--ink:#1d4ed8; --tint:#eff6ff; --acc:#bfdbfe}
+  .cp-cat-item.cat-upper{--ink:#be123c; --tint:#fff1f2; --acc:#fecdd3}
+  .cp-cat-item.cat-core{--ink:#6d28d9; --tint:#f5f3ff; --acc:#ddd6fe}
+  .cp-cat-item.cat-taekwondo{--ink:#b45309; --tint:#fffbeb; --acc:#fde68a}
+  .cp-cat-item.cat-rope{--ink:#0f766e; --tint:#f0fdfa; --acc:#99f6e4}
+  .cp-cat-item.boss{background:linear-gradient(180deg,#fffdf8,#fff8e8); border-color:#d9c08c; box-shadow:0 2px 8px rgba(180,140,60,.16)}
+  .cp-cat-top{display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-height:18px}
+  .cp-cat-tier{
+    display:inline-flex; align-items:center; gap:2px; padding:2px 6px; border-radius:999px;
+    font-size:clamp(9px,2.4vw,10.5px); font-weight:900; line-height:1.15; white-space:nowrap;
+  }
+  .cp-cat-tier.tier-beginner{color:#047857; background:#ecfdf5; border:1px solid #6ee7b7}
+  .cp-cat-tier.tier-intermediate{color:#1d4ed8; background:#eff6ff; border:1px solid #93c5fd}
+  .cp-cat-tier.tier-advanced{color:#c2410c; background:#fff7ed; border:1px solid #fdba74}
+  .cp-cat-boss{
+    margin-left:auto; display:inline-flex; align-items:center; padding:2px 6px; border-radius:999px;
+    font-size:clamp(8.5px,2.2vw,10px); font-weight:900; letter-spacing:.02em; white-space:nowrap;
+    color:#7c2d12; background:linear-gradient(135deg,#fde68a,#fcd34d); border:1px solid #f59e0b;
+    box-shadow:0 2px 6px rgba(217,119,6,.24);
+  }
+  .cp-cat-stage{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    width:100%; aspect-ratio:1/1; border-radius:11px; overflow:hidden;
+    background:
+      radial-gradient(74% 64% at 50% 58%, var(--tint,#f8fafc) 0%, rgba(255,255,255,0) 74%),
+      linear-gradient(180deg,#ffffff,#f7faff);
+    box-shadow:inset 0 0 0 1px rgba(15,23,42,.055);
+  }
+  .cp-cat-stage .cp-cat-img{
+    display:block; width:100%; height:100%; object-fit:contain; padding:4px;
+    filter:drop-shadow(0 4px 8px rgba(15,23,42,.12));
+    user-select:none; -webkit-user-select:none; -webkit-user-drag:none;
+  }
+  .cp-cat-stage.has-art{flex-direction:column; gap:2px; padding:6px 4px 2px}
+  .cp-cat-stage.has-art .cp-cat-name{flex:0 0 auto; font-size:clamp(12px,3.2vw,15.5px); line-height:1.1}
+  .cp-cat-stage.has-art .cp-cat-img{flex:1 1 0; min-height:0; width:100%; height:0; padding:0 2px 2px}
+  .cp-cat-stage.rope-text{padding:6px}
+  .cp-cat-stage.rope-text::before{
+    content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:64%; aspect-ratio:1/1; border-radius:50%; border:2px dashed var(--acc); opacity:.9; pointer-events:none;
+  }
+  .cp-cat-stage.rope-text .cp-cat-name{
+    position:relative; z-index:1; width:100%; font-size:clamp(15px,4.6vw,24px); line-height:1.14;
+    letter-spacing:-.02em; padding:0 4px;
+  }
+  .cp-cat-stage.rope-text .cp-cat-name.len6{font-size:clamp(13px,3.9vw,20px)}
+  .cp-cat-stage.rope-text .cp-cat-name.len8{font-size:clamp(11.5px,3.4vw,17.5px)}
+  .cp-cat-stage.rope-text .cp-cat-name.len10{font-size:clamp(10px,3vw,15px)}
+  .cp-cat-emoji{
+    display:grid; place-items:center; width:56%; aspect-ratio:1/1; border-radius:50%;
+    font-size:clamp(30px,9vw,48px); line-height:1;
+    background:radial-gradient(circle at 50% 32%, #ffffff 0%, var(--tint,#f8fafc) 100%);
+    border:2px dashed var(--acc);
+  }
+  .cp-cat-name{
+    font-size:clamp(12px,3.2vw,14.5px); font-weight:900; line-height:1.22; letter-spacing:-.02em;
+    color:#0f172a; text-align:center; word-break:keep-all; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .cp-cat-stage .cp-cat-name{display:block; -webkit-line-clamp:unset; overflow:visible}
+  .cp-cat-foot{margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:4px; width:100%}
+  .cp-cat-target{
+    display:inline-flex; align-items:baseline; gap:1px; padding:2px 9px; border-radius:999px;
+    background:#0f172a; color:#fff; font-weight:900; font-variant-numeric:tabular-nums;
+    font-size:clamp(10.5px,2.9vw,12.5px); line-height:1.15; box-shadow:0 3px 8px rgba(15,23,42,.2);
+  }
+  .cp-cat-target b{font-size:1.18em; line-height:1}
+  .cp-cat-target small{font-size:.66em; font-weight:900; opacity:.92; margin-left:1px}
+  .cp-cat-tip{
+    width:100%; color:#64748b; font-weight:700; line-height:1.32; text-align:center;
+    font-size:clamp(9.5px,2.5vw,11px); word-break:keep-all; overflow-wrap:anywhere;
+  }
+  /* 한 장 크게 보기 (카드를 콕 눌렀을 때) */
+  .cp-cat-grid.is-detail{display:block}
+  .cp-cat-detail{display:flex; flex-direction:column; align-items:center; gap:10px; padding:4px 0 10px}
+  .cp-cat-detail .cp-cat-item{
+    width:min(100%,360px); padding:12px 12px 14px; gap:8px; border-radius:20px; cursor:default; pointer-events:none;
+    transform:none !important;
+  }
+  .cp-cat-detail .cp-cat-stage{width:100%}
+  .cp-cat-detail .cp-cat-top{justify-content:center; min-height:22px}
+  .cp-cat-detail .cp-cat-tier{font-size:12px; padding:3px 9px}
+  .cp-cat-detail .cp-cat-boss{margin-left:0; font-size:11px; padding:3px 8px}
+  .cp-cat-detail .cp-cat-name{font-size:clamp(17px,4.5vw,22px); -webkit-line-clamp:3}
+  .cp-cat-detail .cp-cat-stage .cp-cat-name{font-size:clamp(15px,4vw,20px)}
+  .cp-cat-detail .cp-cat-stage.rope-text .cp-cat-name{font-size:clamp(22px,6.5vw,34px)}
+  .cp-cat-detail .cp-cat-stage.rope-text .cp-cat-name.len6{font-size:clamp(19px,5.6vw,29px)}
+  .cp-cat-detail .cp-cat-stage.rope-text .cp-cat-name.len8{font-size:clamp(16px,4.8vw,25px)}
+  .cp-cat-detail .cp-cat-stage.rope-text .cp-cat-name.len10{font-size:clamp(14px,4.2vw,22px)}
+  .cp-cat-detail .cp-cat-target{font-size:15px; padding:4px 13px}
+  .cp-cat-detail .cp-cat-tip{font-size:12.5px; color:#475569}
+  .cp-cat-detail-hint{margin:0; font-size:11.5px; font-weight:800; color:#94a3b8; text-align:center}
+
   /* 카드가 없을 때 */
   .dodge-empty{
     display:none; flex-direction:column; align-items:center; justify-content:center; gap:6px;
@@ -3010,6 +3172,12 @@
     .top-mid{display:none}
     main{padding:8px calc(9px + var(--sar)) calc(10px + var(--sab)) calc(9px + var(--sal)); gap:8px}
     .setup{padding:8px 9px; gap:8px; border-radius:14px}
+    /* v73: 📋 전체 보기 버튼 — 카드 수 줄 오른쪽 끝에 나란히 (새 줄 없이) */
+    .setup .modes{order:1}
+    .setup .cnt-set{order:2}
+    .setup #catOpenBtn{order:3; align-self:center}
+    .setup .diff-set{order:4}
+    .setup .start{order:5}
     .modes{flex:0 0 auto; padding:3px}
     .mode-pill{padding:7px 9px; gap:4px}
     .set-group{flex:1 1 auto}
@@ -4039,7 +4207,7 @@
     </div>
     <div class="patch-row">
       <button type="button" class="tour-btn" id="tourBtn" title="서킷픽 사용법 — 화면에서 반짝이는 곳을 따라 하며 배워요">📖 튜토리얼</button>
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.72 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.73 🔄</span>
     </div>
   </section>
 
@@ -4052,7 +4220,7 @@
       <button class="mode-pill" data-mode="tabata">⏱️ <span>타바타</span></button>
       <button class="mode-pill" data-mode="dice">🧰 <span>도구</span></button>
     </div>
-    <div class="set-group">
+    <div class="set-group cnt-set">
       <span class="set-label">카드 수</span>
       <div class="stepper">
         <button id="cntMinus" aria-label="카드 수 줄이기">−</button>
@@ -4060,7 +4228,7 @@
         <button id="cntPlus" aria-label="카드 수 늘리기">+</button>
       </div>
     </div>
-    <div class="set-group">
+    <div class="set-group diff-set">
       <span class="set-label">난이도</span>
       <div class="diffs" id="diffs">
         <button class="diff" data-diff="beginner">🐣 <span>초급</span> <small>유치·저학년</small></button>
@@ -4069,6 +4237,8 @@
         <button class="diff" data-diff="all">🎲 <span>랜덤</span> <small>전체 섞기</small></button>
       </div>
     </div>
+    <!-- 📋 v73: 전체 보기 (카드 도감) — 작은 버튼 하나, 홈 화면은 그대로 -->
+    <button class="cat-open-btn" id="catOpenBtn" type="button" aria-haspopup="dialog" aria-controls="cpCatalog" title="서킷·줄넘기 카드 전체를 난이도별로 미리 보기">📋 전체 보기</button>
     <button class="start" id="startBtn">🃏 카드 뽑기 시작!</button>
   </section>
 
@@ -4892,6 +5062,26 @@
   </div>
 </div>
 
+<!-- 📋 전체 보기 (카드 도감 · v73) — 서킷·줄넘기 카드 전체를 난이도별로 (로컬 팝업 · 폰↔PC 연동과 무관) -->
+<div class="cp-cat" id="cpCatalog" role="dialog" aria-modal="true" aria-labelledby="cpCatTitle" data-mode="circuit" hidden>
+  <div class="cp-cat-card">
+    <div class="cp-cat-head">
+      <button type="button" class="cp-cat-back" id="cpCatBack" hidden>← 목록</button>
+      <h3 class="cp-cat-title" id="cpCatTitle">📋 전체 보기</h3>
+      <button type="button" class="cp-cat-x" id="cpCatClose" aria-label="전체 보기 닫기">✕ 닫기</button>
+    </div>
+    <div class="cp-cat-tabs" id="cpCatTabs" role="tablist" aria-label="난이도">
+      <button type="button" class="cp-cat-tab on" data-cat-diff="all" role="tab" aria-selected="true">전체 <b data-cat-n="all">0</b></button>
+      <button type="button" class="cp-cat-tab" data-cat-diff="beginner" role="tab" aria-selected="false">🐣 초급 <b data-cat-n="beginner">0</b></button>
+      <button type="button" class="cp-cat-tab" data-cat-diff="intermediate" role="tab" aria-selected="false">⚡ 중급 <b data-cat-n="intermediate">0</b></button>
+      <button type="button" class="cp-cat-tab" data-cat-diff="advanced" role="tab" aria-selected="false">🔥 상급 <b data-cat-n="advanced">0</b></button>
+    </div>
+    <div class="cp-cat-scroll" id="cpCatScroll">
+      <div class="cp-cat-grid" id="cpCatGrid" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
 <!-- 종목 관리 -->
 <div class="modal" id="mgrModal" role="dialog" aria-modal="true" aria-labelledby="mgrTitle">
   <div class="mcard">
@@ -5029,12 +5219,12 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=72"></script>
-<script src="js/core.js?v=72"></script>
-<script src="js/sfx.js?v=72"></script>
-<script src="js/bgm.js?v=72"></script>
-<script src="js/app.js?v=72"></script>
-<!-- 📖 게임식 스포트라이트 튜토리얼 (Patch 1.0.68) — app.js 다음에 로드 -->
-<script src="tour.js?v=72"></script>
+<script src="js/word-art.js?v=73"></script>
+<script src="js/core.js?v=73"></script>
+<script src="js/sfx.js?v=73"></script>
+<script src="js/bgm.js?v=73"></script>
+<script src="js/app.js?v=73"></script>
+<!-- 📖 게임식 스포트라이트 튜토리얼 (Patch 1.0.68 · v73에서 전체 보기 단계 추가) — app.js 다음에 로드 -->
+<script src="tour.js?v=73"></script>
 </body>
 </html>

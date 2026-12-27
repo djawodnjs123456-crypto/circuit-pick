@@ -159,6 +159,7 @@
     rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_3.webp', 'img/ex/rope_reverse_4.webp'],
     rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
   };
+  /* v73 (Patch 1.0.73): 📋 전체 보기 (카드 도감) — 서킷·줄넘기 카드 전체를 난이도별로 보는 로컬 팝업 · 튜토리얼 단계 추가 · 종목 그림·프레임 변경 없음 */
   var EX_FRAME_MS = 480;
   /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
      v66: 초급 18/18 전부 이 박자.
@@ -217,6 +218,8 @@
     var imgs = document.querySelectorAll('img[data-frames]');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
+      /* v73: 📋 전체 보기 팝업 안 그림은 팝업 전용 타이머(cardCatTick)가 보이는 것만 받습니다 */
+      if (img.closest && img.closest('#cpCatalog')) continue;
       /* 지금 화면에 보이는 카드·그림만 즉시 (홈 화면에서는 0장) */
       if (!img.getClientRects || img.getClientRects().length === 0) continue;
       var frames = framesOf(img);
@@ -268,6 +271,8 @@
     var imgs = document.querySelectorAll('img[data-frames]');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
+      /* v73: 📋 전체 보기 팝업 안 그림은 cardCatTick 이 팝업에서 보이는 것만 돌립니다 */
+      if (img.closest && img.closest('#cpCatalog')) continue;
       /* 보이는 그림만 순환 (숨은 탭·숨은 카드 뒤에서는 멈춰 둠) */
       if (!img.getClientRects || img.getClientRects().length === 0) continue;
       var frames = framesOf(img);
@@ -628,6 +633,7 @@
   function setMode(m) {
     m = C.normalizeMode(m);
     if (m === App.mode) return;
+    if (CardCat.open) closeCardCat();   /* v73: 모드가 바뀌면 전체 보기 팝업도 닫기 */
     if (App.mode === 'tabata') tabataReset();
     App.mode = m;
     App.phase = 'idle';
@@ -776,6 +782,7 @@
 
   function applyView() {
     var v = App.view;
+    if (v !== 'play') closeCardCat();   /* v73: 카드 화면을 벗어나면 전체 보기 팝업도 닫기 */
     el.viewHome.hidden = v !== 'home';
     el.viewPlay.hidden = v !== 'play';
     el.viewTabata.hidden = v !== 'tabata';
@@ -869,6 +876,7 @@
 
   /* 뒤로가기 요청(탑-레프트 버튼 · 브랜드 · Esc) → history 기록으로 되돌아갑니다 */
   function goBack() {
+    if (CardCat.open) { closeCardCat(); return; }
     if (Cat.open) { closeDodgeCatalog(); return; }
     if (el.sndModal && el.sndModal.classList.contains('show')) { closeSnd(); return; }
     if (el.wgScoreModal && !el.wgScoreModal.hidden) { wordScoreClose(); return; }
@@ -3579,6 +3587,201 @@
     Sfx.unlock();
     Sfx.tap();
     return true;
+  }
+
+  /* =========================================================
+   * 📋 전체 보기 (카드 도감 · v73) — 서킷·줄넘기 카드 전체를 난이도별로
+   *   · 카드 화면 위 설정 줄의 작은 [📋 전체 보기] 버튼 하나로 여는 로컬 팝업 (홈 화면은 그대로)
+   *   · 탭: 전체 · 초급 · 중급 · 상급 (개수 표시)
+   *   · 그림 있는 종목: EX_FRAMES 데이터 그대로 애니메이션 (보이는 카드만 · 닫으면 타이머 정리)
+   *   · 줄넘기 중급·상급: 그림 없이 큰 글씨 (실제 카드 화면과 같은 모양)
+   *   · 카드를 콕 누르면 한 장 크게 보기 (← 목록으로 돌아오기)
+   *   · 폰↔PC 연동·카드 상태와 무관 (발행 없음 · 닫기: ✕ 닫기 / 바깥 탭 / Esc / 뒤로가기)
+   * ======================================================= */
+  var CardCat = { open: false, mode: 'circuit', diff: 'all', detailId: '', timer: 0, io: null };
+
+  function cardCatTierBadges(e, allTiers) {
+    var ids = (allTiers || CardCat.diff === 'all')
+      ? ((e.tiers && e.tiers.length) ? e.tiers : [e.tier])
+      : [e.tier];
+    return ids.map(function (id) {
+      var d = C.difficultyById(id) || C.difficultyById(e.tier) || C.DIFFICULTIES[1];
+      return '<span class="cp-cat-tier tier-' + d.id + '">' + d.emoji + ' ' + d.label + '</span>';
+    }).join('');
+  }
+
+  /* 카드 한 장 HTML — 실제 카드의 분류 색(--tint/--acc)과 같은 느낌 */
+  function cardCatItemHTML(e, allTiers) {
+    var rope = CardCat.mode === 'rope';
+    var frames = EX_FRAMES[e.id];
+    var art = frames ? frames[0] : (EX_ART[e.id] || '');
+    var hasArt = !!art;
+    var top = '<span class="cp-cat-top">' + cardCatTierBadges(e, allTiers) +
+      (e.boss ? '<span class="cp-cat-boss">🔥 BOSS</span>' : '') + '</span>';
+    var img = hasArt
+      ? '<img class="cp-cat-img" src="' + art + '"' + frameAttr(e.id) + ' alt="' + esc(e.name) + '"' +
+        ' width="512" height="512" loading="lazy" decoding="async" draggable="false">'
+      : '';
+    var stage, mid = '';
+    if (rope) {
+      if (hasArt) {
+        stage = '<span class="cp-cat-stage has-art"><b class="cp-cat-name">' + esc(e.name) + '</b>' + img + '</span>';
+      } else {
+        stage = '<span class="cp-cat-stage rope-text"><b class="cp-cat-name' + nameLenClass(e.name) + '">' + esc(e.name) + '</b></span>';
+      }
+    } else {
+      stage = '<span class="cp-cat-stage">' + (hasArt ? img : '<span class="cp-cat-emoji" aria-hidden="true">' + esc(e.emoji || '🥋') + '</span>') + '</span>';
+      mid = '<b class="cp-cat-name">' + esc(e.name) + '</b>';
+    }
+    var foot = '<span class="cp-cat-foot">' +
+      (e.target ? '<span class="cp-cat-target"><b>' + e.amount + '</b><small>' + esc(e.unit) + '</small></span>' : '') +
+      '<span class="cp-cat-tip">' + esc(e.tip) + '</span>' +
+    '</span>';
+    return '<button type="button" class="cp-cat-item cat-' + e.cat + (e.boss ? ' boss' : '') + '"' +
+      ' data-cat-id="' + esc(e.id) + '" data-cat-tier="' + esc(e.tier) + '"' +
+      ' aria-label="' + esc(e.name) + ' 자세히 보기">' + top + stage + mid + foot + '</button>';
+  }
+
+  function renderCardCat() {
+    if (!el.cpCatalog) return;
+    var mode = App.mode === 'rope' ? 'rope' : 'circuit';
+    CardCat.mode = mode;
+    el.cpCatalog.dataset.mode = mode;
+    var deck = activeDeck();
+    var counts = C.catalogCounts(mode, deck);
+    ['all', 'beginner', 'intermediate', 'advanced'].forEach(function (k) {
+      var n = el.cpCatalog.querySelector('[data-cat-n="' + k + '"]');
+      if (n) n.textContent = String(counts[k] || 0);
+    });
+    $$('#cpCatTabs .cp-cat-tab').forEach(function (b) {
+      var on = b.dataset.catDiff === CardCat.diff;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var list = C.catalogFor(mode, CardCat.diff, deck);
+    var detail = null;
+    if (CardCat.detailId) {
+      for (var i = 0; i < list.length; i++) if (list[i].id === CardCat.detailId) { detail = list[i]; break; }
+      if (!detail) CardCat.detailId = '';
+    }
+    if (el.cpCatBack) el.cpCatBack.hidden = !detail;
+    if (detail) {
+      if (el.cpCatTitle) el.cpCatTitle.textContent = '📋 ' + detail.name;
+      el.cpCatGrid.classList.add('is-detail');
+      el.cpCatGrid.innerHTML = '<div class="cp-cat-detail">' + cardCatItemHTML(detail, true) +
+        '<p class="cp-cat-detail-hint">← 목록을 누르면 전체 카드로 돌아가요</p></div>';
+    } else {
+      var tabDiff = CardCat.diff === 'all' ? null : C.difficultyById(CardCat.diff);
+      if (el.cpCatTitle) {
+        el.cpCatTitle.textContent = '📋 전체 보기 · ' + (mode === 'rope' ? '줄넘기' : '서킷 트레이닝') +
+          (tabDiff ? ' · ' + tabDiff.label : '') + ' (' + list.length + ')';
+      }
+      el.cpCatGrid.classList.remove('is-detail');
+      el.cpCatGrid.innerHTML = list.map(function (e) { return cardCatItemHTML(e, false); }).join('');
+    }
+    if (el.cpCatScroll) el.cpCatScroll.scrollTop = 0;
+    cardCatObserve();
+  }
+
+  /* 팝업 안에서 지금 보이는 그림만 애니메이션·미리받기 (IntersectionObserver · 팝업 닫으면 해제) */
+  function cardCatObserve() {
+    if (CardCat.io) { try { CardCat.io.disconnect(); } catch (e) {} CardCat.io = null; }
+    if (!CardCat.open || !el.cpCatGrid) return;
+    var imgs = el.cpCatGrid.querySelectorAll('img.cp-cat-img');
+    if (!imgs.length) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      for (var i = 0; i < imgs.length; i++) imgs[i]._cpCatVis = true;
+      return;
+    }
+    CardCat.io = new IntersectionObserver(function (entries) {
+      for (var j = 0; j < entries.length; j++) entries[j].target._cpCatVis = !!entries[j].isIntersecting;
+    }, { root: el.cpCatScroll, rootMargin: '160px 0px' });
+    for (var k = 0; k < imgs.length; k++) CardCat.io.observe(imgs[k]);
+  }
+
+  function cardCatTick() {
+    if (!CardCat.open || document.hidden || !el.cpCatGrid) return;
+    var now = Date.now();
+    var imgs = el.cpCatGrid.querySelectorAll('img.cp-cat-img[data-frames]');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (!img._cpCatVis) continue;
+      var frames = framesOf(img);
+      if (frames.length < 2) continue;
+      for (var k = 0; k < frames.length; k++) { if (!FRAME_PRELOAD[frames[k]]) preloadFrame(frames[k]); }
+      var ms = parseInt(img.getAttribute('data-fms'), 10) || EX_FRAME_MS;
+      if (!img._cpNext) { img._cpNext = now + ms; continue; }
+      if (now < img._cpNext) continue;
+      img._cpNext += ms;
+      if (img._cpNext < now) img._cpNext = now + ms;
+      var idx = ((img._cpFrame || 0) + 1) % frames.length;
+      img._cpFrame = idx;
+      if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
+    }
+  }
+
+  function openCardCat() {
+    if (!el.cpCatalog) return false;
+    if (App.view !== 'play' || (App.mode !== 'circuit' && App.mode !== 'rope')) return false;
+    if (CardCat.open) return true;
+    CardCat.open = true;
+    CardCat.mode = App.mode;
+    CardCat.diff = 'all';
+    CardCat.detailId = '';
+    el.cpCatalog.hidden = false;
+    renderCardCat();
+    if (!CardCat.timer) CardCat.timer = setInterval(cardCatTick, FRAME_TICK_MS);
+    Sfx.unlock();
+    Sfx.tap();
+    return true;
+  }
+
+  function closeCardCat() {
+    if (!el.cpCatalog || !CardCat.open) return false;
+    CardCat.open = false;
+    CardCat.detailId = '';
+    if (CardCat.timer) { clearInterval(CardCat.timer); CardCat.timer = 0; }
+    if (CardCat.io) { try { CardCat.io.disconnect(); } catch (e) {} CardCat.io = null; }
+    el.cpCatalog.hidden = true;
+    if (el.cpCatGrid) el.cpCatGrid.innerHTML = '';
+    return true;
+  }
+
+  function showCardCatDetail(id) {
+    if (!CardCat.open) return false;
+    CardCat.detailId = String(id || '');
+    renderCardCat();
+    Sfx.tap();
+    return true;
+  }
+
+  function bindCardCat() {
+    if (el.catOpenBtn) el.catOpenBtn.addEventListener('click', function () { openCardCat(); });
+    if (el.cpCatalog) {
+      el.cpCatalog.addEventListener('click', function (ev) {
+        if (ev.target === el.cpCatalog) closeCardCat();
+      });
+    }
+    if (el.cpCatClose) el.cpCatClose.addEventListener('click', function () { Sfx.unlock(); closeCardCat(); });
+    if (el.cpCatBack) el.cpCatBack.addEventListener('click', function () { Sfx.unlock(); CardCat.detailId = ''; renderCardCat(); });
+    if (el.cpCatTabs) {
+      el.cpCatTabs.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('.cp-cat-tab') : null;
+        if (!b || !b.dataset.catDiff) return;
+        if (CardCat.diff === b.dataset.catDiff && !CardCat.detailId) return;
+        CardCat.diff = b.dataset.catDiff;
+        CardCat.detailId = '';
+        Sfx.unlock(); Sfx.tap();
+        renderCardCat();
+      });
+    }
+    if (el.cpCatGrid) {
+      el.cpCatGrid.addEventListener('click', function (ev) {
+        var it = ev.target && ev.target.closest ? ev.target.closest('.cp-cat-item') : null;
+        if (!it || !it.dataset.catId) return;
+        showCardCatDetail(it.dataset.catId);
+      });
+    }
   }
 
   function cancelDodgeCard() {
@@ -9123,6 +9326,8 @@
         if (ev2.target === el.dodgeCat) closeDodgeCatalog();
       });
     }
+    /* v73: 📋 전체 보기 (카드 도감) */
+    bindCardCat();
     if (el.dodgeGrid) {
       el.dodgeGrid.addEventListener('keydown', function (ev) { dodgeCardKey(el.dodgeGrid, ev); });
     }
@@ -9648,6 +9853,7 @@
       if (e.key === 'Escape') {
         /* ✏️ 이름 고치는 중이면 그 칸만 닫기 (관리 창은 그대로) */
         if (App.editId) { stopEditName(); e.preventDefault(); return; }
+        if (CardCat.open) { closeCardCat(); e.preventDefault(); return; }
         if (Cat.open) { closeDodgeCatalog(); e.preventDefault(); }
         else if (drawPrizeOpen()) { closeDrawPrize(); e.preventDefault(); }
         else if (el.syncModal && el.syncModal.classList.contains('show')) { closeAux('sync'); e.preventDefault(); }
@@ -9657,7 +9863,7 @@
         else if (App.view !== 'home') { goBack(); e.preventDefault(); }
         return;
       }
-      if (typing || el.mgrModal.classList.contains('show') ||
+      if (typing || CardCat.open || el.mgrModal.classList.contains('show') ||
         (el.syncModal && el.syncModal.classList.contains('show')) ||
         (el.songModal && el.songModal.classList.contains('show')) ||
         drawCfgOpen()) return;
@@ -9842,6 +10048,15 @@
     el.dodgeCatTitle = $('#dodgeCatTitle');
     el.dodgeCatBack = $('#dodgeCatBack');
     el.dodgeCatClose = $('#dodgeCatClose');
+    /* v73: 📋 전체 보기 (카드 도감) */
+    el.catOpenBtn = $('#catOpenBtn');
+    el.cpCatalog = $('#cpCatalog');
+    el.cpCatTitle = $('#cpCatTitle');
+    el.cpCatBack = $('#cpCatBack');
+    el.cpCatClose = $('#cpCatClose');
+    el.cpCatTabs = $('#cpCatTabs');
+    el.cpCatScroll = $('#cpCatScroll');
+    el.cpCatGrid = $('#cpCatGrid');
     el.dodgeOv = $('#dodgeOv');
     el.dodgeOvCard = $('#dodgeOvCard');
     el.dodgeOvPoke = $('#dodgeOvPoke');
@@ -10221,6 +10436,58 @@
           editId: App.editId || '',
           deck: activeDeck().map(function (e) { return { id: e.id, name: e.name, art: artSrcOf(e.id), frames: EX_FRAMES[e.id] || [] }; }),
           cards: (App.cards || []).map(function (c) { return { id: c.id, name: c.name, flipped: !!c.flipped }; }),
+          /* 📋 v73 — 전체 보기 (카드 도감) */
+          cardCatalog: (function () {
+            var items = $$('#cpCatGrid .cp-cat-item').map(function (b) {
+              var img = b.querySelector('img.cp-cat-img');
+              var nm = b.querySelector('.cp-cat-name');
+              var tg = b.querySelector('.cp-cat-target');
+              var tp = b.querySelector('.cp-cat-tip');
+              var r = b.getBoundingClientRect();
+              return {
+                id: b.dataset.catId || '', tier: b.dataset.catTier || '',
+                tiers: $$('.cp-cat-tier', b).map(function (t) { return t.textContent.trim(); }),
+                name: nm ? nm.textContent.trim() : '',
+                target: tg ? tg.textContent.replace(/\s+/g, '') : '',
+                tip: tp ? tp.textContent.trim() : '',
+                boss: b.classList.contains('boss'),
+                ropeText: !!b.querySelector('.cp-cat-stage.rope-text'),
+                art: img ? img.getAttribute('src') : '',
+                frames: img ? (img.getAttribute('data-frames') || '').split('|').filter(Boolean) : [],
+                fms: img ? (img.getAttribute('data-fms') || '') : '',
+                vis: img ? !!img._cpCatVis : false,
+                loaded: img ? !!(img.complete && img.naturalWidth > 0) : null,
+                nw: img ? img.naturalWidth : 0,
+                scroll: [b.scrollWidth - b.clientWidth, b.scrollHeight - b.clientHeight],
+                rect: { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }
+              };
+            });
+            var tabs = $$('#cpCatTabs .cp-cat-tab').map(function (b) {
+              return {
+                diff: b.dataset.catDiff || '',
+                text: b.textContent.replace(/\s+/g, ' ').trim(),
+                n: Number((b.querySelector('b') || {}).textContent || 0),
+                on: b.classList.contains('on')
+              };
+            });
+            var box = el.cpCatalog ? el.cpCatalog.querySelector('.cp-cat-card') : null;
+            var br = box ? box.getBoundingClientRect() : null;
+            return {
+              open: CardCat.open, shown: !!(el.cpCatalog && !el.cpCatalog.hidden),
+              mode: CardCat.mode || '', diff: CardCat.diff, detailId: CardCat.detailId || '',
+              hasTimer: !!CardCat.timer, hasIo: !!CardCat.io,
+              title: el.cpCatTitle ? el.cpCatTitle.textContent.trim() : '',
+              backShown: !!(el.cpCatBack && !el.cpCatBack.hidden),
+              btnShown: !!(el.catOpenBtn && el.catOpenBtn.offsetParent !== null),
+              itemCount: items.length, tabs: tabs,
+              gridCols: el.cpCatGrid ? getComputedStyle(el.cpCatGrid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+              gridScroll: el.cpCatGrid ? [el.cpCatGrid.scrollWidth - el.cpCatGrid.clientWidth, el.cpCatGrid.scrollHeight - el.cpCatGrid.clientHeight] : null,
+              gridOverflowX: el.cpCatGrid ? (el.cpCatGrid.scrollWidth - el.cpCatGrid.clientWidth) : 0,
+              docOverflowX: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.body.clientWidth),
+              cardRect: br ? { l: Math.round(br.left), t: Math.round(br.top), r: Math.round(br.right), b: Math.round(br.bottom), w: Math.round(br.width), h: Math.round(br.height) } : null,
+              items: items
+            };
+          })(),
           renamedBar: (el.renamedBar && !el.renamedBar.hidden) ? (el.renamedCount ? el.renamedCount.textContent : '') : '',
           running: Tab.running,
           paused: Tab.paused,
@@ -10746,6 +11013,12 @@
       dodgeCatPick: function (id) { showDodgeCatalogCard(id); return this.state().dodge.catalog; },
       dodgeCatList: function () { Cat.id = ''; renderDodgeCatalog(); return this.state().dodge.catalog; },
       dodgeCatClose: function () { closeDodgeCatalog(); return this.state().dodge.catalog; },
+      /* 검증용(v73): 📋 전체 보기 (카드 도감) 열기·닫기·탭·카드 하나 */
+      cardCatOpen: function () { openCardCat(); return this.state().cardCatalog; },
+      cardCatClose: function () { closeCardCat(); return this.state().cardCatalog; },
+      cardCatDiff: function (diff) { CardCat.diff = C.normalizeDifficulty(diff || 'all'); CardCat.detailId = ''; renderCardCat(); return this.state().cardCatalog; },
+      cardCatPick: function (id) { showCardCatDetail(id); return this.state().cardCatalog; },
+      cardCatList: function () { CardCat.detailId = ''; renderCardCat(); return this.state().cardCatalog; },
       /* 검증용(v31): 몸으로 말해요 타이머를 '지금부터 ms 뒤'로 당깁니다 (임박·종료 경로 확인) */
       wordWarpTimer: function (ms) {
         if (Wg.timer.status !== 'running') return null;

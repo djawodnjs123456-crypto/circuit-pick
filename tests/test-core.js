@@ -2712,6 +2712,69 @@
     sheets: dodgeFreshPC.sheets, vs: dodgeFreshPC.vs
   }).sheets.map(function (s) { return s.title; }), ['🔵 청팀', '🔴 1반', '🔴 2반']);
 
+  /* ---------------- 📋 v73: 전체 보기 (카드 도감) ---------------- */
+  var ccCircuit = C.catalogCounts('circuit');
+  var ccRope = C.catalogCounts('rope');
+  eq('v73 도감: 서킷 개수 — 전체 76(고유) · 초급 32 · 중급 30 · 상급 30 (92칸 = 중복 16)',
+    ccCircuit, { all: 76, beginner: 32, intermediate: 30, advanced: 30 });
+  eq('v73 도감: 줄넘기 개수 — 전체 43 · 초급 18 · 중급 9 · 상급 16',
+    ccRope, { all: 43, beginner: 18, intermediate: 9, advanced: 16 });
+
+  var catCAll = C.catalogFor('circuit', 'all');
+  var catCIds = catCAll.map(function (e) { return e.id; });
+  eq('v73 도감: 서킷 전체 탭 = 고유 76종목 (중복 id 0)',
+    [catCAll.length, new Set(catCIds).size], [76, 76]);
+  eq('v73 도감: 서킷 난이도 탭 개수 — 초급 32 · 중급 30 · 상급 30',
+    ['beginner', 'intermediate', 'advanced'].map(function (d) { return C.catalogFor('circuit', d).length; }), [32, 30, 30]);
+  eq('v73 도감: 줄넘기 전체·난이도 탭 개수 — 전체 43 · 초급 18 · 중급 9 · 상급 16 (난이도 중복 0)',
+    [C.catalogFor('rope', 'all').length, C.catalogFor('rope', 'beginner').length, C.catalogFor('rope', 'intermediate').length, C.catalogFor('rope', 'advanced').length],
+    [43, 18, 9, 16]);
+  ok('v73 도감: 줄넘기 43종목은 모두 한 난이도에만 속함 (다중 tier 0)',
+    C.catalogFor('rope', 'all').every(function (e) { return e.tiers.length === 1; }));
+
+  var catFieldsOk = catCAll.every(function (e) {
+    return e.id && e.name && e.tip && e.tier && e.tierLabel && e.tierEmoji && e.cat && e.catLabel &&
+      Array.isArray(e.tiers) && e.tiers.indexOf(e.tier) >= 0 && e.amount > 0 && e.unit &&
+      e.target === (e.amount + e.unit) && typeof e.boss === 'boolean';
+  });
+  ok('v73 도감: 모든 카드 필드 — id·이름·팁·대표 난이도(라벨·이모지)·분류·tiers·목표(amount+unit)·boss', catFieldsOk);
+  var catBad = [];
+  ['beginner', 'intermediate', 'advanced'].forEach(function (d) {
+    C.catalogFor('circuit', d).forEach(function (e) {
+      if (e.tier !== d || e.tierLabel !== C.difficultyById(d).label || e.tierEmoji !== C.difficultyById(d).emoji) catBad.push(e.id + ':' + e.tier);
+    });
+  });
+  eq('v73 도감: 난이도 탭 카드는 전부 그 난이도 tier·라벨·이모지', catBad, []);
+
+  var catJogAll = catCAll.find(function (e) { return e.id === 'jog'; });
+  var catJogInt = C.catalogFor('circuit', 'intermediate').find(function (e) { return e.id === 'jog'; });
+  eq('v73 도감: 두 난이도 종목(제자리 달리기) — 전체 탭은 초급 대표 [🐣 초급·초·중급·30초] · 중급 탭은 [중급·45초]',
+    [catJogAll.tier, catJogAll.tiers, catJogAll.target, catJogInt.tier, catJogInt.tiers, catJogInt.target],
+    ['beginner', ['beginner', 'intermediate'], '30초', 'intermediate', ['beginner', 'intermediate'], '45초']);
+  var catHkAll = catCAll.find(function (e) { return e.id === 'highknee_fast'; });
+  var catHkAdv = C.catalogFor('circuit', 'advanced').find(function (e) { return e.id === 'highknee_fast'; });
+  eq('v73 도감: 중급+상급 종목(빠른 하이니) — 전체 탭은 중급 대표 30회 · 상급 탭은 40회',
+    [catHkAll.tier, catHkAll.target, catHkAdv.tier, catHkAdv.target], ['intermediate', '30회', 'advanced', '40회']);
+  var catRopeAll = C.catalogFor('rope', 'all');
+  var cat2jung = catRopeAll.find(function (e) { return e.id === 'rope_2jung'; });
+  var catToad = catRopeAll.find(function (e) { return e.id === 'rope_toad'; });
+  eq('v73 도감: 줄넘기 — 2중뛰기(중급·10회·BOSS) · 토드(상급·5회) · 전체 탭은 자기 난이도를 대표로',
+    [cat2jung.tier, cat2jung.tierLabel, cat2jung.target, cat2jung.boss, catToad.tier, catToad.tierLabel, catToad.target],
+    ['intermediate', '중급', '10회', true, 'advanced', '상급', '5회']);
+  eq('v73 도감: 서킷 BOSS 표시 — 전체 탭 BOSS 8종목',
+    catCAll.filter(function (e) { return e.boss; }).map(function (e) { return e.name; }),
+    ['버피테스트', '점프 스쿼트', '드롭 스쿼트', '손 짚고 앞으로 걷기', '박수 팔굽혀펴기', '힌두 푸쉬업', '플랭크 다리 벌려 뛰기', 'V자 윗몸 일으키기']);
+
+  var catOff = C.buildDeck({ mode: 'circuit', disabled: ['jog'] });
+  eq('v73 도감: 꺼 둔 종목은 도감에서도 빠짐 (제자리 달리기 끄기 → 초급 31 · 전체 75)',
+    [C.catalogCounts('circuit', catOff).beginner, C.catalogCounts('circuit', catOff).all,
+      C.catalogFor('circuit', 'all', catOff).some(function (e) { return e.id === 'jog'; })],
+    [31, 75, false]);
+  var catRenamed = C.buildDeck({ mode: 'circuit', names: { jog: '달리기' } });
+  eq('v73 도감: 바꾼 이름이 도감에도 반영 (제자리 달리기 → 달리기)',
+    C.catalogFor('circuit', 'all', catRenamed).find(function (e) { return e.id === 'jog'; }).name, '달리기');
+  eq('v73 도감: 난이도 생략 시 전체 탭 (줄넘기 43)', C.catalogFor('rope').length, 43);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

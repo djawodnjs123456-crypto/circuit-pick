@@ -856,6 +856,88 @@
   }
 
   /* =========================================================
+   * 5-3. 📋 전체 보기 (카드 도감) — v73
+   *   지금 덱(buildDeck 결과)을 난이도별 목록으로 나눠 돌려줍니다. (그림·애니메이션은 app.js 담당)
+   *   · catalogCounts(mode, deck) — 전체(고유 종목)/초급/중급/상급 칸수
+   *   · catalogFor(mode, difficulty, deck) — 탭에 보여 줄 종목 배열
+   *       'all' → 고유 종목 한 번씩 (가장 낮은 난이도를 대표 tier·목표로)
+   *       'beginner'/'intermediate'/'advanced' → 그 난이도 칸 그대로 (초급 32·중급 30·상급 30)
+   * ======================================================= */
+  var TIER_ORDER = ['beginner', 'intermediate', 'advanced'];
+  var TIER_ID_TO_KEY = { beginner: 'b', intermediate: 'i', advanced: 'a' };
+
+  function catalogTiersOf(ex) {
+    var out = [];
+    if (!ex || !ex.t) return out;
+    for (var i = 0; i < TIER_ORDER.length; i++) {
+      var k = TIER_ID_TO_KEY[TIER_ORDER[i]];
+      if (ex.t[k] && ex.t[k].n > 0) out.push(TIER_ORDER[i]);
+    }
+    return out;
+  }
+
+  function catalogEntry(ex, tierId, target, tiers) {
+    var d = difficultyById(tierId) || difficultyById(DEFAULT_DIFFICULTY);
+    var cat = categoryById(ex.cat);
+    var t = target || null;
+    return {
+      id: ex.id,
+      name: ex.name,
+      emoji: ex.emoji || (cat.id === 'rope' ? '🪢' : '🥋'),
+      cat: cat.id, catLabel: cat.label, catIcon: cat.icon, catColor: cat.color,
+      tier: d.id, tierKey: d.key, tierLabel: d.label, tierEmoji: d.emoji,
+      tiers: tiers || catalogTiersOf(ex),
+      amount: t ? t.n : 0,
+      unit: t ? t.u : '회',
+      target: t ? (t.n + t.u) : '',
+      tip: ex.tip || DEFAULT_TIPS[cat.id] || '정확한 자세로, 호흡은 편하게',
+      boss: !!ex.boss,
+      custom: !!ex.custom
+    };
+  }
+
+  function catalogCounts(mode, deck) {
+    var src = deck || buildDeck({ mode: mode });
+    var all = deckFor('all', src);
+    var seen = {}, unique = 0;
+    for (var i = 0; i < all.length; i++) {
+      if (seen[all[i].id]) continue;
+      seen[all[i].id] = 1;
+      unique++;
+    }
+    return {
+      all: unique,
+      beginner: deckFor('beginner', src).length,
+      intermediate: deckFor('intermediate', src).length,
+      advanced: deckFor('advanced', src).length
+    };
+  }
+
+  function catalogFor(mode, difficulty, deck) {
+    var src = deck || buildDeck({ mode: mode });
+    var diff = normalizeDifficulty(difficulty || 'all');
+    var out = [];
+    if (diff === 'all') {
+      var seen = {};
+      deckFor('all', src).forEach(function (ex) {
+        if (seen[ex.id]) return;
+        seen[ex.id] = 1;
+        var tiers = catalogTiersOf(ex);
+        var primary = tiers[0] || DEFAULT_DIFFICULTY;
+        var key = TIER_ID_TO_KEY[primary];
+        out.push(catalogEntry(ex, primary, ex.t ? ex.t[key] : null, tiers));
+      });
+      return out;
+    }
+    var d = difficultyById(diff) || difficultyById(DEFAULT_DIFFICULTY);
+    deckFor(d.id, src).forEach(function (ex) {
+      var t = ex.t ? ex.t[d.key] : null;
+      out.push(catalogEntry(ex, d.id, t, catalogTiersOf(ex)));
+    });
+    return out;
+  }
+
+  /* =========================================================
    * 6. 서킷 타이머
    * ======================================================= */
   function buildTimerStations(cardCount, workSec, restSec) {
@@ -4196,6 +4278,9 @@
     targetLabel: targetLabel,
     makeCustomExercise: makeCustomExercise,
     buildDeck: buildDeck,
+    /* 📋 v73 — 전체 보기(카드 도감) */
+    catalogCounts: catalogCounts,
+    catalogFor: catalogFor,
     NAME_MAX: NAME_MAX,
     normalizeExerciseName: normalizeExerciseName,
     checkExerciseName: checkExerciseName,

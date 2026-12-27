@@ -2775,6 +2775,26 @@
     C.catalogFor('circuit', 'all', catRenamed).find(function (e) { return e.id === 'jog'; }).name, '달리기');
   eq('v73 도감: 난이도 생략 시 전체 탭 (줄넘기 43)', C.catalogFor('rope').length, 43);
 
+  /* ---------------- v74: 줄넘기 중급 9종목 4컷 그림 (공식 용어 기준 팁 정리) ---------------- */
+  var v74Ids = ['rope_2jung', 'rope_dswing', 'rope_co', 'rope_cc', 'rope_so', 'rope_sc', 'rope_dc', 'rope_15so', 'rope_15sc'];
+  var ropeById = {};
+  C.ROPE_DECK.forEach(function (e) { ropeById[e.id] = e; });
+  eq('v74 중급: 9종목 모두 덱에 있고 중급(i) 목표 있음', v74Ids.filter(function (id) { return !ropeById[id] || !ropeById[id].t || !ropeById[id].t.i; }), []);
+  eq('v74 중급: 공식 용어 기준 팁 9줄 (S=옆 스윙 · O=양발모아 · C=엇걸어)', v74Ids.map(function (id) { return ropeById[id].tip; }), [
+    '높이 뛰어 한 번에 두 바퀴', '한쪽으로 두 번씩, 8자 스윙', '한 번 뛰어 엇걸어 → 풀어 두 바퀴', '엇걸은 채로 한 번에 두 바퀴',
+    '옆 스윙 후 가볍게 앞으로 넘기', '옆 스윙 후 엇걸어 넘기', '손 바꿔 가며 엇걸어 두 바퀴', '한 번 뛰며 스윙 → 앞으로 넘기', '한 번 뛰며 스윙 → 엇걸어 넘기']);
+  eq('v74 중급: 옛 잘못된 팁(옆 교차 · 교차 스텝 · 1.5박 · 팔 교차 정확히) 0', v74Ids.filter(function (id) {
+    return /옆 교차|교차 스텝|교차 자세|1\.5박|팔 교차 정확히|더블 교차/.test(ropeById[id].tip);
+  }), []);
+  eq('v74 중급: 이름·목표 횟수·BOSS 그대로 (2중뛰기·DC 만 BOSS 10회)', v74Ids.map(function (id) {
+    var e = ropeById[id]; return [e.name, e.t.i.n, e.t.i.u, !!e.boss];
+  }), [
+    ['2중뛰기', 10, '회', true], ['더블스윙', 15, '회', false], ['CO', 15, '회', false], ['CC', 15, '회', false],
+    ['SO', 15, '회', false], ['SC', 15, '회', false], ['DC', 10, '회', true], ['1.5중 SO', 10, '회', false], ['1.5중 SC', 10, '회', false]]);
+  eq('v74 중급: 줄넘기 덱 43 · 중급 9 그대로 (도감 탭 43/18/9/16)',
+    [C.ROPE_DECK.length, C.catalogCounts('rope').all, C.catalogCounts('rope').beginner, C.catalogCounts('rope').intermediate, C.catalogCounts('rope').advanced],
+    [43, 43, 18, 9, 16]);
+
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });
   if (isNode) {

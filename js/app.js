@@ -139,7 +139,19 @@
        · rope_fswing(앞흔들어뛰기) = 3/4 옆모습 [fswing_1 ★오른발 뒤로 접기(뒤꿈치 엉덩이 쪽·줄 발밑) → fswing_2 ★오른발 앞으로 툭 차기(줄 머리 위 아치) → fswing_3 = _1 정확한 좌우 미러(왼발 뒤로 접기) → fswing_4 = _2 미러(왼발 앞으로 툭)]
        · rope_sswing(옆흔들어뛰기) = 정면 [sswing_1 ★오른쪽 다리 옆으로 쭉 뻗기(발끝 아래·줄 발밑) → lrspread_2 모아(공중·머리 위 줄) → sswing_3 = _1 정확한 미러(왼쪽 다리 옆으로) → lrspread_2 모아]
        · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 [backmoa_1 ★오른발 뒤로 접기(뒤꿈치 엉덩이 쪽·줄 발밑) → fbmove_2 양발 모아 공중(머리 위 줄) → backmoa_3 = _1 정확한 미러(왼발 뒤로 접기) → backmoa_4 = fbmove_2 정확한 미러(왼쪽 보기 공중·머리 위 줄)]
-       · 컷당 400ms 그대로 · rope_slow/rope_fast 700ms/240ms 그대로 */
+       · 컷당 400ms 그대로 · rope_slow/rope_fast 700ms/240ms 그대로
+       v74 (Patch 1.0.74): 줄넘기 중급 9종목 4컷 그림 — 공식 용어 기준 (O=양발모아 · C=엇걸어 · S=옆 스윙 0.5중)
+       · new master 1장: raw_v74/front_crossarms_over_v1 (팔 X 교차 + 청록 줄 머리 위 아치 + 공중) → cross_over_air / 미러 cross_over_air_L
+       · 기존 승인 마스터 공중 재정렬(hop 14 = 발바닥 420 · 2중뛰기만 hop 24 = 410): cross_under_air · open_under_air · swing_right_air(미러 swing_left_air) · open_over_hi · open_under_hi
+       · rope_2jung(2중뛰기·300ms) = [open_under_hi 공중 발밑 → open_over_hi 공중 머리 위 → 반복] — 착지 없이 공중에서 두 바퀴(OO)
+       · rope_dswing(더블스윙·280ms) = 8컷 순환 [dswing_1 오른쪽 아래 → _2 오른쪽 위 → _1 → _2 → _3 왼쪽 아래 → _4 왼쪽 위 → _3 → _4] — 한 방향 2번씩(8자 변형)
+       · rope_co(CO·400ms) = [co_1 공중 팔 X + 발밑(C) → co_2 공중 팔 X + 머리 위(C) → co_3 공중 팔 펴고 머리 위(O) → co_4 공중 팔 펴고 발밑(O)] — 엇걸어 풀어 이중뛰기
+       · rope_cc(CC·400ms) = [cc_1 공중 팔 X 발밑 → cc_2 공중 팔 X 머리 위 → 반복] — 두 바퀴 내내 엇걸어 이중뛰기
+       · rope_so(SO·400ms) = [so_1 서서 오른쪽 옆 스윙 → so_2 공중 팔 펴고 발밑 → so_3 서서 왼쪽 옆 스윙 → so_4 공중 팔 펴고 발밑] — 스윙 오픈(2박)
+       · rope_sc(SC·400ms) = [sc_1 서서 오른쪽 옆 스윙 → sc_2 공중 팔 X 발밑 → sc_3 서서 왼쪽 옆 스윙 → sc_4 공중 팔 X 발밑] — 스윙 크로스(2박)
+       · rope_dc(DC·300ms) = [dc_1 공중 팔 X 왼손 위 발밑 → dc_2 왼손 위 머리 위 → dc_3 오른손 위(미러) 발밑 → dc_4 오른손 위 머리 위] — 더블크로스 이중뛰기(손 바꿔 가며)
+       · rope_15so(1.5중 SO·400ms) = [15so_1 공중 오른쪽 옆 스윙 → 15so_2 공중 팔 펴고 머리 위 → 15so_3 공중 팔 펴고 발밑 → 15so_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+오픈
+       · rope_15sc(1.5중 SC·400ms) = [15sc_1 공중 오른쪽 옆 스윙 → 15sc_2 공중 팔 X 머리 위 → 15sc_3 공중 팔 X 발밑 → 15sc_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+크로스 */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -157,9 +169,20 @@
     rope_slow: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_up_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_up_2.webp'],
     rope_fast: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_up_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_up_2.webp'],
     rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_3.webp', 'img/ex/rope_reverse_4.webp'],
-    rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
+    rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp'],
+    /* v74 (Patch 1.0.74): 줄넘기 중급 9종목 4컷 그림 (42 → 81장 · 중급 9/9) */
+    rope_2jung: ['img/ex/rope_2jung_1.webp', 'img/ex/rope_2jung_2.webp', 'img/ex/rope_2jung_3.webp', 'img/ex/rope_2jung_4.webp'],
+    rope_dswing: ['img/ex/rope_dswing_1.webp', 'img/ex/rope_dswing_2.webp', 'img/ex/rope_dswing_1.webp', 'img/ex/rope_dswing_2.webp', 'img/ex/rope_dswing_3.webp', 'img/ex/rope_dswing_4.webp', 'img/ex/rope_dswing_3.webp', 'img/ex/rope_dswing_4.webp'],
+    rope_co: ['img/ex/rope_co_1.webp', 'img/ex/rope_co_2.webp', 'img/ex/rope_co_3.webp', 'img/ex/rope_co_4.webp'],
+    rope_cc: ['img/ex/rope_cc_1.webp', 'img/ex/rope_cc_2.webp', 'img/ex/rope_cc_3.webp', 'img/ex/rope_cc_4.webp'],
+    rope_so: ['img/ex/rope_so_1.webp', 'img/ex/rope_so_2.webp', 'img/ex/rope_so_3.webp', 'img/ex/rope_so_4.webp'],
+    rope_sc: ['img/ex/rope_sc_1.webp', 'img/ex/rope_sc_2.webp', 'img/ex/rope_sc_3.webp', 'img/ex/rope_sc_4.webp'],
+    rope_dc: ['img/ex/rope_dc_1.webp', 'img/ex/rope_dc_2.webp', 'img/ex/rope_dc_3.webp', 'img/ex/rope_dc_4.webp'],
+    rope_15so: ['img/ex/rope_15so_1.webp', 'img/ex/rope_15so_2.webp', 'img/ex/rope_15so_3.webp', 'img/ex/rope_15so_4.webp'],
+    rope_15sc: ['img/ex/rope_15sc_1.webp', 'img/ex/rope_15sc_2.webp', 'img/ex/rope_15sc_3.webp', 'img/ex/rope_15sc_4.webp']
   };
   /* v73 (Patch 1.0.73): 📋 전체 보기 (카드 도감) — 서킷·줄넘기 카드 전체를 난이도별로 보는 로컬 팝업 · 튜토리얼 단계 추가 · 종목 그림·프레임 변경 없음 */
+  /* v74 (Patch 1.0.74): 줄넘기 중급 9종목 4컷 그림 — 중급 9/9 · 초급 18 + 중급 9 = 27종목 움직이는 4컷 그림 (상급 16은 큰 글씨) */
   var EX_FRAME_MS = 480;
   /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
      v66: 초급 18/18 전부 이 박자.
@@ -168,13 +191,16 @@
   /* v70: 느린스윙은 천천히 · 빠른스윙은 빠르게 — 종목별 컷 간격 (없으면 위 400ms).
      v71: 느린스윙 800 → 700ms (4컷 8자 스윙에 맞춰 조금 더 경쾌하게) · 빠른스윙 240ms 그대로.
      240 은 80ms 배수(FRAME_TICK_MS) · 700 은 80ms 배수는 아니지만 _cpNext 누적 타이머라 평균 700ms(720↔640 교대). */
-  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240 };
+  /* v74: 중급 — 2중뛰기·DC 300ms(빠릿하게) · 더블스윙 280ms(한 방향 2번씩 8컷) · CO·CC·SO·SC·1.5중 SO·SC 400ms(기본) */
+  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300 };
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
     rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,
     rope_moa: 1, rope_untie: 1, rope_fswing: 1, rope_backmoa: 1, rope_sswing: 1,
-    rope_rps: 1, rope_slow: 1, rope_fast: 1, rope_reverse: 1, rope_reversejump: 1
+    rope_rps: 1, rope_slow: 1, rope_fast: 1, rope_reverse: 1, rope_reversejump: 1,
+    rope_2jung: 1, rope_dswing: 1, rope_co: 1, rope_cc: 1, rope_so: 1, rope_sc: 1,
+    rope_dc: 1, rope_15so: 1, rope_15sc: 1
   };
   function frameAttr(id) {
     var f = EX_FRAMES[id];

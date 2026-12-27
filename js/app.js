@@ -134,7 +134,12 @@
        · 옛 fast_1·fast_2·slow_2(웅크린 아치) 3장은 EX_FRAMES·sw 프리캐시에서 빠짐(디스크 파일은 이력용으로 남김)
        v71 (Patch 1.0.71): 느린스윙·빠른스윙 = 진짜 4컷 8자(위·아래) 옆 스윙 — 줄이 위로 올라가는 컷 추가 · rope_*.webp 39장(참조 고유 39)
        · 둘 다 [swing_1 오른쪽 옆/아래 → swing_up_1 ★오른쪽 위(머리 위로 높이 솟는 고리) → swing_2 왼쪽 옆/아래(미러) → swing_up_2 ★왼쪽 위(정확한 미러)]
-       · 컷당 rope_slow 700ms(천천히) · rope_fast 240ms(빠르게) — 700 은 80ms 배수가 아니어도 _cpNext 누적 타이머라 평균 700ms(720↔640 교대) */
+       · 컷당 rope_slow 700ms(천천히) · rope_fast 240ms(빠르게) — 700 은 80ms 배수가 아니어도 _cpNext 누적 타이머라 평균 700ms(720↔640 교대)
+       v72 (Patch 1.0.72): 앞흔들어뛰기(킥스텝) · 옆흔들어뛰기(사이드 스텝) · 뒤들어모아뛰기(컬링 스텝) — 손 흔들기 오류를 한국줄넘기협회 공식 '발 동작'으로 교체 · rope_*.webp 42장(참조 고유 42 · 새 그림 3장 fswing_2·fswing_4·backmoa_4)
+       · rope_fswing(앞흔들어뛰기) = 3/4 옆모습 [fswing_1 ★오른발 뒤로 접기(뒤꿈치 엉덩이 쪽·줄 발밑) → fswing_2 ★오른발 앞으로 툭 차기(줄 머리 위 아치) → fswing_3 = _1 정확한 좌우 미러(왼발 뒤로 접기) → fswing_4 = _2 미러(왼발 앞으로 툭)]
+       · rope_sswing(옆흔들어뛰기) = 정면 [sswing_1 ★오른쪽 다리 옆으로 쭉 뻗기(발끝 아래·줄 발밑) → lrspread_2 모아(공중·머리 위 줄) → sswing_3 = _1 정확한 미러(왼쪽 다리 옆으로) → lrspread_2 모아]
+       · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 [backmoa_1 ★오른발 뒤로 접기(뒤꿈치 엉덩이 쪽·줄 발밑) → fbmove_2 양발 모아 공중(머리 위 줄) → backmoa_3 = _1 정확한 미러(왼발 뒤로 접기) → backmoa_4 = fbmove_2 정확한 미러(왼쪽 보기 공중·머리 위 줄)]
+       · 컷당 400ms 그대로 · rope_slow/rope_fast 700ms/240ms 그대로 */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -145,8 +150,8 @@
     rope_alttwo: ['img/ex/rope_alt_1.webp', 'img/ex/rope_alt_4.webp', 'img/ex/rope_alt_3.webp', 'img/ex/rope_alt_2.webp'],
     rope_moa: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_untie: ['img/ex/rope_untie_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
-    rope_fswing: ['img/ex/rope_fswing_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fswing_3.webp', 'img/ex/rope_fbmove_2.webp'],
-    rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_backmoa_3.webp', 'img/ex/rope_fbmove_2.webp'],
+    rope_fswing: ['img/ex/rope_fswing_1.webp', 'img/ex/rope_fswing_2.webp', 'img/ex/rope_fswing_3.webp', 'img/ex/rope_fswing_4.webp'],
+    rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_backmoa_3.webp', 'img/ex/rope_backmoa_4.webp'],
     rope_sswing: ['img/ex/rope_sswing_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_sswing_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_rps: ['img/ex/rope_rps_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_slow: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_up_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_up_2.webp'],

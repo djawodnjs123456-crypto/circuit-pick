@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v71';
+const CACHE = 'circuitpick-v72';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=71',
-  './js/core.js?v=71',
-  './js/sfx.js?v=71',
-  './js/bgm.js?v=71',
-  './js/app.js?v=71',
-  './tour.js?v=71',
+  './js/word-art.js?v=72',
+  './js/core.js?v=72',
+  './js/sfx.js?v=72',
+  './js/bgm.js?v=72',
+  './js/app.js?v=72',
+  './tour.js?v=72',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -205,6 +205,11 @@ const ASSETS = [
   /* v71 — 느린스윙·빠른스윙 위·아래 4컷 8자 스윙: 새 그림 2장 (rope_swing_up_1 오른쪽 위 · rope_swing_up_2 왼쪽 위 미러 · rope_*.webp 39장) */
   './img/ex/rope_swing_up_1.webp',
   './img/ex/rope_swing_up_2.webp',
+  /* v72 — 앞흔들어뛰기(킥스텝) · 옆흔들어뛰기(사이드 스텝) · 뒤들어모아뛰기(컬링 스텝) 공식 발 동작 4컷 교체:
+     새 그림 3장 (rope_fswing_2 앞으로 툭 · rope_fswing_4 미러 · rope_backmoa_4 공중 미러 · fswing_1·_3·sswing_1·_3·backmoa_1·_3 은 같은 파일명으로 교체 · rope_*.webp 42장) */
+  './img/ex/rope_fswing_2.webp',
+  './img/ex/rope_fswing_4.webp',
+  './img/ex/rope_backmoa_4.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

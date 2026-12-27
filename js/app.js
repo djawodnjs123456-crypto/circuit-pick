@@ -127,7 +127,11 @@
        · rope_backmoa(뒤들어모아뛰기) = 3/4 옆모습 통일 [backmoa_1 ★양 발뒤꿈치 뒤로 접기 + 줄 발밑 → fbmove_2 공중 머리 위 → backmoa_3 옆모습 모아 발밑 → fbmove_2]
        v69 (Patch 1.0.69): 되돌리기·되돌려뛰기 — 사범님 실사 시범 영상 프레임(downloads/reverse_ref/step1~3) 기준으로 4컷 전부 새 그림 교체 · rope_*.webp 37장
        · rope_reverse(되돌리기 · 서서 434) = [reverse_1 ★컷1 왼손 등 뒤(허리)·오른팔 몸 앞 가로질러 왼쪽 옆구리, 줄이 허리를 감음 → reverse_2 ★컷2 왼손 등 뒤 + 오른손 얼굴 바로 앞(눈 높이) 수직으로 감아 올림, 줄이 머리 위로 → reverse_3 컷3 양팔 양옆 위로 활짝 펴며 풀기, 줄 머리 위 아치 → reverse_4 = 컷2 정확한 좌우 미러(오른손 등 뒤 + 왼손 얼굴 앞)]
-       · rope_reversejump(되돌려뛰기 · 공중 −18px=416 · 무릎 살짝 굽힘) = 되돌리기와 같은 4컷 손동작을 뛰면서 [reversejump_1 가로질러 허리 → reversejump_2 ★얼굴 앞 수직 올림 → reversejump_3 양팔 활짝 → reversejump_4 미러] */
+       · rope_reversejump(되돌려뛰기 · 공중 −18px=416 · 무릎 살짝 굽힘) = 되돌리기와 같은 4컷 손동작을 뛰면서 [reversejump_1 가로질러 허리 → reversejump_2 ★얼굴 앞 수직 올림 → reversejump_3 양팔 활짝 → reversejump_4 미러]
+       v70 (Patch 1.0.70): 가위바위보뛰기 · 느린스윙 · 빠른스윙 — 사범님 실전 동작 기준으로 교체 · rope_*.webp 37장(참조 고유 37)
+       · rope_rps(가위바위보뛰기) = [rps_1 ★컷1 앞뒤 벌려(3/4 앞모습, 한 발 앞·한 발 뒤) → lrspread_2 컷2 모아(공중·줄 머리 위) → lrspread_1 컷3 좌우 벌려(줄 발밑) → lrspread_2 컷4 모아(공중·줄 머리 위)]
+       · rope_slow(느린스윙 · 컷당 800ms 천천히) · rope_fast(빠른스윙 · 컷당 240ms 빠르게) = 같은 양손 모아 옆 스윙 2컷 반복 [swing_1 오른쪽 옆 고리 ↔ swing_2 = 정확한 좌우 미러(왼쪽 옆 고리)]
+       · 옛 fast_1·fast_2·slow_2(웅크린 아치) 3장은 EX_FRAMES·sw 프리캐시에서 빠짐(디스크 파일은 이력용으로 남김) */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -141,9 +145,9 @@
     rope_fswing: ['img/ex/rope_fswing_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fswing_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_backmoa_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_sswing: ['img/ex/rope_sswing_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_sswing_3.webp', 'img/ex/rope_lrspread_2.webp'],
-    rope_rps: ['img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_lrspread_2.webp'],
-    rope_slow: ['img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp', 'img/ex/rope_lrspread_3.webp', 'img/ex/rope_slow_2.webp'],
-    rope_fast: ['img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp', 'img/ex/rope_fast_1.webp', 'img/ex/rope_fast_2.webp'],
+    rope_rps: ['img/ex/rope_rps_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp'],
+    rope_slow: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp'],
+    rope_fast: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp'],
     rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_3.webp', 'img/ex/rope_reverse_4.webp'],
     rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
   };
@@ -152,6 +156,9 @@
      v66: 초급 18/18 전부 이 박자.
      400·480 모두 80ms 배수 → 타이머 하나로 80ms 마다 확인하고 그림마다 자기 박자(_cpNext)에 맞춰 바꿉니다. */
   var ROPE_FRAME_MS = 400;
+  /* v70: 느린스윙은 천천히 · 빠른스윙은 빠르게 — 종목별 컷 간격 (없으면 위 400ms).
+     800·240 모두 80ms 배수(FRAME_TICK_MS) → 타이머 하나로 정확히 맞춰 바뀝니다. */
+  var ROPE_FRAME_MS_BY_ID = { rope_slow: 800, rope_fast: 240 };
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
@@ -162,7 +169,8 @@
   function frameAttr(id) {
     var f = EX_FRAMES[id];
     if (!f) return '';
-    return ' data-frames="' + f.join('|') + '"' + (ROPE_FRAME_IDS[id] ? ' data-fms="' + ROPE_FRAME_MS + '"' : '');
+    var ms = ROPE_FRAME_MS_BY_ID[id] || (ROPE_FRAME_IDS[id] ? ROPE_FRAME_MS : 0);
+    return ' data-frames="' + f.join('|') + '"' + (ms ? ' data-fms="' + ms + '"' : '');
   }
   function artSrcOf(id) {
     var f = EX_FRAMES[id];

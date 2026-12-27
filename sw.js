@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v69';
+const CACHE = 'circuitpick-v70';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=69',
-  './js/core.js?v=69',
-  './js/sfx.js?v=69',
-  './js/bgm.js?v=69',
-  './js/app.js?v=69',
-  './tour.js?v=69',
+  './js/word-art.js?v=70',
+  './js/core.js?v=70',
+  './js/sfx.js?v=70',
+  './js/bgm.js?v=70',
+  './js/app.js?v=70',
+  './tour.js?v=70',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -181,8 +181,6 @@ const ASSETS = [
   './img/ex/rope_twist_4.webp',
   /* v66 — 줄넘기 초급 나머지 10종목 완성: 새 그림 13장 (초급 18/18 · rope_*.webp 32장) */
   './img/ex/rope_backmoa_1.webp',
-  './img/ex/rope_fast_1.webp',
-  './img/ex/rope_fast_2.webp',
   './img/ex/rope_fswing_1.webp',
   './img/ex/rope_fswing_3.webp',
   './img/ex/rope_reverse_1.webp',
@@ -191,7 +189,6 @@ const ASSETS = [
   './img/ex/rope_reversejump_2.webp',
   './img/ex/rope_reversejump_3.webp',
   './img/ex/rope_reversejump_4.webp',
-  './img/ex/rope_slow_2.webp',
   './img/ex/rope_sswing_1.webp',
   './img/ex/rope_sswing_3.webp',
   './img/ex/rope_untie_1.webp',
@@ -200,6 +197,11 @@ const ASSETS = [
   /* v69 — 되돌리기·되돌려뛰기 사범님 실사 영상 기준 4컷 교체: 새 그림 2장 (rope_reverse_3·rope_reverse_4 · 1~4 교체 · rope_*.webp 37장) */
   './img/ex/rope_reverse_3.webp',
   './img/ex/rope_reverse_4.webp',
+  /* v70 — 가위바위보뛰기(앞뒤 벌려) · 느린/빠른스윙(양손 모아 옆 스윙) 교체: 새 그림 3장 (rope_rps_1·rope_swing_1·rope_swing_2)
+     · 더 이상 쓰지 않는 옛 fast_1·fast_2·slow_2 3장은 프리캐시에서 제외 (참조 rope_*.webp 37장 그대로) */
+  './img/ex/rope_rps_1.webp',
+  './img/ex/rope_swing_1.webp',
+  './img/ex/rope_swing_2.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

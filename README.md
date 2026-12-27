@@ -51,7 +51,7 @@
 - **v50: 17세트 전부 '위치·크기 0px 고정'** — 컷마다 머리 중심 X=240 · 머리 크기(√면적 ±1.2% 이내) · 바닥선 y=450 을 맞췄고, 좌우 대칭 7세트는 기준 컷을 중심선(x=240) 기준 **완전 좌우 반전**해 머리 X·Y·크기·발 앵커 드리프트가 0px 입니다. 자세가 바뀌는 컷(스쿼트·스쿼트 점프·윗몸 말아올리기 등)에서 머리 높이가 달라지는 것은 동작 자체이며, 캐릭터 크기와 바닥 접촉점은 그대로입니다.
 - **정적 홀드 6종(기마 서기 버티기·무릎 대고 플랭크·한 발 들고 균형 잡기·제자리 쪼그려 앉아 버티기·무릎 들고 버티기·엎드려 손 떼고 가슴 들기)** 과 **플랭크**는 동작 없이 한 장(1컷) 고정 그림입니다.
 - 어려운 종목은 **🔥 BOSS 카드** — 샴페인골드 테두리와 홀로그램 시트, 금빛 `🔥 BOSS` 리본.
-- **줄넘기 모드**는 청록(teal) 카드입니다. **v66부터 초급 18/18 종목**(모아뛰기 · 앞뒤이동 · 좌우이동 · 트위스트 · 앞뒤벌려모아 · 좌우벌려모아 · 좌우벌려교차 · 번갈아 · 엇걸어풀어 · 번갈아두박자 · 앞흔들어 · 뒤들어모아 · 옆흔들어 · 가위바위보 · 느린스윙 · 빠른스윙 · 되돌리기 · 되돌려뛰기)은 이름(위) + **줄이 머리 위 ↔ 발밑으로 도는 4컷 애니메이션**(컷당 `400ms`, 이름은 그대로)으로 나오고, 중급 9 + 상급 16 = 나머지 25종목은 그림 없이 **큰 기술 이름 + 목표 + 팁**만 깔끔하게 나옵니다(빈 그림·깨진 이미지 없음).
+- **줄넘기 모드**는 청록(teal) 카드입니다. **v66부터 초급 18/18 종목**(모아뛰기 · 앞뒤이동 · 좌우이동 · 트위스트 · 앞뒤벌려모아 · 좌우벌려모아 · 좌우벌려교차 · 번갈아 · 엇걸어풀어 · 번갈아두박자 · 앞흔들어 · 뒤들어모아 · 옆흔들어 · 가위바위보 · 느린스윙 · 빠른스윙 · 되돌리기 · 되돌려뛰기)은 이름(위) + **줄이 머리 위 ↔ 발밑으로 도는 4컷 애니메이션**(컷당 `400ms`, 이름은 그대로 · v70부터 `느린스윙` `800ms` · `빠른스윙` `240ms` 로 속도가 다름)으로 나오고, 중급 9 + 상급 16 = 나머지 25종목은 그림 없이 **큰 기술 이름 + 목표 + 팁**만 깔끔하게 나옵니다(빈 그림·깨진 이미지 없음).
 
 ### 카드 한 장만 다시 뽑기
 
@@ -142,6 +142,16 @@
 - 방 번호는 이 기기에 저장돼 앱을 다시 열면 **자동으로 다시 연결**됩니다. `🔌 연결 끊기`로 언제든 단독으로 돌아갑니다.
 - 소리는 각 기기에서 나므로, 한쪽 소리는 상단 **🔊** 버튼으로 끄면 됩니다(TTS·음악·효과음 모두 꺼짐).
 - 저장 위치는 이 앱이 쓰는 무료 Firebase Realtime Database의 `dojangs/cp_{방번호}` 입니다(스마트킥·태권체크 PRO와 같은 서버).
+- **v70 · 🪢 가위바위보뛰기 · 느린스윙 · 빠른스윙 실전 동작 교체 (`Patch 1.0.70`)**
+  - **배경**: 사용자가 문의 카드 화면 캡처와 함께 "가위바위보 뛰기는 앞뒤벌렸다가 모으고 좌우벌렸다 모으는 동작이야 그리고 스윙동작은 손을 모으고 양옆으로 스윙하는거야 잘보고한거맞아?" → v66에서 `rope_rps`가 `lrspread` 그림을 그대로 빌려 쓰고 `rope_fast`·`rope_slow`도 웅크린 아치/큰 아치 그림이어서 실제 동작과 달랐다. 이어서 "느린스윙은 천천히고 빠른스윙은 빠르게야" → **같은 양옆 스윙 그림에 속도 차이**를 넣었다.
+  - **`rope_rps`(`가위바위보뛰기`)** 4컷: `[rope_rps_1 ★컷1 앞뒤 벌려(3/4 앞모습, 한 발 앞·한 발 뒤, 줄 발밑 U) → rope_lrspread_2 컷2 모아(공중·줄 머리 위) → rope_lrspread_1 컷3 좌우 벌려(줄 발밑) → rope_lrspread_2 컷4 모아(공중·줄 머리 위)]` — 컷 2·4(모아)와 컷 3(좌우 벌려)은 기존 승인 그림 재사용, 컷 1만 새 그림.
+  - **`rope_slow`(`느린스윙`) · `rope_fast`(`빠른스윙`)** 4컷: 둘 다 같은 **양손 모아 옆 스윙** 2컷 반복 `[rope_swing_1 오른쪽 옆 고리 ↔ rope_swing_2 = 정확한 좌우 미러(왼쪽 옆 고리)]` — 두 손을 몸 앞(배)에 모아 두 손잡이를 함께 쥐고, 청록 줄 고리가 몸 오른쪽 ↔ 왼쪽 옆으로 크게 돈다.
+  - **속도 차이 (v70 신규)**: `js/app.js` `ROPE_FRAME_MS_BY_ID = { rope_slow: 800, rope_fast: 240 }` — 그림마다 `data-fms` 로 박자를 붙이는 기존 타이머(v65)를 그대로 써서 **느린스윙 800ms/컷(4컷 3.2초) · 빠른스윙 240ms/컷(4컷 0.96초)** — 3.3배 차이. 나머지 줄넘기 400ms·회로 480ms 그대로.
+  - **새 마스터 2장** (`handoffs/work_rope_sample/raw_v70/` ← `images --edit`(캐릭터 마스터 `raw_v65/front_together_under_v1.png` · `raw_v65/side_spread_under_v1.png` · `raw_v66/front_sswing_1_v1.png` 기반) → `cut_rope_v2.py` 컷아웃 → `scripts/make_rope_v70.py` 정렬): `front_rps_split_under_v4`(3/4 앞모습 앞뒤 벌려) · `front_swing_right_v1`(양손 모아 몸 앞 · 오른쪽 옆 고리).
+  - **새 그림 3장** (`rope_rps_1` · `rope_swing_1` · `rope_swing_2`(미러)) — 더 이상 쓰지 않는 옛 `rope_fast_1`·`rope_fast_2`·`rope_slow_2` 3장은 `EX_FRAMES`·`sw.js` 프리캐시에서 빠짐(디스크 파일은 이력용으로 남김 · v58 방식) → 참조 `img/ex/rope_*.webp` **37장** 그대로 · 총 고유 프레임 **184장** 그대로.
+  - 정렬: 머리 X 240.00 · √면적 PNG 80.00 · WebP 측정 79.47~79.79 · 발바닥 434 · 잘림 0 · 흰 도복 펀치아웃 0 · 수치 `handoffs/work_rope_sample/metrics_v70.json`.
+  - `sw.js` CACHE `circuitpick-v70` · 스크립트 `?v=70` ×6 · 배지 `Patch 1.0.70` · v61 부팅 최적화 그대로 · **v68 `tour.js` 손대지 않음**(SHA-256 일치). 단위 **980** / 로컬·라이브 E2E **`verify-v70-rope.py`**(151) 통과.
+  - 시트 `downloads/cp-v70-rps-swing-sheet.png`(새 4컷 비교) · 라이브 `downloads/cp-v70-live-rps-swing.png` · 카드 화면 `downloads/cp-v70-rope-390.png`·`cp-v70-rope-1280.png`.
 - **v69 · 🪢 되돌리기·되돌려뛰기 사범님 실사 영상 기준 4컷 교체 (`Patch 1.0.69`)**
   - **배경**: v67은 `오늘도빡쌤` 영상 기준으로 그렸지만, 사범님이 실제 시범 영상 프레임(`downloads/reverse_ref/step1_cross_side.png` · `step2_face_front.png` · `step3_open_wide.png` · `sheet.jpg`)을 주며 **한 손은 등 뒤(허리), 다른 손은 몸 앞을 가로질러 / 얼굴 바로 앞 수직 / 양팔 활짝**의 3단계 그대로 다시 요청 → 되돌리기·되돌려뛰기 4컷을 전부 새 그림으로 교체(기존 공유 컷 `lrspread_3`·`lrspread_1` 사용 중단).
   - **`rope_reverse`(`되돌리기` — 서서 · 지면 434)** 4컷: `[reverse_1 ★컷1 왼손 등 뒤(허리) + 오른팔 몸 앞 가로질러 왼쪽 옆구리, 청록 줄이 허리를 감음 → reverse_2 ★컷2 왼손 등 뒤 + 오른손 얼굴 바로 앞(눈 높이) 수직으로 감아 올림, 줄이 머리 위로 아치 → reverse_3 컷3 양팔 양옆 위로 활짝 펴며 풀기, 줄 머리 위 아치 → reverse_4 = 컷2 정확한 좌우 미러(오른손 등 뒤 + 왼손 얼굴 앞)]`.
@@ -569,6 +579,7 @@
   좌우벌려모아뛰기 · 좌우벌려교차뛰기 · 번갈아뛰기 · 엇걸어풀어뛰기 · 번갈아두박자뛰기 ·
   앞흔들어뛰기 · 뒤들어모아뛰기 · 옆흔들어뛰기 · 가위바위보뛰기 · 느린스윙 · 빠른스윙 · 되돌리기 · 되돌려뛰기
   · **v65 그림 있음(8)** — 앞뒤이동뛰기 · 좌우이동뛰기 · 트위스트뛰기 · 앞뒤벌려모아뛰기 · 좌우벌려모아뛰기 · 좌우벌려교차뛰기 · 번갈아뛰기 · 번갈아두박자뛰기 (4컷 `400ms`)
+  · **v70 실전 동작** — 가위바위보뛰기 = `[앞뒤 벌려 → 모아 → 좌우 벌려 → 모아]`(`400ms`) · 느린스윙 = 양손 모아 옆 스윙(`800ms`/컷) · 빠른스윙 = 같은 양손 모아 옆 스윙(`240ms`/컷)
 - **⚡ 중급 (9)** — 2중뛰기(🔥BOSS) · 더블스윙 · CO · CC · SO · SC · DC(🔥BOSS) · 1.5중 SO · 1.5중 SC
 - **🔥 상급 (16)** — 토드 · 3중뛰기(🔥BOSS) · 토드스윙 · EB · AS · CL · 토드2중뛰기(🔥BOSS) ·
   메간(🔥BOSS) · OOC · OCO · CCO · COC · SCC · SCO · 인벌스토드(🔥BOSS) · 엘리펀트토드(🔥BOSS)
@@ -635,12 +646,13 @@ circuit-pick/
 ├─ tour.js               📖 게임식 스포트라이트 튜토리얼 (v68 · 6개 과정 · 이전/다음/건너뛰기 · 첫 방문 안내 카드)
 ├─ manifest.json         PWA 매니페스트
 ├─ assets/word-art/*.webp 📝 단어 게임 3D 일러스트 300장 (256×256 WebP · v36)
-├─ sw.js                 서비스 워커 (CACHE = circuitpick-v69 · 그림 76종목+줄넘기 18종목+애니메이션 프레임 184장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
+├─ sw.js                 서비스 워커 (CACHE = circuitpick-v70 · 그림 76종목+줄넘기 18종목+애니메이션 프레임 184장·피구 카드 28장·단어 그림 300장·BGM 3곡 오프라인 캐시)
 ├─ icon.svg / icon-192.png / icon-512.png
 └─ tests/
    ├─ index.html         단위 테스트 실행 페이지
    ├─ test-core.js       단위 테스트 980개 (v49 32/30/30·고유 76·막기 3종·정적 홀드 6종·17세트 프레임 검사·v56 4종목→3종목 4컷 순환·v58 heeltouch 2컷·reverselunge 4컷·v59 sumo/shouldertap/deadbug·v60 막기 3종 4컷·dropsquat 3컷·plankjack·v61 소스 검사 10개·v62 bicycle 2컷 검사 10개·v64 halfburpee 팁 검사 2개 포함)
-   ├─ verify-v69-rope.py 🪢 v69 Playwright 검증 137가지 (버전·Patch 1.0.69·SW circuitpick-v69·tour.js v68 SHA 그대로·rope 37장 200/480×480/정렬/잘림 0·되돌리기 4컷 [허리 감기→얼굴 앞 수직→양팔 활짝→미러]·되돌려뛰기 416 공중·미러 0픽셀·부팅 184장 유휴 4장씩·390/1280 카드 4컷 400ms·회로 480ms 유지·콘솔 오류 0)
+   ├─ verify-v70-rope.py 🪢 v70 Playwright 검증 151가지 (버전·Patch 1.0.70·SW circuitpick-v70·tour.js v68 SHA 그대로·rope 37장 200/480×480/정렬/잘림 0·가위바위보뛰기 [앞뒤 벌려→모아→좌우 벌려→모아]·옆 스윙 2컷 미러·느린스윙 800ms↔빠른스윙 240ms 실측·부팅 184장 유휴 4장씩·390/1280 카드·회로 480ms 유지·콘솔 오류 0)
+   ├─ verify-v69-rope.py 🪢 v69 Playwright 검증 137가지 (버전·Patch 1.0.69·SW circuitpick-v69·tour.js v68 SHA 그대로·rope 37장 200/480×480/정렬/잘림 0·되돌리기 4컷 [허리 감기→얼굴 앞 수직→양팔 활짝→미러]·되돌려뛰기 416 공중·미러 0픽셀·부팅 184장 유휴 4장씩·390/1280 카드 4컷 400ms·회로 480ms 유지·콘솔 오류 0 · v70에서 버전·프레임 목록을 올려 대체됨)
    ├─ verify-v68-tour.py 📖 v68 Playwright 검증 131가지 (버전·Patch 1.0.68·SW circuitpick-v68·tour.js 문법·img/ex 변경 0·첫 방문 카드·다시 보지 않기·선택 창 6과정·6개 과정 390/1280/360 단계별 found·말풍선 화면 안·배지 n/N·이전/다음/건너뛰기·키보드·조용한 가드·줄넘기 4컷 그림 480·난이도 복원·콘솔 오류 0 · v69에서 버전을 올려 대체됨)
    ├─ verify-v66-rope.py 🪢 v66 Playwright 검증 122가지 (버전·rope 32장 200/480×480/정렬/잘림 0·줄넘기 초급 18/18 카드 4컷 400ms·lrspread 첫 컷 모아 _3·390/1280 안 겹침·중급 글씨 유지·회로 480ms 유지·부팅 179장 유휴 4장씩·SW 캐시 circuitpick-v66·콘솔 오류 0)
    ├─ verify-v65-rope.py 🪢 v65 Playwright 검증 87가지 (버전·rope 19장 200/480×480/정렬/잘림 0·줄넘기 8종목 카드 4컷 400ms·390/1280 안 겹침·그림 없는 줄넘기 글씨 유지·회로 480ms 유지·부팅 166장 유휴 4장씩·SW 캐시 circuitpick-v65·콘솔 오류 0 · v66에서 버전을 올려 대체됨)
@@ -708,8 +720,10 @@ python -m playwright install chromium
 python3 tests/test-core.js      # 단위 테스트만 (Node)
 python3 tests/verify-quick.py   # 빠른 검증 (약 2분, 103가지)
 python3 tests/verify-quick.py https://djawodnjs123456-crypto.github.io/circuit-pick/   # 라이브도 같은 검사
-python3 tests/verify-v69-rope.py # 🪢 v69 되돌리기·되돌려뛰기 실사 영상 기준 4컷 — Patch 1.0.69·rope 37장 480×480 정렬·얼굴 앞 수직 키 자세·되돌려뛰기 공중 416·미러·부팅 184장 유휴 4장씩·SW circuitpick-v69·콘솔 0 (약 75초)
-python3 tests/verify-v69-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v70-rope.py # 🪢 v70 가위바위보뛰기(앞뒤 벌려)·느린/빠른스윙(양손 모아 옆 스윙) — Patch 1.0.70·rope 37장 480×480 정렬·느린 800ms↔빠른 240ms 실측·부팅 184장 유휴 4장씩·SW circuitpick-v70·콘솔 0 (약 100초)
+python3 tests/verify-v70-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/ # 같은 검사를 라이브로
+python3 tests/verify-v69-rope.py # 🪢 v69 기준 (v70에서 버전·프레임 목록을 올려 대체됨)
+python3 tests/verify-v69-rope.py https://djawodnjs123456-crypto.github.io/circuit-pick/
 python3 tests/verify-v68-tour.py  # 📖 v68 게임식 스포트라이트 튜토리얼 — Patch 1.0.68·6개 과정 390/1280/360·이전/다음/건너뛰기·첫 방문 카드·조용한 가드·SW circuitpick-v68·콘솔 0 (약 90초 · v69에서 버전을 올려 대체됨)
 python3 tests/verify-v68-tour.py https://djawodnjs123456-crypto.github.io/circuit-pick/  # 같은 검사를 라이브로 (downloads/cp-v68-tutorial-home.png 저장)
 python3 tests/verify-v67-rope.py # 🪢 v67 (v68에서 버전을 올려 대체됨 — 버전 문자열만 다름) 되돌리기·되돌려뛰기·뒤들어모아뛰기 교체 — Patch 1.0.67·rope 35장 480×480 정렬·되돌려뛰기 공중 416·미러·↺ 없음·부팅 182장 유휴 4장씩·SW circuitpick-v67·콘솔 0 (약 80초)

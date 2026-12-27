@@ -131,7 +131,10 @@
        v70 (Patch 1.0.70): 가위바위보뛰기 · 느린스윙 · 빠른스윙 — 사범님 실전 동작 기준으로 교체 · rope_*.webp 37장(참조 고유 37)
        · rope_rps(가위바위보뛰기) = [rps_1 ★컷1 앞뒤 벌려(3/4 앞모습, 한 발 앞·한 발 뒤) → lrspread_2 컷2 모아(공중·줄 머리 위) → lrspread_1 컷3 좌우 벌려(줄 발밑) → lrspread_2 컷4 모아(공중·줄 머리 위)]
        · rope_slow(느린스윙 · 컷당 800ms 천천히) · rope_fast(빠른스윙 · 컷당 240ms 빠르게) = 같은 양손 모아 옆 스윙 2컷 반복 [swing_1 오른쪽 옆 고리 ↔ swing_2 = 정확한 좌우 미러(왼쪽 옆 고리)]
-       · 옛 fast_1·fast_2·slow_2(웅크린 아치) 3장은 EX_FRAMES·sw 프리캐시에서 빠짐(디스크 파일은 이력용으로 남김) */
+       · 옛 fast_1·fast_2·slow_2(웅크린 아치) 3장은 EX_FRAMES·sw 프리캐시에서 빠짐(디스크 파일은 이력용으로 남김)
+       v71 (Patch 1.0.71): 느린스윙·빠른스윙 = 진짜 4컷 8자(위·아래) 옆 스윙 — 줄이 위로 올라가는 컷 추가 · rope_*.webp 39장(참조 고유 39)
+       · 둘 다 [swing_1 오른쪽 옆/아래 → swing_up_1 ★오른쪽 위(머리 위로 높이 솟는 고리) → swing_2 왼쪽 옆/아래(미러) → swing_up_2 ★왼쪽 위(정확한 미러)]
+       · 컷당 rope_slow 700ms(천천히) · rope_fast 240ms(빠르게) — 700 은 80ms 배수가 아니어도 _cpNext 누적 타이머라 평균 700ms(720↔640 교대) */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -146,8 +149,8 @@
     rope_backmoa: ['img/ex/rope_backmoa_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_backmoa_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_sswing: ['img/ex/rope_sswing_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_sswing_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_rps: ['img/ex/rope_rps_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrspread_1.webp', 'img/ex/rope_lrspread_2.webp'],
-    rope_slow: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp'],
-    rope_fast: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_1.webp', 'img/ex/rope_swing_2.webp'],
+    rope_slow: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_up_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_up_2.webp'],
+    rope_fast: ['img/ex/rope_swing_1.webp', 'img/ex/rope_swing_up_1.webp', 'img/ex/rope_swing_2.webp', 'img/ex/rope_swing_up_2.webp'],
     rope_reverse: ['img/ex/rope_reverse_1.webp', 'img/ex/rope_reverse_2.webp', 'img/ex/rope_reverse_3.webp', 'img/ex/rope_reverse_4.webp'],
     rope_reversejump: ['img/ex/rope_reversejump_1.webp', 'img/ex/rope_reversejump_2.webp', 'img/ex/rope_reversejump_3.webp', 'img/ex/rope_reversejump_4.webp']
   };
@@ -157,8 +160,9 @@
      400·480 모두 80ms 배수 → 타이머 하나로 80ms 마다 확인하고 그림마다 자기 박자(_cpNext)에 맞춰 바꿉니다. */
   var ROPE_FRAME_MS = 400;
   /* v70: 느린스윙은 천천히 · 빠른스윙은 빠르게 — 종목별 컷 간격 (없으면 위 400ms).
-     800·240 모두 80ms 배수(FRAME_TICK_MS) → 타이머 하나로 정확히 맞춰 바뀝니다. */
-  var ROPE_FRAME_MS_BY_ID = { rope_slow: 800, rope_fast: 240 };
+     v71: 느린스윙 800 → 700ms (4컷 8자 스윙에 맞춰 조금 더 경쾌하게) · 빠른스윙 240ms 그대로.
+     240 은 80ms 배수(FRAME_TICK_MS) · 700 은 80ms 배수는 아니지만 _cpNext 누적 타이머라 평균 700ms(720↔640 교대). */
+  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240 };
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,

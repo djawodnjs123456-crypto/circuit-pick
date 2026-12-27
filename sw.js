@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v70';
+const CACHE = 'circuitpick-v71';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=70',
-  './js/core.js?v=70',
-  './js/sfx.js?v=70',
-  './js/bgm.js?v=70',
-  './js/app.js?v=70',
-  './tour.js?v=70',
+  './js/word-art.js?v=71',
+  './js/core.js?v=71',
+  './js/sfx.js?v=71',
+  './js/bgm.js?v=71',
+  './js/app.js?v=71',
+  './tour.js?v=71',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -202,6 +202,9 @@ const ASSETS = [
   './img/ex/rope_rps_1.webp',
   './img/ex/rope_swing_1.webp',
   './img/ex/rope_swing_2.webp',
+  /* v71 — 느린스윙·빠른스윙 위·아래 4컷 8자 스윙: 새 그림 2장 (rope_swing_up_1 오른쪽 위 · rope_swing_up_2 왼쪽 위 미러 · rope_*.webp 39장) */
+  './img/ex/rope_swing_up_1.webp',
+  './img/ex/rope_swing_up_2.webp',
   './img/ex/russian.webp',
   './img/ex/russian_1.webp',
   './img/ex/russian_2.webp',

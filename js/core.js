@@ -265,7 +265,7 @@
       t: { b: { n: 20, u: '회' } } },
     { id: 'rope_slow', name: '느린스윙', emoji: '🐢', cat: 'rope', tip: '천천히 크게, 손목은 편하게',
       t: { b: { n: 30, u: '초' } } },
-    { id: 'rope_fast', name: '빠른스윙', emoji: '⚡', cat: 'rope', tip: '작고 빠르게, 리듬 유지',
+    { id: 'rope_fast', name: '빠른스윙', emoji: '⚡', cat: 'rope', tip: '양손 모아 빠르게, 리듬 유지',
       t: { b: { n: 20, u: '초' } } },
     { id: 'rope_reverse', name: '되돌리기', emoji: '↩️', cat: 'rope', tip: '돌린 방향을 정확히 되돌리기',
       t: { b: { n: 20, u: '회' } } },

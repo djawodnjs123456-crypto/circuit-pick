@@ -44,6 +44,7 @@
   /* v59: shouldertap(플랭크 어깨 터치) 2컷 → 4컷 순환 [_1 양 손 바닥 중립 → _2 오른손이 왼쪽 어깨 터치 → _1 → _3 왼손이 오른쪽 어깨 터치] · deadbug(누워서 팔다리 교차) 4컷 [_1 중립 → _2 앞다리 내려옴 + 먼팔 overhead → _1 → _3 뒷다리 내려옴 + 가까운팔 overhead] · sumo(와이드 스쿼트) 2컷 [_1 넓게 서기(허리손) ↔ _2 깊은 수모 스쿼트] 새 그림 */
   /* v60: 사범님 실제 시범 영상(9823.mp4) 막기 3종 4컷 — lowblock·midblock·highblock = [_1 예비 → _2 막기 → _3 ① 미러 → _4 ② 미러] (서기 정면 · 머리 X=240 · 바닥 450) · dropsquat 2→3컷 [_1 서기 → _2 드롭 스쿼트 손 바닥 → _3 공중 점프 양팔 위로] · plankjack 2컷 전완 플랭크 [_1 발 모아 ↔ _2 다리 활짝] 재디자인 */
   /* v62: bicycle(자전거 복근 운동) 4컷 → 2컷 [_1 앞다리 무릎 가슴으로 접고 뒤다리 쭉(낮게) ↔ _2 뒤다리 무릎 접고 앞다리 쭉] — 두 발이 같이 위아래로 까딱이던 문제 수정, 한쪽 무릎 접힘↔반대 다리 쭉이 480ms 마다 번갈아 교차 */
+  /* v68 (Patch 1.0.68): 📖 게임식 스포트라이트 튜토리얼 (tour.js · 홈의 📖 튜토리얼 버튼 · 첫 방문 안내 카드) — 종목 그림·프레임 변경 없음 */
   var EX_FRAMES = {
     burpee: ['img/ex/burpee_1.webp', 'img/ex/burpee_2.webp', 'img/ex/burpee_1.webp', 'img/ex/burpee_3.webp'],
     jumpsquat: ['img/ex/jumpsquat_1.webp', 'img/ex/jumpsquat.webp'],
@@ -6036,12 +6037,16 @@
 
   function publishNow() {
     if (!Sync.connected || !Sync.stateRef) return;
+    /* v68 — 📖 튜토리얼이 도는 동안에는 방으로 보내지 않습니다 (교실 TV·다른 기기 화면을 바꾸지 않음) */
+    if (window.__cpTourQuiet) return;
     /* v39: 내가 지금 상태를 보냈으니, 이 시각보다 먼저 만들어진 원격 스냅샷은 무시 */
     if (!Sync.applying) markLocalAction();
     try { Sync.stateRef.set(syncSnapshot()); } catch (e) {}
   }
   function publishSoon() {
     if (!Sync.connected || Sync.applying || !Sync.stateRef) return;
+    /* v68 — 📖 튜토리얼이 도는 동안에는 방으로 보내지 않습니다 */
+    if (window.__cpTourQuiet) return;
     /* v39: 디바운스로 늦게 보내더라도 '누른 시각'을 남겨 둡니다 */
     markLocalAction();
     clearTimeout(Sync.timer);
@@ -6087,6 +6092,8 @@
 
   function applyRemoteState(raw) {
     if (!Sync.db || !Sync.room) return;
+    /* v68 — 📖 튜토리얼이 도는 동안에는 다른 기기의 상태로 화면을 바꾸지 않습니다 */
+    if (window.__cpTourQuiet) return;
     /* v39: 내가 방금 누른 시각(또는 이미 반영한 시각)보다 오래된 스냅샷은 절대 적용하지 않습니다 */
     if (!C.shouldApplyRemote(raw, Sync.senderId, Sync.lastRemoteAt, Sync.lastLocalAt)) return;
     var n = C.normalizeSyncState(raw);

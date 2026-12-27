@@ -287,9 +287,9 @@
       t: { i: { n: 15, u: '회' } } },
     { id: 'rope_dc', name: 'DC', emoji: '💥', cat: 'rope', boss: true, tip: '손 바꿔 가며 엇걸어 두 바퀴',
       t: { i: { n: 10, u: '회' } } },
-    { id: 'rope_15so', name: '1.5중 SO', emoji: '↔️', cat: 'rope', tip: '한 번 뛰며 스윙 → 앞으로 넘기',
+    { id: 'rope_15so', name: '1.5중 SO', emoji: '↔️', cat: 'rope', tip: '무릎 굽혀 스윙 → 뛰며 앞으로 넘기',
       t: { i: { n: 10, u: '회' } } },
-    { id: 'rope_15sc', name: '1.5중 SC', emoji: '🔀', cat: 'rope', tip: '한 번 뛰며 스윙 → 엇걸어 넘기',
+    { id: 'rope_15sc', name: '1.5중 SC', emoji: '🔀', cat: 'rope', tip: '무릎 굽혀 스윙 → 뛰며 엇걸어 넘기',
       t: { i: { n: 10, u: '회' } } },
 
     /* ---------- 상급 ---------- */

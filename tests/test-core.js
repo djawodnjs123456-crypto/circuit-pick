@@ -868,6 +868,45 @@
       appSrc.indexOf('requestIdleCallback') >= 0 && appSrc.indexOf('FRAME_LAZY_BATCH = 4') >= 0);
     ok('v62: bicycle 종목 이름·분류·설명 유지', byId.bicycle && byId.bicycle.name === '자전거 복근 운동' &&
       byId.bicycle.cat === 'core' && byId.bicycle.tip === '누워서 자전거 타듯 다리 굽히기', JSON.stringify(byId.bicycle));
+    /* v75 (Patch 1.0.75): 1.5중 SO·SC 4컷 교정(무릎 굽혀 낮게 스윙 → 점프 공중 416) · 320ms · 버전 v75 */
+    ok('v75: app.js ROPE_FRAME_MS_BY_ID — 1.5중 SO·SC 320ms 추가 (2중뛰기 300 · 더블스윙 280 · DC 300 유지)',
+      appSrc.indexOf("rope_15so: 320") >= 0 && appSrc.indexOf("rope_15sc: 320") >= 0 &&
+      appSrc.indexOf("rope_slow: 700") >= 0 && appSrc.indexOf("rope_fast: 240") >= 0 &&
+      appSrc.indexOf("rope_2jung: 300") >= 0 && appSrc.indexOf("rope_dswing: 280") >= 0 && appSrc.indexOf("rope_dc: 300") >= 0 &&
+      appSrc.indexOf('rope_15so: 320, rope_15sc: 320 };') >= 0);
+    ok('v75: app.js EX_FRAMES rope_15so·rope_15sc 4컷 그대로 (파일 이름 15so/15sc _1.._4 · 고유 225장)',
+      ['rope_15so', 'rope_15sc'].every(function (id) {
+        var m = exBlock.match(new RegExp('^\\s{4}' + id + ':\\s*\\[([^\\]]+)\\]', 'm'));
+        var urls = m ? (m[1].match(/'(img\/ex\/[^']+)'/g) || []).map(function (u) { return u.replace(/^'|'$/g, ''); }) : [];
+        return JSON.stringify(urls) === JSON.stringify([1, 2, 3, 4].map(function (i) { return 'img/ex/' + id + '_' + i + '.webp'; }));
+      }));
+    ok('v75: 1.5중 SO·SC 8장 파일 존재(WebP · 15KB↑) · 같은 그림 재사용(so_1=sc_1 · so_3=sc_3 · so_2=so_4 · sc_2=sc_4)', (function () {
+      var okAll = true;
+      ['rope_15so_1', 'rope_15so_2', 'rope_15so_3', 'rope_15so_4', 'rope_15sc_1', 'rope_15sc_2', 'rope_15sc_3', 'rope_15sc_4'].forEach(function (n) {
+        var fp = pathMod.join(exDir, n + '.webp');
+        if (!fs.existsSync(fp) || fs.statSync(fp).size < 15000) { okAll = false; return; }
+        var b = fs.readFileSync(fp);
+        if (b.slice(0, 4).toString('latin1') !== 'RIFF' || b.slice(8, 12).toString('latin1') !== 'WEBP') okAll = false;
+      });
+      var buf = function (n) { return fs.readFileSync(pathMod.join(exDir, n + '.webp')); };
+      return okAll && buf('rope_15so_1').equals(buf('rope_15sc_1')) && buf('rope_15so_3').equals(buf('rope_15sc_3')) &&
+        buf('rope_15so_2').equals(buf('rope_15so_4')) && buf('rope_15sc_2').equals(buf('rope_15sc_4')) &&
+        !buf('rope_15so_1').equals(buf('rope_15so_2')) && !buf('rope_15so_1').equals(buf('rope_15so_3'));
+    })());
+    ok("v75: sw.js CACHE = 'circuitpick-v75' · 스크립트 ?v=75 ×6 · 15so/15sc 8장 프리캐시",
+      swSrc.indexOf("const CACHE = 'circuitpick-v75';") >= 0 && swSrc.indexOf('circuitpick-v74') < 0 &&
+      ['word-art', 'core', 'sfx', 'bgm', 'app'].every(function (n) { return swSrc.indexOf('./js/' + n + '.js?v=75') >= 0; }) &&
+      swSrc.indexOf('./tour.js?v=75') >= 0 && swSrc.indexOf('?v=74') < 0 &&
+      ['rope_15so_1', 'rope_15so_2', 'rope_15so_3', 'rope_15so_4', 'rope_15sc_1', 'rope_15sc_2', 'rope_15sc_3', 'rope_15sc_4'].every(function (n) {
+        return swSrc.indexOf("'./img/ex/" + n + ".webp'") >= 0;
+      }));
+    ok('v75: index.html Patch 1.0.75 배지 · 스크립트 ?v=75 ×6 · v74 잔여 0',
+      idxSrc.indexOf('Patch 1.0.75') >= 0 && idxSrc.indexOf('Patch 1.0.74') < 0 &&
+      ['word-art', 'core', 'sfx', 'bgm', 'app'].every(function (n) { return idxSrc.indexOf('js/' + n + '.js?v=75') >= 0; }) &&
+      idxSrc.indexOf('tour.js?v=75') >= 0 && idxSrc.indexOf('?v=74') < 0);
+    ok("v75: tour.js VERSION 1.0.75 · 27종목 문구 그대로",
+      fs.readFileSync(pathMod.join(__dirname, '..', 'tour.js'), 'utf8').indexOf("var VERSION = '1.0.75';") >= 0 &&
+      fs.readFileSync(pathMod.join(__dirname, '..', 'tour.js'), 'utf8').indexOf('초급 18 + 중급 9 = <b>27종목</b>') >= 0);
   }
 
   /* ---------------- 줄넘기 모드 ---------------- */
@@ -2782,7 +2821,12 @@
   eq('v74 중급: 9종목 모두 덱에 있고 중급(i) 목표 있음', v74Ids.filter(function (id) { return !ropeById[id] || !ropeById[id].t || !ropeById[id].t.i; }), []);
   eq('v74 중급: 공식 용어 기준 팁 9줄 (S=옆 스윙 · O=양발모아 · C=엇걸어)', v74Ids.map(function (id) { return ropeById[id].tip; }), [
     '높이 뛰어 한 번에 두 바퀴', '한쪽으로 두 번씩, 8자 스윙', '한 번 뛰어 엇걸어 → 풀어 두 바퀴', '엇걸은 채로 한 번에 두 바퀴',
-    '옆 스윙 후 가볍게 앞으로 넘기', '옆 스윙 후 엇걸어 넘기', '손 바꿔 가며 엇걸어 두 바퀴', '한 번 뛰며 스윙 → 앞으로 넘기', '한 번 뛰며 스윙 → 엇걸어 넘기']);
+    '옆 스윙 후 가볍게 앞으로 넘기', '옆 스윙 후 엇걸어 넘기', '손 바꿔 가며 엇걸어 두 바퀴', '무릎 굽혀 스윙 → 뛰며 앞으로 넘기', '무릎 굽혀 스윙 → 뛰며 엇걸어 넘기']);
+  /* v75: 1.5중 SO·SC 는 '무릎 굽혀 스윙 → 뛰며 넘기' — 일반 SO·SC(서서 옆 스윙) 와 구분 */
+  eq('v75 1.5중: SO·SC 팁은 일반 서서 스윙 그대로 · 1.5중만 무릎 굽혀 스윙 문구',
+    [ropeById.rope_so.tip, ropeById.rope_sc.tip, ropeById.rope_15so.tip, ropeById.rope_15sc.tip],
+    ['옆 스윙 후 가볍게 앞으로 넘기', '옆 스윙 후 엇걸어 넘기', '무릎 굽혀 스윙 → 뛰며 앞으로 넘기', '무릎 굽혀 스윙 → 뛰며 엇걸어 넘기']);
+  eq('v75 1.5중: 옛 팁(한 번 뛰며 스윙 …) 0', [ropeById.rope_15so.tip, ropeById.rope_15sc.tip].filter(function (t) { return /한 번 뛰며/.test(t); }), []);
   eq('v74 중급: 옛 잘못된 팁(옆 교차 · 교차 스텝 · 1.5박 · 팔 교차 정확히) 0', v74Ids.filter(function (id) {
     return /옆 교차|교차 스텝|교차 자세|1\.5박|팔 교차 정확히|더블 교차/.test(ropeById[id].tip);
   }), []);

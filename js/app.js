@@ -150,8 +150,15 @@
        · rope_so(SO·400ms) = [so_1 서서 오른쪽 옆 스윙 → so_2 공중 팔 펴고 발밑 → so_3 서서 왼쪽 옆 스윙 → so_4 공중 팔 펴고 발밑] — 스윙 오픈(2박)
        · rope_sc(SC·400ms) = [sc_1 서서 오른쪽 옆 스윙 → sc_2 공중 팔 X 발밑 → sc_3 서서 왼쪽 옆 스윙 → sc_4 공중 팔 X 발밑] — 스윙 크로스(2박)
        · rope_dc(DC·300ms) = [dc_1 공중 팔 X 왼손 위 발밑 → dc_2 왼손 위 머리 위 → dc_3 오른손 위(미러) 발밑 → dc_4 오른손 위 머리 위] — 더블크로스 이중뛰기(손 바꿔 가며)
-       · rope_15so(1.5중 SO·400ms) = [15so_1 공중 오른쪽 옆 스윙 → 15so_2 공중 팔 펴고 머리 위 → 15so_3 공중 팔 펴고 발밑 → 15so_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+오픈
-       · rope_15sc(1.5중 SC·400ms) = [15sc_1 공중 오른쪽 옆 스윙 → 15sc_2 공중 팔 X 머리 위 → 15sc_3 공중 팔 X 발밑 → 15sc_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+크로스 */
+       · rope_15so(1.5중 SO·v74) = [15so_1 공중 오른쪽 옆 스윙 → 15so_2 공중 팔 펴고 머리 위 → 15so_3 공중 팔 펴고 발밑 → 15so_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+오픈
+       · rope_15sc(1.5중 SC·v74) = [15sc_1 공중 오른쪽 옆 스윙 → 15sc_2 공중 팔 X 머리 위 → 15sc_3 공중 팔 X 발밑 → 15sc_4 공중 왼쪽 옆 스윙] — 한 번 뛰며 스윙+크로스
+       v75 (Patch 1.0.75): 1.5중 SO · 1.5중 SC 4컷 교정 — 사범님 "니가하는건 sso이고 so는 무릎굽힐때 스윙하고 점프하면서 모아뛰기해야 1.5중이야"
+       · v74 는 4컷 전부 공중(옆 스윙 → 머리 위 → 발밑 → 옆 스윙) = SSO/SSC 처럼 보였음 → 진짜 1.5중 = "무릎 굽혀 낮게 스윙 → 휙 점프!"
+       · 새 마스터 1장: raw_v75/front_swing_right_crouch_v1 (무릎 깊게 굽힌 낮은 자세 + 오른쪽 옆 스윙 · 발바닥 434) → swing_right_crouch / 미러 swing_left_crouch
+       · 공중 컷은 v74 승인 open_under_air · cross_under_air 를 4px 위로(발바닥 420 → 416) → open_under_jump · cross_under_jump
+       · rope_15so(1.5중 SO·320ms) = [15so_1 ★무릎 굽혀 오른쪽 옆 스윙(434) → 15so_2 ★점프 공중 + 팔 펴고 발밑 U(O·416) → 15so_3 ★미러(왼쪽 스윙·434) → 15so_4 점프 발밑 U]
+       · rope_15sc(1.5중 SC·320ms) = [15sc_1 ★무릎 굽혀 오른쪽 옆 스윙(434) → 15sc_2 ★점프 공중 + 팔 X 발밑 U(C·416) → 15sc_3 ★미러(왼쪽 스윙·434) → 15sc_4 점프 팔 X 발밑 U]
+       · SO·SC(일반 서서 스윙 → 점프) 와의 차이 = 1.5중은 준비 컷이 바닥에 딛고 무릎 굽힌 낮은 자세 */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -183,6 +190,7 @@
   };
   /* v73 (Patch 1.0.73): 📋 전체 보기 (카드 도감) — 서킷·줄넘기 카드 전체를 난이도별로 보는 로컬 팝업 · 튜토리얼 단계 추가 · 종목 그림·프레임 변경 없음 */
   /* v74 (Patch 1.0.74): 줄넘기 중급 9종목 4컷 그림 — 중급 9/9 · 초급 18 + 중급 9 = 27종목 움직이는 4컷 그림 (상급 16은 큰 글씨) */
+  /* v75 (Patch 1.0.75): 1.5중 SO·SC 4컷 교정(무릎 굽혀 낮게 스윙 → 점프 공중 416) · 320ms · 파일 이름 그대로 15so/15sc 1~4 */
   var EX_FRAME_MS = 480;
   /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
      v66: 초급 18/18 전부 이 박자.
@@ -191,8 +199,9 @@
   /* v70: 느린스윙은 천천히 · 빠른스윙은 빠르게 — 종목별 컷 간격 (없으면 위 400ms).
      v71: 느린스윙 800 → 700ms (4컷 8자 스윙에 맞춰 조금 더 경쾌하게) · 빠른스윙 240ms 그대로.
      240 은 80ms 배수(FRAME_TICK_MS) · 700 은 80ms 배수는 아니지만 _cpNext 누적 타이머라 평균 700ms(720↔640 교대). */
-  /* v74: 중급 — 2중뛰기·DC 300ms(빠릿하게) · 더블스윙 280ms(한 방향 2번씩 8컷) · CO·CC·SO·SC·1.5중 SO·SC 400ms(기본) */
-  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300 };
+  /* v74: 중급 — 2중뛰기·DC 300ms(빠릿하게) · 더블스윙 280ms(한 방향 2번씩 8컷) · CO·CC·SO·SC 400ms(기본)
+     v75: 1.5중 SO·SC 320ms — 굽혀 스윙 → 휙 점프! 가 순식간에 읽히는 박자 (80ms 배수라 정확히 320ms) */
+  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300, rope_15so: 320, rope_15sc: 320 };
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,

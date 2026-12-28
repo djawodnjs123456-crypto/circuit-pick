@@ -919,7 +919,7 @@
   eq('줄넘기 분류 1개', C.categoryIds('rope'), ['rope']);
   eq('모드별 기본 덱', C.baseDeck('rope'), C.ROPE_DECK);
 
-  eq('줄넘기 덱 43개', C.ROPE_DECK.length, 43);
+  eq('줄넘기 덱 58개 (v76)', C.ROPE_DECK.length, 58);
   var ropeIds = {};
   var dupRope = null;
   C.ROPE_DECK.forEach(function (e) { if (ropeIds[e.id]) dupRope = e.id; ropeIds[e.id] = 1; });
@@ -935,10 +935,10 @@
   var ropeB = C.deckFor('beginner', C.ROPE_DECK);
   var ropeI = C.deckFor('intermediate', C.ROPE_DECK);
   var ropeA = C.deckFor('advanced', C.ROPE_DECK);
-  eq('줄넘기 초급 18개', ropeB.length, 18);
-  eq('줄넘기 중급 9개', ropeI.length, 9);
-  eq('줄넘기 상급 16개', ropeA.length, 16);
-  eq('줄넘기 18+9+16=43', ropeB.length + ropeI.length + ropeA.length, C.ROPE_DECK.length);
+  eq('줄넘기 초급 23개 (v76)', ropeB.length, 23);
+  eq('줄넘기 중급 17개 (v76)', ropeI.length, 17);
+  eq('줄넘기 상급 18개 (v76)', ropeA.length, 18);
+  eq('줄넘기 23+17+18=58', ropeB.length + ropeI.length + ropeA.length, C.ROPE_DECK.length);
 
   var multiTier = C.ROPE_DECK.filter(function (e) { return Object.keys(e.t).length !== 1; });
   eq('줄넘기 종목은 한 난이도에만', multiTier.map(function (e) { return e.id; }), []);
@@ -946,18 +946,20 @@
   var bNames = ropeB.map(function (e) { return e.name; });
   var iNames = ropeI.map(function (e) { return e.name; });
   var aNames = ropeA.map(function (e) { return e.name; });
-  ok('초급 기술 이름', ['모아뛰기', '앞뒤이동뛰기', '좌우이동뛰기', '트위스트뛰기', '앞뒤벌려모아뛰기',
+  ok('초급 기술 이름 (v76 23종목)', ['모아뛰기', '앞뒤이동뛰기', '좌우이동뛰기', '트위스트뛰기', '앞뒤벌려모아뛰기',
     '좌우벌려모아뛰기', '좌우벌려교차뛰기', '번갈아뛰기', '엇걸어풀어뛰기', '번갈아두박자뛰기',
     '앞흔들어뛰기', '뒤들어모아뛰기', '옆흔들어뛰기', '가위바위보뛰기', '느린스윙', '빠른스윙',
-    '되돌리기', '되돌려뛰기'].every(function (n) { return bNames.indexOf(n) >= 0; }), bNames.join(','));
-  eq('중급 기술 9개', iNames, ['2중뛰기', '더블스윙', 'CO', 'CC', 'SO', 'SC', 'DC', '1.5중 SO', '1.5중 SC']);
-  ok('상급 기술 이름', ['토드', '3중뛰기', '토드스윙', 'EB', 'AS', 'CL', '토드2중뛰기', '메간',
-    'OOC', 'OCO', 'CCO', 'COC', 'SCC', 'SCO', '인벌스토드', '엘리펀트토드'].every(function (n) { return aNames.indexOf(n) >= 0; }), aNames.join(','));
+    '뒤로 모아뛰기', '뒤로 번갈아뛰기', '뒤로 앞뒤벌려모아뛰기', '뒤로 좌우벌려모아뛰기',
+    '뒤로 가위바위보뛰기', '뒤로 번갈아두박자뛰기', '뒤로 옆흔들어뛰기'].every(function (n) { return bNames.indexOf(n) >= 0; }) && bNames.length === 23, bNames.join(','));
+  eq('중급 기술 17개 (v76)', iNames, ['2중뛰기', '더블스윙', 'CO', 'CC', 'SO', 'SC', 'DC', '1.5중 SO', '1.5중 SC',
+    '되돌리기', '되돌려뛰기', 'OC', '뒤로 엇걸어풀어뛰기', '뒤로 되돌리기', '뒤로 CC', '뒤로 2중뛰기', '뒤로 DC']);
+  ok('상급 기술 이름 (v76 18종목)', ['토드', '3중뛰기', '토드스윙', 'EB', 'AS', 'CL', '토드2중뛰기', '메간',
+    'OOC', 'OCO', 'CCO', 'COC', 'SCC', 'SCO', '인벌스토드', '엘리펀트토드', 'SSO', 'SSC'].every(function (n) { return aNames.indexOf(n) >= 0; }) && aNames.length === 18, aNames.join(','));
 
-  ok('초급엔 중급 기술 없음', bNames.indexOf('2중뛰기') < 0 && bNames.indexOf('DC') < 0);
-  ok('중급엔 상급 기술 없음', iNames.indexOf('토드') < 0 && iNames.indexOf('메간') < 0);
+  ok('초급엔 중급 기술 없음', bNames.indexOf('2중뛰기') < 0 && bNames.indexOf('DC') < 0 && bNames.indexOf('되돌리기') < 0);
+  ok('중급엔 상급 기술 없음', iNames.indexOf('토드') < 0 && iNames.indexOf('메간') < 0 && iNames.indexOf('SSO') < 0);
   ok('상급엔 초급 기술 없음', aNames.indexOf('모아뛰기') < 0 && aNames.indexOf('번갈아뛰기') < 0);
-  ok('중급 BOSS 2개', ropeI.filter(function (e) { return e.boss; }).length === 2);
+  ok('중급 BOSS 4개 (v76)', ropeI.filter(function (e) { return e.boss; }).length === 4);
   ok('상급 BOSS 5개', ropeA.filter(function (e) { return e.boss; }).length === 5, String(ropeA.filter(function (e) { return e.boss; }).length));
   ok('초급 BOSS 없음', ropeB.every(function (e) { return !e.boss; }));
 
@@ -2756,8 +2758,8 @@
   var ccRope = C.catalogCounts('rope');
   eq('v73 도감: 서킷 개수 — 전체 76(고유) · 초급 32 · 중급 30 · 상급 30 (92칸 = 중복 16)',
     ccCircuit, { all: 76, beginner: 32, intermediate: 30, advanced: 30 });
-  eq('v73 도감: 줄넘기 개수 — 전체 43 · 초급 18 · 중급 9 · 상급 16',
-    ccRope, { all: 43, beginner: 18, intermediate: 9, advanced: 16 });
+  eq('v73 도감: 줄넘기 개수 — v76 기준 전체 58 · 초급 23 · 중급 17 · 상급 18',
+    ccRope, { all: 58, beginner: 23, intermediate: 17, advanced: 18 });
 
   var catCAll = C.catalogFor('circuit', 'all');
   var catCIds = catCAll.map(function (e) { return e.id; });
@@ -2765,10 +2767,10 @@
     [catCAll.length, new Set(catCIds).size], [76, 76]);
   eq('v73 도감: 서킷 난이도 탭 개수 — 초급 32 · 중급 30 · 상급 30',
     ['beginner', 'intermediate', 'advanced'].map(function (d) { return C.catalogFor('circuit', d).length; }), [32, 30, 30]);
-  eq('v73 도감: 줄넘기 전체·난이도 탭 개수 — 전체 43 · 초급 18 · 중급 9 · 상급 16 (난이도 중복 0)',
+  eq('v73 도감: 줄넘기 전체·난이도 탭 개수 — v76 전체 58 · 초급 23 · 중급 17 · 상급 18 (난이도 중복 0)',
     [C.catalogFor('rope', 'all').length, C.catalogFor('rope', 'beginner').length, C.catalogFor('rope', 'intermediate').length, C.catalogFor('rope', 'advanced').length],
-    [43, 18, 9, 16]);
-  ok('v73 도감: 줄넘기 43종목은 모두 한 난이도에만 속함 (다중 tier 0)',
+    [58, 23, 17, 18]);
+  ok('v73 도감: 줄넘기 58종목은 모두 한 난이도에만 속함 (다중 tier 0)',
     C.catalogFor('rope', 'all').every(function (e) { return e.tiers.length === 1; }));
 
   var catFieldsOk = catCAll.every(function (e) {
@@ -2812,7 +2814,7 @@
   var catRenamed = C.buildDeck({ mode: 'circuit', names: { jog: '달리기' } });
   eq('v73 도감: 바꾼 이름이 도감에도 반영 (제자리 달리기 → 달리기)',
     C.catalogFor('circuit', 'all', catRenamed).find(function (e) { return e.id === 'jog'; }).name, '달리기');
-  eq('v73 도감: 난이도 생략 시 전체 탭 (줄넘기 43)', C.catalogFor('rope').length, 43);
+  eq('v73 도감: 난이도 생략 시 전체 탭 (줄넘기 58)', C.catalogFor('rope').length, 58);
 
   /* ---------------- v74: 줄넘기 중급 9종목 4컷 그림 (공식 용어 기준 팁 정리) ---------------- */
   var v74Ids = ['rope_2jung', 'rope_dswing', 'rope_co', 'rope_cc', 'rope_so', 'rope_sc', 'rope_dc', 'rope_15so', 'rope_15sc'];
@@ -2835,9 +2837,56 @@
   }), [
     ['2중뛰기', 10, '회', true], ['더블스윙', 15, '회', false], ['CO', 15, '회', false], ['CC', 15, '회', false],
     ['SO', 15, '회', false], ['SC', 15, '회', false], ['DC', 10, '회', true], ['1.5중 SO', 10, '회', false], ['1.5중 SC', 10, '회', false]]);
-  eq('v74 중급: 줄넘기 덱 43 · 중급 9 그대로 (도감 탭 43/18/9/16)',
+  eq('v74 중급 9종목 유지 · v76 기준 줄넘기 덱 58 (도감 탭 58/23/17/18)',
     [C.ROPE_DECK.length, C.catalogCounts('rope').all, C.catalogCounts('rope').beginner, C.catalogCounts('rope').intermediate, C.catalogCounts('rope').advanced],
-    [43, 43, 18, 9, 16]);
+    [58, 58, 23, 17, 18]);
+
+  /* ---------------- v76: 줄넘기 초급 23 + 중급 17 = 40종목 4컷 그림 · 상급 18 큰 글씨 (총 58종목) ---------------- */
+  var v76BeginnerNew = [
+    ['rope_back_moa', '뒤로 모아뛰기', '뒤로 돌리며 가볍게 발 모아 뛰기', 30, '회'],
+    ['rope_back_alt', '뒤로 번갈아뛰기', '뒤로 돌리며 발을 번갈아 뛰기', 30, '회'],
+    ['rope_back_fbspread', '뒤로 앞뒤벌려모아뛰기', '뒤로 돌리며 앞뒤 벌렸다 모으기', 20, '회'],
+    ['rope_back_lrspread', '뒤로 좌우벌려모아뛰기', '뒤로 돌리며 좌우 벌렸다 모으기', 20, '회'],
+    ['rope_back_rps', '뒤로 가위바위보뛰기', '뒤로 돌리며 가위·바위·보를 크게', 20, '회'],
+    ['rope_back_alttwo', '뒤로 번갈아두박자뛰기', '뒤로 돌리며 번갈아 두 박자 리듬', 20, '회'],
+    ['rope_back_sswing', '뒤로 옆흔들어뛰기', '뒤로 돌리며 한 발씩 옆으로 뻗기', 30, '초']
+  ];
+  eq('v76 초급 뒤로 7종목 — id·이름·팁·목표(초급) 일치', v76BeginnerNew.map(function (r) {
+    var e = ropeById[r[0]]; return e ? [e.id, e.name, e.tip, e.t.b && e.t.b.n, e.t.b && e.t.b.u] : null;
+  }), v76BeginnerNew);
+  eq('v76 초급 뒤로 7종목은 초급(b)만 · BOSS 없음', v76BeginnerNew.filter(function (r) {
+    var e = ropeById[r[0]]; return !e || Object.keys(e.t).join(',') !== 'b' || !!e.boss;
+  }), []);
+  var v76MidNew = [
+    ['rope_oc', 'OC', '한 번 뛰어 풀어 → 엇걸어 두 바퀴', 15, '회', false],
+    ['rope_back_untie', '뒤로 엇걸어풀어뛰기', '뒤로 돌리며 엇걸어 → 풀어 뛰기', 15, '회', false],
+    ['rope_back_reverse', '뒤로 되돌리기', '뒤로 돌린 방향을 앞으로 되돌리기', 15, '회', false],
+    ['rope_back_cc', '뒤로 CC', '뒤로 돌리며 엇걸은 채 두 바퀴', 15, '회', false],
+    ['rope_back_2jung', '뒤로 2중뛰기', '뒤로 높이 뛰어 한 번에 두 바퀴', 10, '회', true],
+    ['rope_back_dc', '뒤로 DC', '뒤로 손 바꿔 가며 엇걸어 두 바퀴', 10, '회', true]
+  ];
+  eq('v76 중급 신규 6종목 — id·이름·팁·목표(중급)·BOSS 일치', v76MidNew.map(function (r) {
+    var e = ropeById[r[0]]; return e ? [e.id, e.name, e.tip, e.t.i && e.t.i.n, e.t.i && e.t.i.u, !!e.boss] : null;
+  }), v76MidNew);
+  eq('v76 이동: 되돌리기·되돌려뛰기는 중급(i) 15회만 · 초급(b) 없음 · 이름·팁·이모지 그대로', ['rope_reverse', 'rope_reversejump'].map(function (id) {
+    var e = ropeById[id]; return [id, e.name, e.tip, e.emoji, Object.keys(e.t).join(','), e.t.i && e.t.i.n, e.t.i && e.t.i.u, !!e.boss];
+  }), [
+    ['rope_reverse', '되돌리기', '돌린 방향을 정확히 되돌리기', '↩️', 'i', 15, '회', false],
+    ['rope_reversejump', '되돌려뛰기', '되돌리며 그대로 뛰기', '🔁', 'i', 15, '회', false]
+  ]);
+  ok('v76 초급에 되돌리기·되돌려뛰기 없음 · 중급 17종목에 포함',
+    ropeB.every(function (e) { return e.id !== 'rope_reverse' && e.id !== 'rope_reversejump'; }) &&
+    ropeI.some(function (e) { return e.id === 'rope_reverse'; }) && ropeI.some(function (e) { return e.id === 'rope_reversejump'; }));
+  eq('v76 상급 신규 2종목 SSO·SSC — 큰 글씨(그림 없음) · 팁·3회', ['rope_sso', 'rope_ssc'].map(function (id) {
+    var e = ropeById[id]; return [e.id, e.name, e.tip, e.t.a && e.t.a.n, e.t.a && e.t.a.u, Object.keys(e.t).join(','), !!e.boss];
+  }), [
+    ['rope_sso', 'SSO', '두 번 스윙 후 앞으로 넘기 (3중)', 3, '회', 'a', false],
+    ['rope_ssc', 'SSC', '두 번 스윙 후 엇걸어 넘기 (3중)', 3, '회', 'a', false]
+  ]);
+  eq('v76 카운트: 총 58 · 초급 23 · 중급 17 · 상급 18', C.catalogCounts('rope'), { all: 58, beginner: 23, intermediate: 17, advanced: 18 });
+  ok('v76 중급 BOSS 4개 (2중뛰기·DC·뒤로 2중뛰기·뒤로 DC) · 상급 BOSS 5개 · 초급 0',
+    ropeI.filter(function (e) { return e.boss; }).map(function (e) { return e.id; }).sort().join(',') === 'rope_2jung,rope_back_2jung,rope_back_dc,rope_dc' &&
+    ropeA.filter(function (e) { return e.boss; }).length === 5 && ropeB.every(function (e) { return !e.boss; }));
 
   /* ---------------- 결과 출력 ---------------- */
   var failed = results.filter(function (r) { return !r.pass; });

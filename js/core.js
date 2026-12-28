@@ -267,10 +267,21 @@
       t: { b: { n: 30, u: '초' } } },
     { id: 'rope_fast', name: '빠른스윙', emoji: '⚡', cat: 'rope', tip: '양손 모아 빠르게, 리듬 유지',
       t: { b: { n: 20, u: '초' } } },
-    { id: 'rope_reverse', name: '되돌리기', emoji: '↩️', cat: 'rope', tip: '돌린 방향을 정확히 되돌리기',
+    /* v76 (Patch 1.0.76): 초급 '뒤로' 7종목 — 앞 동작 그림 + 뒤로 회전(↺) 배지 · 초급 23종목 */
+    { id: 'rope_back_moa', name: '뒤로 모아뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 가볍게 발 모아 뛰기',
+      t: { b: { n: 30, u: '회' } } },
+    { id: 'rope_back_alt', name: '뒤로 번갈아뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 발을 번갈아 뛰기',
+      t: { b: { n: 30, u: '회' } } },
+    { id: 'rope_back_fbspread', name: '뒤로 앞뒤벌려모아뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 앞뒤 벌렸다 모으기',
       t: { b: { n: 20, u: '회' } } },
-    { id: 'rope_reversejump', name: '되돌려뛰기', emoji: '🔁', cat: 'rope', tip: '되돌리며 그대로 뛰기',
+    { id: 'rope_back_lrspread', name: '뒤로 좌우벌려모아뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 좌우 벌렸다 모으기',
       t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_back_rps', name: '뒤로 가위바위보뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 가위·바위·보를 크게',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_back_alttwo', name: '뒤로 번갈아두박자뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 번갈아 두 박자 리듬',
+      t: { b: { n: 20, u: '회' } } },
+    { id: 'rope_back_sswing', name: '뒤로 옆흔들어뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 한 발씩 옆으로 뻗기',
+      t: { b: { n: 30, u: '초' } } },
 
     /* ---------- 중급 (v74: 공식 용어 기준 팁 정리 — O=양발모아 · C=엇걸어 · S=옆 스윙 · 한 번 뛰어 두 바퀴) ---------- */
     { id: 'rope_2jung', name: '2중뛰기', emoji: '⚡', cat: 'rope', boss: true, tip: '높이 뛰어 한 번에 두 바퀴',
@@ -290,6 +301,23 @@
     { id: 'rope_15so', name: '1.5중 SO', emoji: '↔️', cat: 'rope', tip: '무릎 굽혀 스윙 → 뛰며 앞으로 넘기',
       t: { i: { n: 10, u: '회' } } },
     { id: 'rope_15sc', name: '1.5중 SC', emoji: '🔀', cat: 'rope', tip: '무릎 굽혀 스윙 → 뛰며 엇걸어 넘기',
+      t: { i: { n: 10, u: '회' } } },
+    /* v76: 초급 → 중급 이동 2종목 (승인 v69 그림·프레임 그대로) · 중급 신규 6종목 → 중급 17종목 */
+    { id: 'rope_reverse', name: '되돌리기', emoji: '↩️', cat: 'rope', tip: '돌린 방향을 정확히 되돌리기',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_reversejump', name: '되돌려뛰기', emoji: '🔁', cat: 'rope', tip: '되돌리며 그대로 뛰기',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_oc', name: 'OC', emoji: '🔀', cat: 'rope', tip: '한 번 뛰어 풀어 → 엇걸어 두 바퀴',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_back_untie', name: '뒤로 엇걸어풀어뛰기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 엇걸어 → 풀어 뛰기',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_back_reverse', name: '뒤로 되돌리기', emoji: '⏪', cat: 'rope', tip: '뒤로 돌린 방향을 앞으로 되돌리기',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_back_cc', name: '뒤로 CC', emoji: '⏪', cat: 'rope', tip: '뒤로 돌리며 엇걸은 채 두 바퀴',
+      t: { i: { n: 15, u: '회' } } },
+    { id: 'rope_back_2jung', name: '뒤로 2중뛰기', emoji: '⏪', cat: 'rope', boss: true, tip: '뒤로 높이 뛰어 한 번에 두 바퀴',
+      t: { i: { n: 10, u: '회' } } },
+    { id: 'rope_back_dc', name: '뒤로 DC', emoji: '⏪', cat: 'rope', boss: true, tip: '뒤로 손 바꿔 가며 엇걸어 두 바퀴',
       t: { i: { n: 10, u: '회' } } },
 
     /* ---------- 상급 ---------- */
@@ -324,6 +352,11 @@
     { id: 'rope_inverse', name: '인벌스토드', emoji: '🐸', cat: 'rope', boss: true, tip: '인벌스 토드, 자세 흔들리지 않게',
       t: { a: { n: 3, u: '회' } } },
     { id: 'rope_elephant', name: '엘리펀트토드', emoji: '🐘', cat: 'rope', boss: true, tip: '엘리펀트 토드, 크게 벌려 정확히',
+      t: { a: { n: 3, u: '회' } } },
+    /* v76: 상급 신규 2종목 — 큰 글씨 카드(그림 없음) → 상급 18종목 */
+    { id: 'rope_sso', name: 'SSO', emoji: '↔️', cat: 'rope', tip: '두 번 스윙 후 앞으로 넘기 (3중)',
+      t: { a: { n: 3, u: '회' } } },
+    { id: 'rope_ssc', name: 'SSC', emoji: '🔀', cat: 'rope', tip: '두 번 스윙 후 엇걸어 넘기 (3중)',
       t: { a: { n: 3, u: '회' } } }
   ];
 

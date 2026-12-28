@@ -158,7 +158,12 @@
        · 공중 컷은 v74 승인 open_under_air · cross_under_air 를 4px 위로(발바닥 420 → 416) → open_under_jump · cross_under_jump
        · rope_15so(1.5중 SO·320ms) = [15so_1 ★무릎 굽혀 오른쪽 옆 스윙(434) → 15so_2 ★점프 공중 + 팔 펴고 발밑 U(O·416) → 15so_3 ★미러(왼쪽 스윙·434) → 15so_4 점프 발밑 U]
        · rope_15sc(1.5중 SC·320ms) = [15sc_1 ★무릎 굽혀 오른쪽 옆 스윙(434) → 15sc_2 ★점프 공중 + 팔 X 발밑 U(C·416) → 15sc_3 ★미러(왼쪽 스윙·434) → 15sc_4 점프 팔 X 발밑 U]
-       · SO·SC(일반 서서 스윙 → 점프) 와의 차이 = 1.5중은 준비 컷이 바닥에 딛고 무릎 굽힌 낮은 자세 */
+       · SO·SC(일반 서서 스윙 → 점프) 와의 차이 = 1.5중은 준비 컷이 바닥에 딛고 무릎 굽힌 낮은 자세
+       v76 (Patch 1.0.76): 줄넘기 초급 23 + 중급 17 = 40종목 4컷 그림 · 상급 18 큰 글씨 = 총 58종목
+       · 초급 '뒤로' 7 (back_moa·back_alt·back_fbspread·back_lrspread·back_rps·back_alttwo·back_sswing) = 앞 동작 프레임 + 오른쪽 위 코랄 뒤로 회전(↺) 배지 (새 AI 그림 0)
+       · 중급 신규 6 = OC [공중 open_under_air → 공중 open-over(lrspread_2) → 공중 cross_over_air → 공중 cross_under_air] (CO 반대 순서 · 배지 없음)
+         + back_untie(앞 untie 순서+배지) · back_reverse(되돌리기 프레임 [3,2,1,4] 재배열+배지) · back_cc · back_2jung · back_dc (모두 배지)
+       · 되돌리기·되돌려뛰기는 초급→중급 이동 · 승인 v69 그림·프레임 그대로 (파일 내용 변경 0) · 상급 SSO·SSC 는 큰 글씨 카드(EX_FRAMES 없음) */
     rope_fbmove: ['img/ex/rope_fbmove_1.webp', 'img/ex/rope_fbmove_2.webp', 'img/ex/rope_fbmove_3.webp', 'img/ex/rope_fbmove_2.webp'],
     rope_lrmove: ['img/ex/rope_lrmove_1.webp', 'img/ex/rope_lrspread_2.webp', 'img/ex/rope_lrmove_3.webp', 'img/ex/rope_lrspread_2.webp'],
     rope_twist: ['img/ex/rope_twist_1.webp', 'img/ex/rope_twist_2.webp', 'img/ex/rope_twist_3.webp', 'img/ex/rope_twist_4.webp'],
@@ -186,11 +191,26 @@
     rope_sc: ['img/ex/rope_sc_1.webp', 'img/ex/rope_sc_2.webp', 'img/ex/rope_sc_3.webp', 'img/ex/rope_sc_4.webp'],
     rope_dc: ['img/ex/rope_dc_1.webp', 'img/ex/rope_dc_2.webp', 'img/ex/rope_dc_3.webp', 'img/ex/rope_dc_4.webp'],
     rope_15so: ['img/ex/rope_15so_1.webp', 'img/ex/rope_15so_2.webp', 'img/ex/rope_15so_3.webp', 'img/ex/rope_15so_4.webp'],
-    rope_15sc: ['img/ex/rope_15sc_1.webp', 'img/ex/rope_15sc_2.webp', 'img/ex/rope_15sc_3.webp', 'img/ex/rope_15sc_4.webp']
+    rope_15sc: ['img/ex/rope_15sc_1.webp', 'img/ex/rope_15sc_2.webp', 'img/ex/rope_15sc_3.webp', 'img/ex/rope_15sc_4.webp'],
+    /* v76 (Patch 1.0.76): 초급 '뒤로' 7종목(앞 동작 + ↺ 배지) + 중급 신규 6종목(OC · 뒤로 5) = 13종목 */
+    rope_back_moa: ['img/ex/rope_back_moa_1.webp', 'img/ex/rope_back_moa_2.webp', 'img/ex/rope_back_moa_3.webp', 'img/ex/rope_back_moa_4.webp'],
+    rope_back_alt: ['img/ex/rope_back_alt_1.webp', 'img/ex/rope_back_alt_2.webp', 'img/ex/rope_back_alt_3.webp', 'img/ex/rope_back_alt_4.webp'],
+    rope_back_fbspread: ['img/ex/rope_back_fbspread_1.webp', 'img/ex/rope_back_fbspread_2.webp', 'img/ex/rope_back_fbspread_3.webp', 'img/ex/rope_back_fbspread_4.webp'],
+    rope_back_lrspread: ['img/ex/rope_back_lrspread_1.webp', 'img/ex/rope_back_lrspread_2.webp', 'img/ex/rope_back_lrspread_3.webp', 'img/ex/rope_back_lrspread_4.webp'],
+    rope_back_rps: ['img/ex/rope_back_rps_1.webp', 'img/ex/rope_back_rps_2.webp', 'img/ex/rope_back_rps_3.webp', 'img/ex/rope_back_rps_4.webp'],
+    rope_back_alttwo: ['img/ex/rope_back_alttwo_1.webp', 'img/ex/rope_back_alttwo_2.webp', 'img/ex/rope_back_alttwo_3.webp', 'img/ex/rope_back_alttwo_4.webp'],
+    rope_back_sswing: ['img/ex/rope_back_sswing_1.webp', 'img/ex/rope_back_sswing_2.webp', 'img/ex/rope_back_sswing_3.webp', 'img/ex/rope_back_sswing_4.webp'],
+    rope_oc: ['img/ex/rope_oc_1.webp', 'img/ex/rope_oc_2.webp', 'img/ex/rope_oc_3.webp', 'img/ex/rope_oc_4.webp'],
+    rope_back_untie: ['img/ex/rope_back_untie_1.webp', 'img/ex/rope_back_untie_2.webp', 'img/ex/rope_back_untie_3.webp', 'img/ex/rope_back_untie_4.webp'],
+    rope_back_reverse: ['img/ex/rope_back_reverse_1.webp', 'img/ex/rope_back_reverse_2.webp', 'img/ex/rope_back_reverse_3.webp', 'img/ex/rope_back_reverse_4.webp'],
+    rope_back_cc: ['img/ex/rope_back_cc_1.webp', 'img/ex/rope_back_cc_2.webp', 'img/ex/rope_back_cc_3.webp', 'img/ex/rope_back_cc_4.webp'],
+    rope_back_2jung: ['img/ex/rope_back_2jung_1.webp', 'img/ex/rope_back_2jung_2.webp', 'img/ex/rope_back_2jung_3.webp', 'img/ex/rope_back_2jung_4.webp'],
+    rope_back_dc: ['img/ex/rope_back_dc_1.webp', 'img/ex/rope_back_dc_2.webp', 'img/ex/rope_back_dc_3.webp', 'img/ex/rope_back_dc_4.webp']
   };
   /* v73 (Patch 1.0.73): 📋 전체 보기 (카드 도감) — 서킷·줄넘기 카드 전체를 난이도별로 보는 로컬 팝업 · 튜토리얼 단계 추가 · 종목 그림·프레임 변경 없음 */
   /* v74 (Patch 1.0.74): 줄넘기 중급 9종목 4컷 그림 — 중급 9/9 · 초급 18 + 중급 9 = 27종목 움직이는 4컷 그림 (상급 16은 큰 글씨) */
   /* v75 (Patch 1.0.75): 1.5중 SO·SC 4컷 교정(무릎 굽혀 낮게 스윙 → 점프 공중 416) · 320ms · 파일 이름 그대로 15so/15sc 1~4 */
+  /* v76 (Patch 1.0.76): 초급 23 + 중급 17 = 40종목 4컷 그림 (상급 18은 큰 글씨) — 되돌리기·되돌려뛰기 중급 이동 · 뒤로 12종목 ↺ 배지 · OC 신규 */
   var EX_FRAME_MS = 480;
   /* v65: 줄넘기 종목만 컷당 400ms (v2 승인 샘플과 같은 박자) — 나머지 종목은 480ms 그대로.
      v66: 초급 18/18 전부 이 박자.
@@ -200,8 +220,9 @@
      v71: 느린스윙 800 → 700ms (4컷 8자 스윙에 맞춰 조금 더 경쾌하게) · 빠른스윙 240ms 그대로.
      240 은 80ms 배수(FRAME_TICK_MS) · 700 은 80ms 배수는 아니지만 _cpNext 누적 타이머라 평균 700ms(720↔640 교대). */
   /* v74: 중급 — 2중뛰기·DC 300ms(빠릿하게) · 더블스윙 280ms(한 방향 2번씩 8컷) · CO·CC·SO·SC 400ms(기본)
-     v75: 1.5중 SO·SC 320ms — 굽혀 스윙 → 휙 점프! 가 순식간에 읽히는 박자 (80ms 배수라 정확히 320ms) */
-  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300, rope_15so: 320, rope_15sc: 320 };
+     v75: 1.5중 SO·SC 320ms — 굽혀 스윙 → 휙 점프! 가 순식간에 읽히는 박자 (80ms 배수라 정확히 320ms)
+     v76: OC·뒤로 CC 400ms(기본) · 뒤로 2중뛰기·뒤로 DC 300ms(빠릿하게) — 나머지 초급·중급은 기본 400ms */
+  var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300, rope_15so: 320, rope_15sc: 320, rope_oc: 400, rope_back_cc: 400, rope_back_2jung: 300, rope_back_dc: 300 };
   var FRAME_TICK_MS = 80;
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
@@ -209,7 +230,12 @@
     rope_moa: 1, rope_untie: 1, rope_fswing: 1, rope_backmoa: 1, rope_sswing: 1,
     rope_rps: 1, rope_slow: 1, rope_fast: 1, rope_reverse: 1, rope_reversejump: 1,
     rope_2jung: 1, rope_dswing: 1, rope_co: 1, rope_cc: 1, rope_so: 1, rope_sc: 1,
-    rope_dc: 1, rope_15so: 1, rope_15sc: 1
+    rope_dc: 1, rope_15so: 1, rope_15sc: 1,
+    /* v76: 초급 뒤로 7 + 중급 신규 6 = 13종목 → 초급 23 + 중급 17 = 40종목 */
+    rope_back_moa: 1, rope_back_alt: 1, rope_back_fbspread: 1, rope_back_lrspread: 1,
+    rope_back_rps: 1, rope_back_alttwo: 1, rope_back_sswing: 1,
+    rope_oc: 1, rope_back_untie: 1, rope_back_reverse: 1, rope_back_cc: 1,
+    rope_back_2jung: 1, rope_back_dc: 1
   };
   function frameAttr(id) {
     var f = EX_FRAMES[id];

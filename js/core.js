@@ -2776,13 +2776,19 @@
     if (!isFinite(diceMin) || diceMin < 1 || diceMin > 99) diceMin = 1;
     if (!isFinite(diceMax) || diceMax < 1 || diceMax > 99) diceMax = 6;
     if (diceMax < diceMin) diceMax = diceMin;
+    var syncedCards = (src.cards || []).map(syncCard).filter(function (c) { return !!c; }).slice(0, CARD_MAX);
+    /* Patch 1.0.78: 카드 뽑기 '섞기(shuffling)' 단계부터 방에 알려 — TV/PC도 누른 순간 바로 같은 박자에 섞기 시작.
+       예전 스냅샷(drawPhase 없음)은 카드가 있으면 'dealt', 없으면 'idle' 로 읽습니다. */
+    var drawPhase = !syncedCards.length ? 'idle'
+      : (src.drawPhase === 'shuffling' ? 'shuffling' : (src.drawPhase === 'dealing' ? 'dealing' : 'dealt'));
     return {
       v: 1,
       view: view,
       mode: src.mode === 'rope' ? 'rope' : 'circuit',
       count: clampCount(src.count),
       difficulty: normalizeDifficulty(src.difficulty),
-      cards: (src.cards || []).map(syncCard).filter(function (c) { return !!c; }).slice(0, CARD_MAX),
+      cards: syncedCards,
+      drawPhase: drawPhase,
       queue: (src.queue || []).map(syncQueueItem).filter(function (e) { return !!e; }).slice(0, CARD_MAX),
       tabata: {
         workout: tabataClamp(t.workout, TABATA.workout),
@@ -2844,6 +2850,7 @@
       count: raw.count,
       difficulty: raw.difficulty,
       cards: Array.isArray(raw.cards) ? raw.cards : [],
+      drawPhase: raw.drawPhase,
       queue: Array.isArray(raw.queue) ? raw.queue : [],
       tabata: raw.tabata || {},
       dice: raw.dice || {},

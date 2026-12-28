@@ -4041,6 +4041,8 @@
 
     Sfx.unlock();
     Sfx.riffle();
+    /* Patch 1.0.78: 누른 그 순간(0ms) 방으로 보내 — TV/PC도 760ms 기다리지 않고 바로 섞기 연출을 시작합니다 */
+    publishNow();
 
     var token = ++App.drawToken;
     setTimeout(function () {
@@ -6346,7 +6348,9 @@
       mode: App.mode === 'tabata' ? (App.tabataReturnMode || 'circuit') : App.mode,
       count: App.count,
       difficulty: App.difficulty,
-      cards: (App.phase === 'dealt' || App.phase === 'dealing') ? App.cards : [],
+      /* Patch 1.0.78: '카드 뽑기 시작!' 을 누른 0ms 에 섞기(shuffling) 스냅샷을 보내 — TV/PC도 바로 같은 타이밍에 섞기 시작 */
+      cards: (App.phase === 'dealt' || App.phase === 'dealing' || App.phase === 'shuffling') ? App.cards : [],
+      drawPhase: App.phase === 'shuffling' ? 'shuffling' : (App.phase === 'dealing' ? 'dealing' : 'dealt'),
       queue: App.tabataQueue,
       tabata: {
         workout: t.workout, rest: t.rest, rounds: t.rounds, display: t.display,
@@ -6591,6 +6595,26 @@
   function remoteSfxFresh(n) {
     var at = Number(n && n.updatedAt) || 0;
     return at > (Sync.sfxArmedAt || 0);
+  }
+
+  /* Patch 1.0.78: 수신 기기의 섞기 소리 — 폰이 '카드 뽑기 시작!' 을 누른 순간 한 번만 (riffle 중복 0) */
+  function remoteSfxShuffle() {
+    Sync.sfxToken++;
+    Sfx.unlock();
+    Sfx.riffle();
+  }
+
+  /* Patch 1.0.78: 수신 기기가 섞기(760ms) 뒤 딜링으로 넘어갈 때 카드 놓는 소리만 (riffle 없음) */
+  function remoteSfxDealCards(cards) {
+    var tok = ++Sync.sfxToken;
+    Sfx.unlock();
+    var step = App.reduced ? 16 : 55;
+    (cards || []).forEach(function (c, i) {
+      setTimeout(function () {
+        if (tok !== Sync.sfxToken) return;
+        Sfx.dealCard(i);
+      }, 20 + i * step);
+    });
   }
 
   /* 카드 딜링 소리: 촤라락 → 카드가 한 장씩 놓이는 소리 (수신 기기도 같은 박자로) */
@@ -7010,7 +7034,20 @@
   function applyRemoteCards(n) {
     var cards = (n.cards || []).map(syncCardObj);
     var sig = cards.map(function (c) { return c.id + (c.flipped ? '*' : ''); }).join('|');
-    if (sig === (App._syncCardSig || '')) return;
+    var drawPhase = n.drawPhase || (cards.length ? 'dealt' : 'idle');
+    if (sig === (App._syncCardSig || '')) {
+      /* Patch 1.0.78: 섞는 중인데 폰의 '딜링 시작(dealing)' 스냅샷이 같은 카드로 먼저 오면
+         남은 타이머를 기다리지 않고 그 박자에 바로 딜링으로 넘어갑니다 (소리·모션 한 번만 · riffle 중복 0) */
+      if (drawPhase === 'dealing' && App.phase === 'shuffling' &&
+          App.mode !== 'tabata' && App.view === 'play') {
+        var dTok = ++App.drawToken;
+        App.phase = 'dealing';
+        renderStage();
+        remoteSfxDealCards(cards);
+        requestAnimationFrame(function () { remoteDealFly(dTok); });
+      }
+      return;
+    }
     var prev = (App.cards || []).map(function (c) {
       return { id: String(c.id || ''), boss: !!c.boss, flipped: !!c.flipped };
     });
@@ -7019,6 +7056,30 @@
     var nextIds = cards.map(function (c) { return c.id; }).join('|');
     var sameDeck = cards.length > 0 && prev.length === cards.length && prevIds === nextIds;
     App._syncCardSig = sig;
+
+    /* Patch 1.0.78: 폰이 '카드 뽑기 시작!' 을 누른 0ms 에 오는 섞기(shuffling) 스냅샷 —
+       TV/PC도 바로 섞기 화면으로 들어가고, 폰과 같은 760ms 뒤에 딜링(remoteDealFly)으로 넘어갑니다.
+       (760ms 뒤 같은 카드의 'dealing' 스냅샷은 sig 가 같아 위에서 잘리니 두 번 섞거나 두 번 울리지 않음) */
+    if (drawPhase === 'shuffling' && fresh && cards.length > 0 &&
+        cards.every(function (c) { return !c.flipped; }) &&
+        App.mode !== 'tabata' && App.view === 'play') {
+      var shTok = ++App.drawToken;
+      App.flipToken++;
+      App.cards = cards;
+      App.phase = 'shuffling';
+      if (el.shuffle) el.shuffle.classList.remove('fade');
+      renderStage();
+      remoteSfxShuffle();
+      setTimeout(function () {
+        if (shTok !== App.drawToken) return;
+        if (App.phase !== 'shuffling') return;
+        App.phase = 'dealing';
+        renderStage();
+        remoteSfxDealCards(cards);
+        requestAnimationFrame(function () { remoteDealFly(shTok); });
+      }, App.reduced ? 180 : 760);
+      return;
+    }
 
     /* v77 (Patch 1.0.77): 같은 덱이면 DOM 을 부수지 않고 제자리에서 뒤집습니다 —
        카드 노드가 그대로 남아 CSS 3D 뒤집기(.ci rotateY · .just-flipped) 모션이 TV에서도 보입니다.

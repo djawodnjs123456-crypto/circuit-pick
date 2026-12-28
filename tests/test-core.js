@@ -1385,6 +1385,25 @@
   eq('연동 수신: 이상한 값은 기본값', C.normalizeSyncState({ view: 'hack', mode: 'x', count: 99, difficulty: 'x' }).view, 'play');
   eq('연동 수신: 빈 값은 null', C.normalizeSyncState(null), null);
 
+  /* v78: 카드 뽑기 '섞기(shuffling)' 단계 — drawPhase 로 방에 알리고, 옛 스냅샷은 dealt/idle 로 읽음 */
+  var shufSnap = C.buildSyncState({
+    view: 'play', mode: 'circuit', count: 4, difficulty: 'all',
+    cards: [{ id: 'a', name: 'A', amount: 10, unit: '회', cat: 'cardio' }, { id: 'b', name: 'B', amount: 10, unit: '회', cat: 'cardio' }],
+    drawPhase: 'shuffling'
+  }, 'devS', 1700000000100);
+  eq('연동 v78: 섞기 단계(drawPhase) 그대로 전송', [shufSnap.drawPhase, shufSnap.cards.length], ['shuffling', 2]);
+  eq('연동 v78: 받은 쪽도 drawPhase 유지', C.normalizeSyncState(JSON.parse(JSON.stringify(shufSnap))).drawPhase, 'shuffling');
+  eq('연동 v78: dealing·dealt 도 유지', [
+    C.buildSyncState({ cards: [{ id: 'a', name: 'A', cat: 'cardio' }], drawPhase: 'dealing' }, 'd', 1).drawPhase,
+    C.buildSyncState({ cards: [{ id: 'a', name: 'A', cat: 'cardio' }], drawPhase: 'dealt' }, 'd', 1).drawPhase,
+    C.buildSyncState({ cards: [{ id: 'a', name: 'A', cat: 'cardio' }] }, 'd', 1).drawPhase
+  ], ['dealing', 'dealt', 'dealt']);
+  eq('연동 v78: 카드 없는 스냅샷·옛 스냅샷은 idle·dealt', [
+    C.buildSyncState({ cards: [], drawPhase: 'shuffling' }, 'd', 1).drawPhase,
+    C.normalizeSyncState({ view: 'play', cards: [{ id: 'a', name: 'A', cat: 'cardio' }] }).drawPhase,
+    C.normalizeSyncState({ view: 'play', cards: [] }).drawPhase
+  ], ['idle', 'dealt', 'idle']);
+
   eq('연동: 내가 보낸 것은 메아리로 무시', C.shouldApplyRemote(syncSnap, 'devA', 0), false);
   eq('연동: 다른 기기 것은 반영', C.shouldApplyRemote(syncSnap, 'devB', 0), true);
   eq('연동: 이미 반영한 옛 상태는 무시', C.shouldApplyRemote(syncSnap, 'devB', 1700000000500), false);

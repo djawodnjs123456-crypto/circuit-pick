@@ -4048,6 +4048,9 @@
       App.phase = 'dealing';
       renderStage();
       dealCards(token);
+      /* v77 (Patch 1.0.77): 카드가 날아가기 시작하는 바로 그 순간 방으로 보내 —
+         TV/PC도 같은 박자에 딜링 연출을 시작합니다 (예전엔 딜링이 다 끝난 뒤 보내 ~1.7초 늦었음) */
+      publishNow();
     }, App.reduced ? 180 : 760);
   }
 
@@ -4098,9 +4101,64 @@
                 el.shuffle.classList.remove('fade');
                 App.phase = 'dealt';
                 renderStage(true);
-                publishSoon();
+                /* v77: 딜링 시작 때 publishNow 로 이미 카드를 보냈고 내용이 그대로라 다시 보내지 않습니다 */
               }, App.reduced ? 30 : 300);
             }, fly + 30);
+          }
+        }, i * step);
+      });
+    });
+  }
+
+  /* v77 (Patch 1.0.77): 수신 기기(PC/TV)의 딜링 연출 —
+     폰이 카드를 뽑아 날아가기 시작하는 순간과 같은 박자에 가운데 덱에서 짧고 또렷하게(320ms) 날아옵니다.
+     소리는 remoteSfxDeal 이 맡고, 여기서는 화면 모션만 그립니다 (방으로 다시 보내지 않음 · 에코 0). */
+  function remoteDealFly(token) {
+    var nodes = $$('.card', el.grid);
+    if (App.mode === 'tabata' || App.view !== 'play' || !nodes.length) {
+      if (token === App.drawToken) { App.phase = 'dealt'; renderStage(); }
+      return;
+    }
+    layout();
+    if (el.slabel) el.slabel.style.opacity = '0';
+    var deck = el.sdeck ? el.sdeck.getBoundingClientRect() : null;
+    var stage = el.stage.getBoundingClientRect();
+    var cx = deck && deck.width ? deck.left + deck.width / 2 : stage.left + stage.width / 2;
+    var cy = deck && deck.height ? deck.top + deck.height / 2 : stage.top + stage.height / 2;
+    var step = App.reduced ? 16 : 55;
+    var fly = App.reduced ? 20 : 320;
+
+    var rects = nodes.map(function (n) { return n.getBoundingClientRect(); });
+    nodes.forEach(function (node, i) {
+      var r = rects[i];
+      var dx = cx - (r.left + r.width / 2);
+      var dy = cy - (r.top + r.height / 2);
+      var rot = ((i % 3) - 1) * 5;
+      node.style.transition = 'none';
+      node.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.72) rotate(' + rot + 'deg)';
+      node.style.opacity = '0.9';
+    });
+
+    requestAnimationFrame(function () {
+      nodes.forEach(function (node, i) {
+        setTimeout(function () {
+          if (token !== App.drawToken) return;
+          node.style.transition = 'transform ' + fly + 'ms cubic-bezier(.2,.85,.3,1), opacity 220ms ease-out';
+          node.style.transform = 'translate(0,0) scale(1) rotate(0deg)';
+          node.style.opacity = '1';
+          if (i === nodes.length - 1) {
+            setTimeout(function () {
+              if (token !== App.drawToken) return;
+              nodes.forEach(function (n) { n.style.transform = ''; n.style.transition = ''; n.style.opacity = ''; });
+              if (el.shuffle) el.shuffle.classList.add('fade');
+              setTimeout(function () {
+                if (token !== App.drawToken) return;
+                if (el.shuffle) el.shuffle.classList.remove('fade');
+                App.phase = 'dealt';
+                renderStage(true);
+                requestAnimationFrame(layout);
+              }, App.reduced ? 30 : 180);
+            }, fly + 20);
           }
         }, i * step);
       });
@@ -4131,7 +4189,8 @@
     }
     updateBottom();
     renderTimerBar();
-    publishSoon();
+    /* v77 (Patch 1.0.77): 뒤집기는 곧바로 보내 — 120ms 디바운스 때문에 PC가 한 박자 늦게 넘어가던 문제 */
+    if (!silent) publishNow(); else publishSoon();
     return true;
   }
 
@@ -6277,6 +6336,11 @@
     var t = App.tabata;
     var elapsed = Tab.elapsed;
     if (Tab.running && !Tab.paused && Tab.startedAt) elapsed = (Date.now() - Tab.startedAt) / 1000;
+    /* v77: 같은 밀리초에 연속 발행(빠르게 연달아 뒤집기 등)해도 updatedAt 이 겹쳐
+       수신 기기가 한 장을 놓치지 않도록, 이 기기의 발행 시각은 항상 1ms 이상 증가하게 */
+    var sentAt = syncServerNow();
+    if (sentAt <= (Sync.lastSentAt || 0)) sentAt = (Sync.lastSentAt || 0) + 1;
+    Sync.lastSentAt = sentAt;
     return C.buildSyncState({
       view: App.view,
       mode: App.mode === 'tabata' ? (App.tabataReturnMode || 'circuit') : App.mode,
@@ -6305,7 +6369,7 @@
       /* v39: 단조 증가 번호 + 마지막 화면 이동 시각 */
       seq: ++Sync.seq,
       navAt: App.viewAt || 0
-    }, Sync.senderId, syncServerNow());
+    }, Sync.senderId, sentAt);
   }
 
   function drawSyncPayload() {
@@ -6534,11 +6598,13 @@
     var tok = ++Sync.sfxToken;
     Sfx.unlock();
     Sfx.riffle();
+    /* v77: 수신 딜링 연출(remoteDealFly)과 같은 박자 — 55ms 간격 · 320ms 날아오기 */
+    var step = App.reduced ? 16 : 55;
     (cards || []).forEach(function (c, i) {
       setTimeout(function () {
         if (tok !== Sync.sfxToken) return;
         Sfx.dealCard(i);
-      }, 240 + i * 90);
+      }, 20 + i * step);
     });
   }
 
@@ -6572,6 +6638,17 @@
       Sfx.unlock();
       Sfx.flip(only.boss);
       if (only.boss) flashBossRemote();
+      /* v77: 전체 뒤집기가 카드마다 바로바로 오므로, 마지막 카드까지 뒤집혀 모두 앞면이 되면 팡파르 */
+      var allDone = next.every(function (c) { return c.flipped; });
+      var hadBack = prev.some(function (p) { return !p.flipped; });
+      if (allDone && hadBack && next.length >= 2) {
+        var ftok = (Sync.fanTok = (Sync.fanTok || 0) + 1);
+        clearTimeout(Sync.fanTimer);
+        Sync.fanTimer = setTimeout(function () {
+          if (ftok !== Sync.fanTok) return;
+          Sfx.fanfare();
+        }, App.reduced ? 0 : 260);
+      }
       return;
     }
     /* 여러 장 한꺼번에(전체 뒤집기) — 120ms 간격으로 짠! → 다 뒤집히면 팡파르 */
@@ -6937,18 +7014,68 @@
     var prev = (App.cards || []).map(function (c) {
       return { id: String(c.id || ''), boss: !!c.boss, flipped: !!c.flipped };
     });
+    var fresh = remoteSfxFresh(n);
+    var prevIds = prev.map(function (c) { return c.id; }).join('|');
+    var nextIds = cards.map(function (c) { return c.id; }).join('|');
+    var sameDeck = cards.length > 0 && prev.length === cards.length && prevIds === nextIds;
     App._syncCardSig = sig;
-    App.drawToken++;
+
+    /* v77 (Patch 1.0.77): 같은 덱이면 DOM 을 부수지 않고 제자리에서 뒤집습니다 —
+       카드 노드가 그대로 남아 CSS 3D 뒤집기(.ci rotateY · .just-flipped) 모션이 TV에서도 보입니다.
+       (예전엔 renderStage() 로 통째로 다시 그려 뒤집기가 순간이동했음)
+       연결 직후·옛 스냅샷(!fresh)은 모션·소리 없이 지금 상태만 바로 그립니다. */
+    if (sameDeck && fresh && (App.phase === 'dealt' || App.phase === 'dealing') &&
+        App.mode !== 'tabata' && App.view === 'play' &&
+        el.grid.querySelectorAll('.card').length === cards.length) {
+      App.flipToken++;
+      App.cards = cards;
+      var changed = false;
+      cards.forEach(function (c, i) { if (prev[i].flipped !== c.flipped) changed = true; });
+      if (changed) {
+        /* 새로 붙는 .flipped 가 확실히 transition 되게 현재 스타일을 한 번 확정 */
+        void el.grid.offsetWidth;
+        cards.forEach(function (c, i) {
+          if (prev[i].flipped === c.flipped) return;
+          var node = el.grid.querySelector('.card[data-i="' + i + '"]');
+          if (!node) return;
+          node.classList.toggle('flipped', c.flipped);
+          if (c.flipped) {
+            node.classList.add('just-flipped');
+            (function (nd) { setTimeout(function () { nd.classList.remove('just-flipped'); }, 420); })(node);
+            node.setAttribute('aria-label', (i + 1) + '번 카드 · ' + c.name + ' ' + c.target);
+          } else {
+            node.classList.remove('just-flipped');
+            node.setAttribute('aria-label', (i + 1) + '번 카드 · 눌러서 뒤집기');
+          }
+        });
+        playRemoteCardSfx(prev, cards);
+      }
+      updateBottom();
+      renderTimerBar();
+      return;
+    }
+
+    var drawTok = ++App.drawToken;
     App.flipToken++;
     App.cards = cards;
-    App.phase = cards.length ? 'dealt' : 'idle';
+    var brandNew = !sameDeck;
+    var animateDeal = brandNew && fresh && cards.length > 0 &&
+      cards.every(function (c) { return !c.flipped; }) &&
+      App.mode !== 'tabata' && App.view === 'play';
     /* v40: 연결된 뒤 원격에서 바뀐 카드만 수신 기기에서도 효과음 재생 (최초 스냅샷은 조용히) */
-    if (cards.length && remoteSfxFresh(n)) playRemoteCardSfx(prev, cards);
+    if (cards.length && fresh) playRemoteCardSfx(prev, cards);
+    if (animateDeal) {
+      /* v77: 새로 뽑은 카드가 도착하면 TV도 뒷면 카드를 깔고 딜링 연출을 재생 */
+      App.phase = 'dealing';
+      if (el.shuffle) el.shuffle.classList.remove('fade');
+      renderStage();
+      requestAnimationFrame(function () { remoteDealFly(drawTok); });
+      return;
+    }
+    App.phase = cards.length ? 'dealt' : 'idle';
     if (App.mode !== 'tabata') {
       renderStage();
       requestAnimationFrame(layout);
-    } else if (!cards.length) {
-      App.phase = 'idle';
     }
   }
 

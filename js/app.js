@@ -694,7 +694,7 @@
   function setMode(m) {
     m = C.normalizeMode(m);
     if (m === App.mode) return;
-    if (CardCat.open) closeCardCat();   /* v73: 모드가 바뀌면 전체 보기 팝업도 닫기 */
+    if (CardCat.open) closeCardCat(true);   /* v73: 모드가 바뀌면 전체 보기 팝업도 닫기 */
     if (App.mode === 'tabata') tabataReset();
     App.mode = m;
     App.phase = 'idle';
@@ -722,6 +722,66 @@
    * ======================================================= */
   var Nav = { lock: false, skipNext: false };
 
+  /* 🔙 v79 · 뒤로가기 가드
+   *   · 맨 앞(홈)에서 1번째 뒤로가기 → '한 번 더 누르면 종료돼요'(2초) · 2번째에 종료 허용
+   *   · 부가 팝업(전체 카드 목록·피구 도감·단어 순위표/점수표·뽑기 결과·팀 이름 변경)은 뒤로가기 1번에 그것만 닫힘 */
+  var CP_EXIT_MS = 2000;
+  var cpExitArmed = false, cpExitTm = null, cpTourConsumed = false;
+  function cpIsGuard() { var s = window.history && history.state; return !!(s && s.cpGuard); }
+  function cpPushGuard() {
+    if (cpIsGuard()) return;
+    try { history.pushState({ cp: 1, v: 'home', m: '', mgr: 0, d: 0, cpGuard: true }, ''); } catch (e) {}
+  }
+  function cpDisarmExit() { cpExitArmed = false; clearTimeout(cpExitTm); }
+  function ovTop() {
+    try {
+      if (CardCat.open) return 'cardcat';
+      if (Cat.open) return 'dodgecat';
+      if (el.wgRankModal && !el.wgRankModal.hidden) return 'wgrank';
+      if (el.wgScoreModal && !el.wgScoreModal.hidden) return 'wgscore';
+      if (el.dodgeRename && !el.dodgeRename.hidden) return 'dodgerename';
+      if (el.drawOv && !el.drawOv.hidden && el.drawOv.classList.contains('show')) return 'drawov';
+    } catch (e) {}
+    return '';
+  }
+  function closeOverlayFromHistory(id) {
+    try {
+      if (id === 'cardcat') closeCardCat(true);
+      else if (id === 'dodgecat') closeDodgeCatalog(true);
+      else if (id === 'wgrank') wordRankClose(true);
+      else if (id === 'wgscore') wordScoreClose(true);
+      else if (id === 'dodgerename') closeDodgeRename(true);
+      else if (id === 'drawov') closeDrawPrize(true, true);
+    } catch (e) {}
+  }
+  function ovPush(id) {
+    try {
+      if (history.state && history.state.ov === id) return;
+      cpDisarmExit();
+      var st = navState(App.view);
+      st.ov = id; st.md = 1; st.d = stateDepth() + 1;
+      history.pushState(st, '');
+    } catch (e) {}
+  }
+  function ovPopHistory(id) {
+    try {
+      if (Nav.applying) return;
+      if (history.state && history.state.ov === id) { Nav.skipNext = true; history.back(); }
+    } catch (e) { Nav.skipNext = false; }
+  }
+  function cpHomeBack(st) {
+    if (st && st.cpGuard) return;                  /* 가드 자리로 정상 복귀 */
+    if (cpTourConsumed) { cpPushGuard(); return; } /* 튜토리얼만 닫음 → 가드 복구 */
+    if (cpExitArmed) { cpDisarmExit(); return; }   /* 2번째 뒤로가기 → 종료 허용 */
+    cpExitArmed = true;
+    toast('한 번 더 누르면 종료돼요', CP_EXIT_MS);
+    clearTimeout(cpExitTm);
+    cpExitTm = setTimeout(function () {
+      cpExitArmed = false;
+      if (App.view === 'home' && !el.mgrModal.classList.contains('show')) cpPushGuard();
+    }, CP_EXIT_MS);
+  }
+
   /* history 기록이 홈(0)에서 몇 칸 위인지 — v39: 원격으로 따라온 화면도 기록에 쌓아
      뒤로가기 한 번에 홈으로 돌아가게 합니다 */
   function stateDepth() {
@@ -746,6 +806,7 @@
 
   function pushNav(view) {
     try {
+      cpDisarmExit();
       var st = navState(view);
       st.d = stateDepth() + 1;
       history.pushState(st, '');
@@ -785,6 +846,10 @@
       return;
     }
     if (!st || !st.cp) st = { v: 'home', cp: 1, d: 0 };
+    /* 🔙 v79: 열려 있는 부가 팝업은 뒤로가기 한 번에 그 팝업만 닫음 */
+    var curOv = ovTop();
+    if (curOv && !st.ov) { closeOverlayFromHistory(curOv); return; }
+    if (curOv && st.ov === curOv) return;
     /* 연동·노래 모달은 뒤로가기 한 번에 닫힙니다 */
     if (!st.md) closeAuxFromHistory();
     var v = (st.v === 'tabata' || st.v === 'play' || st.v === 'dice') ? st.v : 'home';
@@ -799,6 +864,8 @@
     if (sameView) {
       if (wantMgr && !el.mgrModal.classList.contains('show')) openManager(true);
       updateBackLabel();
+      /* 🔙 v79: 홈(맨 앞)에서 뒤로가기 — 종료 확인 */
+      if (v === 'home' && !curOv && !wantMgr && !el.mgrModal.classList.contains('show')) cpHomeBack(st);
       return;
     }
     /* v39: 이 기기에서 화면을 옮긴 시각을 기록 (뒤로가기·모드 버튼이 원격 스냅샷에 되돌려지지 않게) */
@@ -838,12 +905,15 @@
       applyView();
       updateHeader();
     }
+    if (v === 'home' && !cpIsGuard()) {
+      if (cpTourConsumed || !cpExitArmed) cpPushGuard();   /* 홈 루트에 가드가 없으면 다시 놓음 */
+    }
     if (wantMgr && !el.mgrModal.classList.contains('show')) openManager(true);
   }
 
   function applyView() {
     var v = App.view;
-    if (v !== 'play') closeCardCat();   /* v73: 카드 화면을 벗어나면 전체 보기 팝업도 닫기 */
+    if (v !== 'play') closeCardCat(true);   /* v73: 카드 화면을 벗어나면 전체 보기 팝업도 닫기 */
     el.viewHome.hidden = v !== 'home';
     el.viewPlay.hidden = v !== 'play';
     el.viewTabata.hidden = v !== 'tabata';
@@ -884,7 +954,7 @@
       if (el.viewWord) el.viewWord.hidden = true;
     }
     /* 도구 화면을 떠나면 굴리던 주사위 애니메이션을 정리 */
-    if (!toolsOpen) { diceCancel(); closeDrawPrize(true); closeDodgeCard(true); closeDodgeCatalog(); wordHush(); }
+    if (!toolsOpen) { diceCancel(); closeDrawPrize(true, true); closeDodgeCard(true); closeDodgeCatalog(true); wordHush(); }
     /* v39: 로컬 화면 전환이면 내비게이션 시각을 갱신 (원격 적용 중에는 applyRemoteView 가 정합니다) */
     if (!Sync.applying) markNav();
     publishSoon();
@@ -1751,9 +1821,10 @@
     Draw.lastSfx = 'drawPrize:' + rank;
     Draw.lastFx = DRAW_FX[rank];
     Draw.lastPrize = { no: num, rank: rank, name: App.draw.names[rank] };
+    ovPush('drawov');
   }
 
-  function closeDrawPrize(instant) {
+  function closeDrawPrize(instant, fromHistory) {
     if (!el.drawOv) return;
     clearTimeout(Draw.closeTimer);
     /* 이 기기에서 뽑은 당첨을 닫으면 연결된 PC/TV의 오버레이도 같이 닫아 줍니다 */
@@ -1772,6 +1843,7 @@
       Draw.closeTimer = 0;
     };
     if (instant) hide(); else Draw.closeTimer = setTimeout(hide, 220);
+    if (!instant && !fromHistory) ovPopHistory('drawov');
   }
 
   function drawPick(num, opts) {
@@ -2809,16 +2881,18 @@
     Dodge.renameOpen = true;
     el.dodgeRename.hidden = false;
     el.dodgeRenameInput.value = App.dodge.title;
+    ovPush('dodgerename');
     Sfx.tap();
     setTimeout(function () {
       try { el.dodgeRenameInput.focus(); el.dodgeRenameInput.select(); } catch (e) {}
     }, 40);
   }
 
-  function closeDodgeRename() {
+  function closeDodgeRename(fromHistory) {
     if (!el.dodgeRename) return;
     Dodge.renameOpen = false;
     el.dodgeRename.hidden = true;
+    if (!fromHistory) ovPopHistory('dodgerename');
   }
 
   function commitDodgeRename() {
@@ -3625,17 +3699,19 @@
     Cat.id = '';
     el.dodgeCat.hidden = false;
     renderDodgeCatalog();
+    ovPush('dodgecat');
     Sfx.unlock();
     Sfx.tap();
     return true;
   }
 
-  function closeDodgeCatalog() {
+  function closeDodgeCatalog(fromHistory) {
     if (!el.dodgeCat || !Cat.open) return false;
     Cat.open = false;
     Cat.id = '';
     el.dodgeCat.hidden = true;
     if (el.dodgeCatBody) el.dodgeCatBody.innerHTML = '';
+    if (!fromHistory) ovPopHistory('dodgecat');
     return true;
   }
 
@@ -3792,12 +3868,13 @@
     el.cpCatalog.hidden = false;
     renderCardCat();
     if (!CardCat.timer) CardCat.timer = setInterval(cardCatTick, FRAME_TICK_MS);
+    ovPush('cardcat');
     Sfx.unlock();
     Sfx.tap();
     return true;
   }
 
-  function closeCardCat() {
+  function closeCardCat(fromHistory) {
     if (!el.cpCatalog || !CardCat.open) return false;
     CardCat.open = false;
     CardCat.detailId = '';
@@ -3805,6 +3882,7 @@
     if (CardCat.io) { try { CardCat.io.disconnect(); } catch (e) {} CardCat.io = null; }
     el.cpCatalog.hidden = true;
     if (el.cpCatGrid) el.cpCatGrid.innerHTML = '';
+    if (!fromHistory) ovPopHistory('cardcat');
     return true;
   }
 
@@ -6021,6 +6099,7 @@
   function openSync() {
     if (el.syncRoom && !el.syncRoom.value) el.syncRoom.value = readSyncSaved().room || C.SYNC.DEFAULT_ROOM;
     syncModalUI();
+    cpDisarmExit();
     el.syncModal.classList.add('show');
     pushAux();
     setTimeout(function () { try { el.syncRoom.focus(); el.syncRoom.select(); } catch (e) {} }, 60);
@@ -6029,6 +6108,7 @@
   /* ---------- 모달 뒤로가기 ---------- */
   function pushAux() {
     try {
+      cpDisarmExit();
       var st = navState(App.view);
       st.md = 1;
       st.d = stateDepth() + 1;
@@ -6170,6 +6250,7 @@
   function openSnd() {
     Sfx.unlock();
     sndRender();
+    cpDisarmExit();
     el.sndModal.classList.add('show');
     pushAux();
   }
@@ -7382,6 +7463,7 @@
     songStatusMsg(Sync.connected
       ? ('📡 ' + Sync.room + ' 방에 올리면 다른 기기에도 바로 보여요')
       : '올린 노래는 이 기기에 저장돼요');
+    cpDisarmExit();
     el.songModal.classList.add('show');
     pushAux();
   }
@@ -7915,6 +7997,7 @@
 
   function openManager(fromHistory) {
     renderManager();
+    cpDisarmExit();
     el.mgrModal.classList.add('show');
     if (!fromHistory) pushNav('play');
     setTimeout(function () { try { el.fName.focus(); } catch (e) {} }, 60);
@@ -8693,11 +8776,14 @@
     if (Wg.screen !== 'guess' && Wg.screen !== 'charade' && Wg.screen !== 'quiz') return;
     if (wordTeamless()) return;
     if (Wg.timer.status === 'running') wordTimerToggle(); /* 타이머는 멈춰 두고 점수 고치기 */
+    var wasScoreOpen = !el.wgScoreModal.hidden;
     el.wgScoreModal.hidden = false;
     wordRenderScore();
+    if (!wasScoreOpen) ovPush('wgscore');
   }
-  function wordScoreClose() {
+  function wordScoreClose(fromHistory) {
     el.wgScoreModal.hidden = true;
+    if (!fromHistory) ovPopHistory('wgscore');
   }
   function wordRenderScore() {
     if (!el.wgScoreList) return;
@@ -8741,7 +8827,9 @@
   /* ---------- 🎉 완료 (팀 없음 · 개인전) ---------- */
   function wordShowDone(kind) {
     Wg.rankKind = 'done';
+    var wasDoneOpen = !el.wgRankModal.hidden;
     el.wgRankModal.hidden = false;
+    if (!wasDoneOpen) ovPush('wgrank');
     el.wgRankIco.textContent = '🎉';
     el.wgRankIco.classList.remove('shake');
     el.wgRankTitle.textContent = '🎉 완료!';
@@ -8775,7 +8863,9 @@
     var diffs = {};
     C.wordRankDiff(prevMap, teams).forEach(function (d) { diffs[d.id] = d; });
     Wg.rankKind = kind;
+    var wasRankOpen = !el.wgRankModal.hidden;
     el.wgRankModal.hidden = false;
+    if (!wasRankOpen) ovPush('wgrank');
     if (kind === 'guess' || kind === 'quiz') {
       el.wgRankIco.textContent = '🏆';
       el.wgRankIco.classList.remove('shake');
@@ -8829,8 +8919,9 @@
     wordBgmSync();   /* 순위/라운드 종료 창이 뚴면 배경음악 정지 */
   }
 
-  function wordRankClose() {
+  function wordRankClose(fromHistory) {
     el.wgRankModal.hidden = true;
+    if (!fromHistory) ovPopHistory('wgrank');
   }
 
   /* ---------- 🤸 몸으로 말해요: 팀 선택 ---------- */
@@ -9655,7 +9746,17 @@
 
     /* 안드로이드 하드웨어/제스처 뒤로가기 · 브라우저 뒤로가기 */
     window.addEventListener('popstate', function (e) {
-      applyNavState(e.state);
+      cpTourConsumed = false;
+      try {
+        var T = window.CircuitPickTour;
+        if (T) {
+          if (T.isActive && T.isActive()) { try { T.skip(); } catch (e1) {} cpTourConsumed = true; }
+          else if (T.isPickerOpen && T.isPickerOpen()) { try { T.closePicker(); } catch (e2) {} cpTourConsumed = true; }
+          else if (T.introShown && T.introShown()) { try { T.dismissIntro(); } catch (e3) {} cpTourConsumed = true; }
+        }
+      } catch (err) {}
+      Nav.applying = true;
+      try { applyNavState(e.state); } finally { Nav.applying = false; }
     });
 
     /* 타바타 */
@@ -10592,6 +10693,7 @@
     bind();
     /* 앱은 항상 홈에서 시작 — 하드웨어 뒤로가기가 헛돌지 않게 현재 기록을 홈으로 */
     try { history.replaceState({ cp: 1, v: 'home', m: '', mgr: 0, d: 0 }, ''); } catch (e) {}
+    cpPushGuard();
     updateHeader();
     tabataPrepare();
     renderTabataView();

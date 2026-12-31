@@ -695,11 +695,13 @@
 
   /* ---------- 아래 조작 바 ---------- */
   .bottombar{
-    flex:0 0 auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:nowrap;
     padding:8px clamp(10px,1.2vw,14px); border-radius:16px;
     border:1px solid var(--line); background:var(--panel); box-shadow:var(--sh);
   }
   .bottombar[hidden]{display:none}
+  /* Patch 1.0.80 — 하단 조작 줄은 세 버튼(다시 뽑기 · 전체 뒤집기 · 타바타로 이어하기) 한 줄만 */
+  .bottombar .bbtn{flex:1 1 auto; min-width:0; justify-content:center; max-width:280px}
   .bbtn{
     display:inline-flex; align-items:center; gap:6px; padding:10px 15px; border-radius:12px;
     font-size:clamp(12px,1.55vh,14px); font-weight:900; white-space:nowrap; color:var(--ink2);
@@ -719,10 +721,6 @@
   .bbtn.fire:hover{filter:brightness(1.05)}
   .bbtn.fire:disabled{opacity:.4; box-shadow:none}
   .grow{flex:1 1 auto}
-  .preset-group{display:flex; gap:3px; padding:3px; border-radius:11px; background:#f1f5f9; border:1px solid var(--line)}
-  .preset{padding:7px 10px; border-radius:8px; font-size:clamp(10px,1.3vh,12px); font-weight:900; color:var(--dim)}
-  .preset:hover{color:var(--ink2)}
-  .preset.on{background:#111827; color:#fff}
 
   /* ---------- 타이머 바 ---------- */
   .timerbar{
@@ -3186,8 +3184,9 @@
     .diffs{flex:1 1 100%; justify-content:space-between}
     .diff{flex:1 1 0; justify-content:center; padding:8px 4px}
     .start{flex:1 1 100%; margin-left:0; justify-content:center}
-    .bottombar{padding:7px 8px; gap:6px}
+    .bottombar{padding:7px 6px; gap:5px}
     .bbtn{padding:9px 11px; font-size:12px}
+    .bottombar .bbtn{padding:9px 5px; gap:4px; font-size:clamp(11px,2.95vw,12px); letter-spacing:-.02em}
     .mixbar{gap:4px; row-gap:4px; padding:5px 7px; border-radius:12px}
     .mix-title{display:none}
     .mix-step{padding:2px 4px; gap:3px; font-size:11px}
@@ -4207,7 +4206,7 @@
     </div>
     <div class="patch-row">
       <button type="button" class="tour-btn" id="tourBtn" title="서킷픽 사용법 — 화면에서 반짝이는 곳을 따라 하며 배워요">📖 튜토리얼</button>
-      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.79 🔄</span>
+      <span class="patch-tag" id="patchRefresh" role="button" tabindex="0" title="누르면 최신 버전으로 새로고침"><i class="patch-dot"></i>Patch 1.0.80 🔄</span>
     </div>
   </section>
 
@@ -4298,13 +4297,6 @@
     <button class="bbtn primary" id="againBtn">🔄 다시 뽑기</button>
     <button class="bbtn gold" id="flipAllBtn">✨ 전체 뒤집기</button>
     <button class="bbtn fire" id="tabataLinkBtn" title="뽑은 카드를 순서대로 타바타에 연결">🔥 타바타로 이어하기</button>
-    <div class="grow"></div>
-    <div class="preset-group" id="presetGroup">
-      <button class="preset" data-sec="30">30초</button>
-      <button class="preset" data-sec="40">40초</button>
-      <button class="preset" data-sec="50">50초</button>
-    </div>
-    <button class="bbtn" id="timerBtn">⏱️ 30초 서킷 타이머</button>
   </footer>
   </div>
 
@@ -5219,12 +5211,12 @@
   </div>
 </div>
 
-<script src="js/word-art.js?v=79"></script>
-<script src="js/core.js?v=79"></script>
-<script src="js/sfx.js?v=79"></script>
-<script src="js/bgm.js?v=79"></script>
-<script src="js/app.js?v=79"></script>
+<script src="js/word-art.js?v=80"></script>
+<script src="js/core.js?v=80"></script>
+<script src="js/sfx.js?v=80"></script>
+<script src="js/bgm.js?v=80"></script>
+<script src="js/app.js?v=80"></script>
 <!-- 📖 게임식 스포트라이트 튜토리얼 (Patch 1.0.68 · v73에서 전체 보기 단계 추가) — app.js 다음에 로드 -->
-<script src="tour.js?v=79"></script>
+<script src="tour.js?v=80"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
  *
  *   과정(6가지 — 📖 튜토리얼 선택 창)
  *     home    — 홈 화면: 4가지 모드(서킷·줄넘기·타바타·도구)와 위쪽 설정 버튼
- *     circuit — 서킷 트레이닝: 장수 · 난이도 · 📋 전체 보기 · 카드 뽑기 · 개별 다시 뽑기(↻) · 타이머 · 타바타로 이어하기
+ *     circuit — 서킷 트레이닝: 장수 · 난이도 · 📋 전체 보기 · 카드 뽑기 · 개별 다시 뽑기(↻) · 타바타로 이어하기
  *     rope    — 줄넘기 모드: 초급 23 + 중급 17 = 40종목 4컷 그림 · 📋 전체 보기 · 상급 18은 큰 글씨 · 타바타 연동
  *   v73 — 새 기능 추가 규칙에 따라 [📋 전체 보기] 도감 단계를 서킷·줄넘기 두 과정에 넣었습니다 (#catOpenBtn).
  *     tabata  — 타바타 타이머: 운동/휴식 · 라운드(바퀴) · 배경음악 · 보기 방식 · 무대 · 시작
@@ -29,7 +29,7 @@
  * ========================================================================== */
 (function () {
   /* ───────────── 판매용 PRO 빌드는 아래 3줄만 다릅니다 ───────────── */
-  var VERSION = '1.0.79';
+  var VERSION = '1.0.80';
   var PRO = false;                       /* circuit-pick-pro/app/tour.js → true */
   var TOUR_DONE_KEY = 'cp_tour_done';    /* PRO → 'cpp_tour_done' */
   var APP_NAME = PRO ? '서킷픽 PRO' : '서킷픽';
@@ -52,7 +52,7 @@
   /* 📖 튜토리얼 선택 창 — 6가지 과정 (홈 카드 순서와 같음) */
   var SUBJECTS = [
     { id: 'home',    ico: '🏠',  title: '홈 화면',        sub: '4가지 모드와 위쪽 설정 버튼 한눈에 보기', tint: 'rgba(59,139,255,.16)' },
-    { id: 'circuit', ico: '🏋️', title: '서킷 트레이닝',   sub: '장수·난이도 · 전체 보기 · 카드 뽑기 · ↻ 다시 뽑기 · 타이머', tint: 'rgba(59,139,255,.16)' },
+    { id: 'circuit', ico: '🏋️', title: '서킷 트레이닝',   sub: '장수·난이도 · 전체 보기 · 카드 뽑기 · ↻ 다시 뽑기 · 타바타로 이어하기', tint: 'rgba(59,139,255,.16)' },
     { id: 'rope',    ico: '🪢',  title: '줄넘기 모드',    sub: ROPE_SUB, tint: 'rgba(20,184,166,.18)' },
     { id: 'tabata',  ico: '⏱️',  title: '타바타 타이머',  sub: '운동·휴식 시간 · 라운드 · 음악과 영어 코치', tint: 'rgba(16,185,129,.18)' },
     { id: 'tools',   ico: '🧰',  title: '수업 도구 4종',  sub: '주사위 · 추억의 뽑기 · 초능력 피구 · 단어 게임', tint: 'rgba(99,102,241,.18)' },
@@ -318,15 +318,9 @@
         onTap: tapNext
       },
       {
-        id: 'circuit-timer', radius: 14,
-        target: function () { return vis('#timerBtn'); },
-        html: '<b>⏱️ 카드 타이머</b> — 옆의 <b>30·40·50초</b>에서 운동 시간을 고르고 누르면 카드 순서대로 <b>운동 ⇄ 휴식</b> 타이머가 돌아가요.',
-        onTap: tapNext
-      },
-      {
         id: 'circuit-tabata', radius: 14,
         target: function () { return vis('#tabataLinkBtn'); },
-        html: '<b>🔥 타바타로 이어하기</b> — 뽑은 카드 순서 그대로 타바타 타이머에 연결해요!',
+        html: '<b>🔥 타바타로 이어하기</b> — 뽑은 카드 순서 그대로 타바타 타이머에 연결해요! 아래 세 버튼은 <b>🔄 다시 뽑기 · ✨ 전체 뒤집기 · 🔥 타바타로 이어하기</b> 한 줄이에요.',
         hint: HINT_LAST, onTap: tapNext
       }
     ];

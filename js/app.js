@@ -652,15 +652,7 @@
     el.heroDesc.innerHTML = App.mode === 'rope'
       ? '초급·중급·상급 스킬을 카드로 뽑아요. <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여 펼쳐집니다. 하나씩 뒤집거나, 한 번에 모두 뒤집으세요.'
       : '카드 수와 난이도를 고르고 <b>카드 뽑기 시작!</b> 을 누르면<br>카드가 섞여서 펼쳐집니다. 하나씩 눌러 뒤집거나, 한 번에 모두 뒤집으세요.';
-    el.timerBtn.textContent = timerLabel();
     renderMix();
-    $$('#presetGroup .preset').forEach(function (b) {
-      b.classList.toggle('on', num(b.dataset.sec, 0) === App.timerSec);
-    });
-  }
-
-  function timerLabel() {
-    return '⏱️ ' + App.timerSec + '초 ' + (App.mode === 'rope' ? '줄넘기' : '서킷') + ' 타이머';
   }
 
   /* 난이도 섞기 바 (🎲 랜덤일 때만) */
@@ -4071,8 +4063,6 @@
     App.cards.forEach(function (c) { if (!c.flipped) unflipped++; });
     el.flipAllBtn.disabled = unflipped === 0 || App.phase !== 'dealt';
     el.flipAllBtn.textContent = unflipped === 0 ? '✨ 모두 뒤집힘' : '✨ 전체 뒤집기' + (unflipped < App.cards.length ? ' (' + unflipped + ')' : '');
-    el.timerBtn.textContent = Timer.running ? '⏹ 타이머 정지' : timerLabel();
-    el.timerBtn.classList.toggle('on', Timer.running);
     if (el.tabataLinkBtn) el.tabataLinkBtn.disabled = !(App.phase === 'dealt' && App.cards.length > 0);
   }
 
@@ -10170,17 +10160,8 @@
       toast('↩️ 기본 종목을 모두 되살렸어요');
     });
 
-    $$('#presetGroup .preset').forEach(function (b) {
-      b.addEventListener('click', function () {
-        App.timerSec = num(b.dataset.sec, 30);
-        saveSettings(); updateHeader();
-        if (Timer.running) startTimer();
-      });
-    });
-    el.timerBtn.addEventListener('click', function () {
-      if (Timer.running) stopTimer();
-      else startTimer();
-    });
+    /* Patch 1.0.80 — 하단 조작 줄의 30·40·50초 서킷 타이머 버튼 줄을 제거했습니다.
+       타바타 타이머(🔥 타바타로 이어하기)는 그대로이고, timerBar 코드는 남겨 둡니다. */
     el.tbPause.addEventListener('click', togglePause);
     el.tbStop.addEventListener('click', stopTimer);
 
@@ -10271,9 +10252,6 @@
         e.preventDefault(); flipAll();
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault(); startDraw();
-      } else if (e.key === 't' || e.key === 'T') {
-        e.preventDefault();
-        if (Timer.running) stopTimer(); else startTimer();
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault(); toggleFull();
       } else if (e.key === 'e' || e.key === 'E') {
@@ -10537,7 +10515,6 @@
     el.bottomBar = $('#bottomBar');
     el.againBtn = $('#againBtn');
     el.flipAllBtn = $('#flipAllBtn');
-    el.timerBtn = $('#timerBtn');
     el.mgrModal = $('#mgrModal');
     el.mgrClose = $('#mgrClose');
     el.mPool = $('#mPool');

@@ -16,12 +16,12 @@
   /* v53 (피날레): 상급 마지막 이모지 14종목 완성 → 전체 76/76 종목 100% 일러스트 (남은 이모지 0) */
   var EX_ART_IDS = {
     armcircle: 1, bicycle: 1, birddog: 1, bridge: 1, burpee: 1, burpeefrontkick: 1, buttkick: 1, calf: 1, changestep: 1, chestlift: 1,
-    clappush: 1, climber: 1, crossknee: 1, crunch: 1, deadbug: 1, deephold: 1, diamondpush: 1, doublefrontkick: 1, dropsquat: 1, fastfeet: 1,
+    clappush: 1, climber: 1, crossknee: 1, crunch: 1, deadbug: 1, deephold: 1, diamondpush: 1, dropsquat: 1, fastfeet: 1,
     flutterkick: 1, frogjump: 1, frontkick: 1, halfburpee: 1, heeltouch: 1, highfrontkick: 1, highknee_fast: 1, hindupush: 1, horsestance: 1,
     inchworm: 1, jackknife: 1, jog: 1, jumpingjack: 1, jumplunge: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
     lyingkneetuck: 1, onelegbalance: 1, pikepush: 1, pistolsquat: 1, plank: 1, plankjack: 1, plankupdown: 1, pushup: 1, reverselunge: 1,
     revlunge_straight: 1, russian: 1, scissorhop: 1, shouldermarch: 1, shouldertap: 1, sideplank: 1, singlebridge: 1,
-    slowpush: 1, spiderclimber: 1, sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, starjump: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
+    slowpush: 1, spiderclimber: 1, sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
     toetap: 1, tuckjump: 1, vup: 1, widejumpsquat: 1
   };
   var EX_ART = {};
@@ -78,7 +78,6 @@
     highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp'],
     halfburpee: ['img/ex/halfburpee_1.webp', 'img/ex/halfburpee_2.webp'],
     spiderclimber: ['img/ex/spiderclimber_1.webp', 'img/ex/spiderclimber_2.webp'],
-    starjump: ['img/ex/starjump_1.webp', 'img/ex/starjump_2.webp'],
     frogjump: ['img/ex/frogjump_1.webp', 'img/ex/frogjump_2.webp'],
     widejumpsquat: ['img/ex/widejumpsquat_1.webp', 'img/ex/widejumpsquat_2.webp'],
     jumplunge: ['img/ex/jumplunge_1.webp', 'img/ex/jumplunge_2.webp'],
@@ -88,7 +87,6 @@
     pikepush: ['img/ex/pikepush_1.webp', 'img/ex/pikepush_2.webp'],
     slowpush: ['img/ex/slowpush_1.webp', 'img/ex/slowpush_2.webp'],
     jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp'],
-    doublefrontkick: ['img/ex/doublefrontkick_1.webp', 'img/ex/doublefrontkick_2.webp'],
     burpeefrontkick: ['img/ex/burpeefrontkick_1.webp', 'img/ex/burpeefrontkick_2.webp', 'img/ex/burpeefrontkick_3.webp'],
     pushup: ['img/ex/pushup_1.webp', 'img/ex/pushup_2.webp'],
     clappush: ['img/ex/clappush_1.webp', 'img/ex/clappush_2.webp'],

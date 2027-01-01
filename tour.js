@@ -29,7 +29,7 @@
  * ========================================================================== */
 (function () {
   /* ───────────── 판매용 PRO 빌드는 아래 3줄만 다릅니다 ───────────── */
-  var VERSION = '1.0.81';
+  var VERSION = '1.0.82';
   var PRO = false;                       /* circuit-pick-pro/app/tour.js → true */
   var TOUR_DONE_KEY = 'cp_tour_done';    /* PRO → 'cpp_tour_done' */
   var APP_NAME = PRO ? '서킷픽 PRO' : '서킷픽';
@@ -230,7 +230,7 @@
       {
         id: 'home-circuit', radius: 20,
         target: function () { return vis(hubCard('circuit')); },
-        html: '🏋️ <b>서킷 트레이닝</b> — 76종목 랜덤 카드 뽑기! 카드를 누르면 장수·난이도를 고르는 화면으로 들어가요.',
+        html: '🏋️ <b>서킷 트레이닝</b> — 74종목 랜덤 카드 뽑기! 카드를 누르면 장수·난이도를 고르는 화면으로 들어가요.',
         onEnter: ensureHome, onTap: tapNext
       },
       {

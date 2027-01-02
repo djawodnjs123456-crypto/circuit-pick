@@ -45,7 +45,7 @@
   eq('이름: 스쿼트 → 스쿼트 (앉았다 일어나기)', byId.squat && byId.squat.name, '스쿼트 (앉았다 일어나기)');
   eq('이름: 카프레이즈 → 까치발 들기', byId.calf && byId.calf.name, '까치발 들기');
   eq('이름: 크런치 → 윗몸 말아올리기', byId.crunch && byId.crunch.name, '윗몸 말아올리기');
-  eq('이름: 브이업 → V자 윗몸 일으키기', byId.vup && byId.vup.name, 'V자 윗몸 일으키기');
+  eq('이름: 잭나이프 → 브이 싯업', byId.jackknife && byId.jackknife.name, '브이 싯업');
   eq('이름: 플랭크 숄더 탭 → 플랭크 어깨 터치', byId.shouldertap && byId.shouldertap.name, '플랭크 어깨 터치');
   var latin = C.DECK.filter(function (e) { return /[A-Za-z]/.test(e.name.replace(/V자/, '')); });
   eq('이름에 영문 운동명 없음', latin.map(function (e) { return e.name; }), []);
@@ -58,7 +58,7 @@
   eq('영상 동작: 엎드려 무릎 당기기', byId.climber && byId.climber.name, '엎드려 무릎 당기기');
   eq('영상 동작: 손 짚고 앞으로 걷기 BOSS', byId.inchworm && byId.inchworm.boss, true);
   eq('영상 동작 목표 (엎드려 무릎 당기기 · 중급/상급 스케일)', byId.climber && byId.climber.t, { i: { n: 24, u: '회' }, a: { n: 30, u: '회' } });
-  ok('고급 전용 종목은 고급에만', ['vup'].every(function (id) { return !!byId[id].t.a && !byId[id].t.b && !byId[id].t.i; }));
+  ok('고급 전용 종목은 고급에만', ['dropsquat', 'hindupush', 'squatelbow'].every(function (id) { return !!byId[id].t.a && !byId[id].t.b && !byId[id].t.i; }));
   ok('영상 동작은 모두 제자리 5분류 안', videoIds.every(function (id) { return C.CATEGORY_IDS.indexOf(byId[id].cat) >= 0; }));
 
   var hiddenDeck = C.buildDeck({ hidden: ['jog', 'plank'] });
@@ -109,7 +109,7 @@
   /* v47: 초급 · 중급 · 상급 각 30 → v49: 초급에 막기 3종(아래·몸통·얼굴) 추가로 32 · 30 · 30 (스마트 겹침 허용) */
   var TIER_IDS = {
     beginner: ['jog', 'jumpingjack', 'steptouch', 'toetap', 'highknee_slow', 'buttkick', 'fastfeet', 'scissorhop',
-      'squat', 'calf', 'bridge', 'horsestance', 'kneepushup', 'armcircle', 'shouldermarch', 'superman', 'birddog',
+      'squat', 'calf', 'bridge', 'horsestance', 'kneepushup', 'armcircle', 'superman', 'birddog',
       'plank', 'kneeplank', 'lyingkneetuck', 'flutterkick', 'onelegbalance', 'deephold', 'chestlift', 'crunch',
       'spotpunch', 'lowblock', 'midblock', 'highblock', 'frontkick', 'kickhold', 'changestep'],
     intermediate: ['jog', 'jumpingjack', 'highknee_fast', 'buttkick', 'fastfeet', 'climber', 'sprinter', 'stepburpee',
@@ -117,9 +117,9 @@
       'shouldertap', 'plankupdown', 'superman', 'plank', 'crunch', 'bicycle', 'russian', 'deadbug', 'crossknee',
       'heeltouch', 'frontkick', 'highfrontkick', 'horsestance', 'changestep'],
     advanced: ['highknee_fast', 'climber', 'burpee', 'halfburpee', 'jumpsquat', 'widejumpsquat', 'dropsquat',
-      'squatelbow', 'jumplunge', 'tuckjump', 'starjump', 'frogjump', 'spiderclimber', 'pistolsquat', 'pushup',
+      'squatelbow', 'jumplunge', 'tuckjump', 'frogjump', 'spiderclimber', 'pistolsquat', 'pushup',
       'clappush', 'hindupush', 'diamondpush', 'pikepush', 'slowpush', 'inchworm', 'shouldertap', 'plankjack',
-      'sideplank', 'legraise', 'vup', 'jackknife', 'bicycle', 'doublefrontkick', 'burpeefrontkick']
+      'sideplank', 'legraise', 'jackknife', 'bicycle', 'burpeefrontkick']
   };
   var TIER_KEY = { beginner: 'b', intermediate: 'i', advanced: 'a' };
   /* 겹치는 동작은 두 난이도에 같은 id 하나 + 난이도별 목표가 따로 (t.b / t.i / t.a) */
@@ -145,13 +145,13 @@
     C.deckFor(d).forEach(function (e) { cats[e.cat] = 1; });
     eq('난이도 ' + d + ' 5분류 모두', Object.keys(cats).sort(), C.CATEGORY_IDS.slice().sort());
   });
-  eq('v49: 난이도별 장수 32 · 30 · 30', ['beginner', 'intermediate', 'advanced'].map(function (d) {
+  eq('v84: 난이도별 장수 31 · 30 · 27', ['beginner', 'intermediate', 'advanced'].map(function (d) {
     return C.deckFor(d).length;
-  }), [32, 30, 30]);
-  eq('v49: 난이도 합 = 92 (32+30+30)', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
+  }), [31, 30, 27]);
+  eq('v84: 난이도 합 = 88 (31+30+27)', ['beginner', 'intermediate', 'advanced'].reduce(function (n, d) {
     return n + C.deckFor(d).length;
-  }, 0), 92);
-  eq('v49: 전체 고유 종목 76개', C.DECK.length, 76);
+  }, 0), 88);
+  eq('v84: 전체 고유 종목 72개', C.DECK.length, 72);
   ok('v49: 제자리 막기(spotblock) 제거', !byId.spotblock, String(!!byId.spotblock));
   eq('v49: 태권도 막기 3종 이름 (아래막기·몸통막기·얼굴막기)',
     ['lowblock', 'midblock', 'highblock'].map(function (id) { return byId[id] && byId[id].name; }),
@@ -209,7 +209,7 @@
       boss: pool.filter(function (e) { return e.boss; }).length
     };
   });
-  eq('초급·중급은 BOSS 없음 · 고급 BOSS 8', [poolInfo.beginner.boss, poolInfo.intermediate.boss, poolInfo.advanced.boss], [0, 0, 8]);
+  eq('초급·중급은 BOSS 없음 · 고급 BOSS 7', [poolInfo.beginner.boss, poolInfo.intermediate.boss, poolInfo.advanced.boss], [0, 0, 7]);
   diffs.forEach(function (d) {
     for (var count = 2; count <= 8; count++) {
       for (var seed = 1; seed <= 25; seed++) {
@@ -244,7 +244,7 @@
   var noBoss = C.draw({ count: 3, difficulty: 'advanced', boss: false, rng: seeded(11) });
   ok('BOSS 끄기 옵션: 3장은 BOSS 없이', noBoss.length === 3 && noBoss.every(function (c) { return !c.boss; }),
     noBoss.map(function (c) { return c.id; }).join(','));
-  eq('v47: 상급 비BOSS 종목 22개 (30 - BOSS 8)', C.deckFor('advanced').filter(function (e) { return !e.boss; }).length, 22);
+  eq('v47: 상급 비BOSS 종목 20개 (27 - BOSS 7)', C.deckFor('advanced').filter(function (e) { return !e.boss; }).length, 20);
   var manyBoss = C.draw({ count: 8, difficulty: 'advanced', boss: false, rng: seeded(11) });
   ok('BOSS 끄기: 8장 모두 비BOSS로 채움', manyBoss.length === 8 &&
     manyBoss.every(function (c) { return !c.boss; }),
@@ -374,7 +374,7 @@
   eq('리롤: 종목이 하나뿐이면 null', solo, null);
 
   /* ---------------- 종목 일러스트 (img/ex/{id}.webp) ---------------- */
-  ok('v49: 서킷 종목 76개', C.DECK.length === 76, String(C.DECK.length));
+  ok('v84: 서킷 종목 72개', C.DECK.length === 72, String(C.DECK.length));
   /* v17 신규(유튜브 타바타 영상) 2종목 · v18 이름·설명을 영상 원명 기준으로, 동작 난이도로 고급 전용 분류 */
   eq('신규: 드롭 스쿼트 (하체 BOSS)', [byId.dropsquat && byId.dropsquat.name, byId.dropsquat && byId.dropsquat.cat, !!byId.dropsquat && byId.dropsquat.boss], ['드롭 스쿼트', 'lower', true]);
   eq('신규: 힌두 푸쉬업 (상체 BOSS)', [byId.hindupush && byId.hindupush.name, byId.hindupush && byId.hindupush.cat, !!byId.hindupush && byId.hindupush.boss], ['힌두 푸쉬업', 'upper', true]);
@@ -403,13 +403,13 @@
     'midblock', 'onelegbalance', 'pikepush', 'pistolsquat', 'plank', 'plankjack', 'plankupdown', 'pushup', 'reverselunge', 'revlunge_straight', 'russian',
     'scissorhop', 'shouldermarch', 'shouldertap', 'sideplank', 'singlebridge', 'slowpush', 'spiderclimber', 'sprinter', 'squat', 'squatelbow',
     'squatpulse', 'spotpunch', 'starjump', 'steptouch', 'stepburpee', 'sumo', 'superman', 'toetap', 'tuckjump', 'vup', 'widejumpsquat'];
-  eq('v53: 그림 있는 종목 76개 (전체 76/76 — 이모지 0)', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 76);
-  eq('v53: 덱의 모든 종목(76)이 일러스트 목록에 있음 — 남은 이모지 0', C.DECK.filter(function (e) { return ART_IDS.indexOf(e.id) < 0; }).map(function (e) { return e.id; }), []);
+  eq('v84: 그림 있는 종목 72개 (전체 72/72 — 이모지 0)', ART_IDS.filter(function (id) { return !!byId[id]; }).length, 72);
+  eq('v84: 덱의 모든 종목(72)이 일러스트 목록에 있음 — 남은 이모지 0', C.DECK.filter(function (e) { return ART_IDS.indexOf(e.id) < 0; }).map(function (e) { return e.id; }), []);
   /* v53: 상급 마지막 14종목 — 모두 2컷 이상 애니메이션 (버피+앞차기 콤보 3컷) */
-  var v53Anim = ['halfburpee', 'spiderclimber', 'starjump', 'frogjump', 'widejumpsquat', 'jumplunge', 'tuckjump', 'pistolsquat',
-    'diamondpush', 'pikepush', 'slowpush', 'jackknife', 'doublefrontkick', 'burpeefrontkick'];
-  eq('v53: 상급 새 14종목 모두 덱에 있음', v53Anim.filter(function (id) { return !byId[id]; }), []);
-  ok('v53: 상급 새 14종목은 모두 상급(a) 동작 포함', v53Anim.every(function (id) {
+  var v53Anim = ['halfburpee', 'spiderclimber', 'frogjump', 'widejumpsquat', 'jumplunge', 'tuckjump', 'pistolsquat',
+    'diamondpush', 'pikepush', 'slowpush', 'jackknife', 'burpeefrontkick'];
+  eq('v84: 상급 새 12종목 모두 덱에 있음', v53Anim.filter(function (id) { return !byId[id]; }), []);
+  ok('v84: 상급 새 12종목은 모두 상급(a) 동작 포함', v53Anim.every(function (id) {
     var e = byId[id]; return !!(e && e.t && e.t.a);
   }));
   /* v54: 남은 '움직이는' 정적 1컷 21종목 → 2~3컷 애니메이션 (애니메이션 44 → 65세트)
@@ -417,12 +417,12 @@
      · 진정 정적 홀드 11종목은 1컷 유지 → 65 애니 + 11 정적 = 76/76 일러스트 (이모지 0) */
   var v54Anim = ['pushup', 'clappush', 'climber', 'sprinter', 'sumo', 'lunge', 'reverselunge', 'dropsquat', 'squatelbow',
     'shouldertap', 'inchworm', 'hindupush', 'armcircle', 'bicycle', 'russian', 'deadbug', 'crossknee', 'heeltouch',
-    'legraise', 'plankjack', 'vup'];
+    'legraise', 'plankjack'];
   var v54Hold = ['plank', 'kneeplank', 'sideplank', 'horsestance', 'onelegbalance', 'deephold', 'kickhold', 'birddog',
     'singlebridge', 'chestlift', 'lyingkneetuck'];
-  eq('v54: 새 애니 21종목 모두 덱에 있음', v54Anim.filter(function (id) { return !byId[id]; }), []);
+  eq('v84: 새 애니 20종목 모두 덱에 있음', v54Anim.filter(function (id) { return !byId[id]; }), []);
   eq('v54: 정적 홀드 11종목 모두 덱에 있음', v54Hold.filter(function (id) { return !byId[id]; }), []);
-  eq('v54: 새 애니 21 + 정적 홀드 11 = 32 (서로 겹치지 않음)', v54Anim.filter(function (id) { return v54Hold.indexOf(id) >= 0; }), []);
+  eq('v84: 새 애니 20 + 정적 홀드 11 = 31 (서로 겹치지 않음)', v54Anim.filter(function (id) { return v54Hold.indexOf(id) >= 0; }), []);
   /* v55: 뒤로 대각선 런지(reverselunge) — 정면 허리손 6컷 순환
      서기(_1) → 왼발 중간(_2) → 깊은 커시 런지(_3) → 서기(_1 재사용) → 미러 중간(_4) → 미러 깊은 런지(_5) */
   eq('v55: 뒤로 대각선 런지 = 이름·분류·설명 유지', [byId.reverselunge && byId.reverselunge.name, byId.reverselunge && byId.reverselunge.cat, byId.reverselunge && byId.reverselunge.tip], ['뒤로 대각선 런지', 'lower', '한 발을 뒤 대각선으로 디디고 앉기']);
@@ -2775,17 +2775,17 @@
   /* ---------------- 📋 v73: 전체 보기 (카드 도감) ---------------- */
   var ccCircuit = C.catalogCounts('circuit');
   var ccRope = C.catalogCounts('rope');
-  eq('v73 도감: 서킷 개수 — 전체 76(고유) · 초급 32 · 중급 30 · 상급 30 (92칸 = 중복 16)',
-    ccCircuit, { all: 76, beginner: 32, intermediate: 30, advanced: 30 });
+  eq('v84 도감: 서킷 개수 — 전체 72(고유) · 초급 31 · 중급 30 · 상급 27 (88칸 = 중복 16)',
+    ccCircuit, { all: 72, beginner: 31, intermediate: 30, advanced: 27 });
   eq('v73 도감: 줄넘기 개수 — v76 기준 전체 58 · 초급 23 · 중급 17 · 상급 18',
     ccRope, { all: 58, beginner: 23, intermediate: 17, advanced: 18 });
 
   var catCAll = C.catalogFor('circuit', 'all');
   var catCIds = catCAll.map(function (e) { return e.id; });
-  eq('v73 도감: 서킷 전체 탭 = 고유 76종목 (중복 id 0)',
-    [catCAll.length, new Set(catCIds).size], [76, 76]);
-  eq('v73 도감: 서킷 난이도 탭 개수 — 초급 32 · 중급 30 · 상급 30',
-    ['beginner', 'intermediate', 'advanced'].map(function (d) { return C.catalogFor('circuit', d).length; }), [32, 30, 30]);
+  eq('v84 도감: 서킷 전체 탭 = 고유 72종목 (중복 id 0)',
+    [catCAll.length, new Set(catCIds).size], [72, 72]);
+  eq('v84 도감: 서킷 난이도 탭 개수 — 초급 31 · 중급 30 · 상급 27',
+    ['beginner', 'intermediate', 'advanced'].map(function (d) { return C.catalogFor('circuit', d).length; }), [31, 30, 27]);
   eq('v73 도감: 줄넘기 전체·난이도 탭 개수 — v76 전체 58 · 초급 23 · 중급 17 · 상급 18 (난이도 중복 0)',
     [C.catalogFor('rope', 'all').length, C.catalogFor('rope', 'beginner').length, C.catalogFor('rope', 'intermediate').length, C.catalogFor('rope', 'advanced').length],
     [58, 23, 17, 18]);
@@ -2821,15 +2821,15 @@
   eq('v73 도감: 줄넘기 — 2중뛰기(중급·10회·BOSS) · 토드(상급·5회) · 전체 탭은 자기 난이도를 대표로',
     [cat2jung.tier, cat2jung.tierLabel, cat2jung.target, cat2jung.boss, catToad.tier, catToad.tierLabel, catToad.target],
     ['intermediate', '중급', '10회', true, 'advanced', '상급', '5회']);
-  eq('v73 도감: 서킷 BOSS 표시 — 전체 탭 BOSS 8종목',
+  eq('v84 도감: 서킷 BOSS 표시 — 전체 탭 BOSS 7종목',
     catCAll.filter(function (e) { return e.boss; }).map(function (e) { return e.name; }),
-    ['버피테스트', '점프 스쿼트', '드롭 스쿼트', '손 짚고 앞으로 걷기', '박수 팔굽혀펴기', '힌두 푸쉬업', '플랭크 다리 벌려 뛰기', 'V자 윗몸 일으키기']);
+    ['버피테스트', '점프 스쿼트', '드롭 스쿼트', '손 짚고 앞으로 걷기', '박수 팔굽혀펴기', '힌두 푸쉬업', '플랭크 다리 벌려 뛰기']);
 
   var catOff = C.buildDeck({ mode: 'circuit', disabled: ['jog'] });
-  eq('v73 도감: 꺼 둔 종목은 도감에서도 빠짐 (제자리 달리기 끄기 → 초급 31 · 전체 75)',
+  eq('v84 도감: 꺼 둔 종목은 도감에서도 빠짐 (제자리 달리기 끄기 → 초급 30 · 전체 71)',
     [C.catalogCounts('circuit', catOff).beginner, C.catalogCounts('circuit', catOff).all,
       C.catalogFor('circuit', 'all', catOff).some(function (e) { return e.id === 'jog'; })],
-    [31, 75, false]);
+    [30, 71, false]);
   var catRenamed = C.buildDeck({ mode: 'circuit', names: { jog: '달리기' } });
   eq('v73 도감: 바꾼 이름이 도감에도 반영 (제자리 달리기 → 달리기)',
     C.catalogFor('circuit', 'all', catRenamed).find(function (e) { return e.id === 'jog'; }).name, '달리기');

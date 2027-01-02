@@ -60,7 +60,7 @@
   var REST_SECONDS = 10;
 
   /* =========================================================
-   * 2. 기본 종목 덱 (5분류 · 74종목 · 초급 32 / 중급 30 / 상급 28)
+   * 2. 기본 종목 덱 (5분류 · 72종목 · 초급 31 / 중급 30 / 상급 27)
    *    · 모두 도구 없이 제자리에서 하는 동작만 담았습니다.
    *    · 이름은 아이도 코치도 바로 알아듣는 우리말 동작 설명입니다.
    *    t = 난이도별 목표 { b:초급, i:중급, a:상급 } — 동작 난이도로 나누고
@@ -83,8 +83,6 @@
     { id: 'fastfeet', name: '제자리 잔발 뛰기', emoji: '⚡', cat: 'cardio', tip: '발을 짧고 빠르게, 발끝으로',
       t: { b: { n: 20, u: '초' }, i: { n: 30, u: '초' } } },
     { id: 'scissorhop', name: '제자리 가위 뛰기', emoji: '✂️', cat: 'cardio', tip: '다리를 앞뒤로 벌렸다 모으며 가볍게 뛰기',
-      t: { b: { n: 20, u: '회' } } },
-    { id: 'shouldermarch', name: '어깨 터치 제자리 행진', emoji: '🙋', cat: 'cardio', tip: '제자리 행진하며 무릎을 올려 반대쪽 어깨 터치',
       t: { b: { n: 20, u: '회' } } },
     { id: 'changestep', name: '제자리 체인지 스텝', emoji: '🔀', cat: 'cardio', tip: '한 발씩 앞뒤로 빠르게 바꾸며 뛰기',
       t: { b: { n: 30, u: '회' }, i: { n: 40, u: '회' } } },
@@ -200,9 +198,7 @@
       t: { a: { n: 20, u: '초' } } },
     { id: 'plankjack', name: '플랭크 다리 벌려 뛰기', emoji: '🔥', cat: 'core', boss: true, tip: '엎드려 버티며 다리만 벌렸다 모으기',
       t: { a: { n: 15, u: '회' } } },
-    { id: 'vup', name: 'V자 윗몸 일으키기', emoji: '✌️', cat: 'core', boss: true, tip: '팔과 다리를 동시에 V자로',
-      t: { a: { n: 10, u: '회' } } },
-    { id: 'jackknife', name: '잭나이프', emoji: '🤾', cat: 'core', tip: '누워서 팔과 다리를 동시에 들어 손으로 발끝 잡기',
+    { id: 'jackknife', name: '브이 싯업', emoji: '🤾', cat: 'core', tip: '누워서 팔과 다리를 동시에 들어 손으로 발끝 잡기',
       t: { a: { n: 12, u: '회' } } },
 
     /* ---------- 태권도 ---------- */
@@ -890,7 +886,7 @@
    *   · catalogCounts(mode, deck) — 전체(고유 종목)/초급/중급/상급 칸수
    *   · catalogFor(mode, difficulty, deck) — 탭에 보여 줄 종목 배열
    *       'all' → 고유 종목 한 번씩 (가장 낮은 난이도를 대표 tier·목표로)
-   *       'beginner'/'intermediate'/'advanced' → 그 난이도 칸 그대로 (초급 32·중급 30·상급 30)
+   *       'beginner'/'intermediate'/'advanced' → 그 난이도 칸 그대로 (초급 31·중급 30·상급 27)
    * ======================================================= */
   var TIER_ORDER = ['beginner', 'intermediate', 'advanced'];
   var TIER_ID_TO_KEY = { beginner: 'b', intermediate: 'i', advanced: 'a' };

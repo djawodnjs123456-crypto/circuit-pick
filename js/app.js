@@ -20,9 +20,9 @@
     flutterkick: 1, frogjump: 1, frontkick: 1, halfburpee: 1, heeltouch: 1, highfrontkick: 1, highknee_fast: 1, hindupush: 1, horsestance: 1,
     inchworm: 1, jackknife: 1, jog: 1, jumpingjack: 1, jumplunge: 1, jumpsquat: 1, kickhold: 1, kneeplank: 1, kneepushup: 1, legraise: 1, lunge: 1,
     lyingkneetuck: 1, onelegbalance: 1, pikepush: 1, pistolsquat: 1, plank: 1, plankjack: 1, plankupdown: 1, pushup: 1, reverselunge: 1,
-    revlunge_straight: 1, russian: 1, scissorhop: 1, shouldermarch: 1, shouldertap: 1, sideplank: 1, singlebridge: 1,
+    revlunge_straight: 1, russian: 1, scissorhop: 1, shouldertap: 1, sideplank: 1, singlebridge: 1,
     slowpush: 1, spiderclimber: 1, sprinter: 1, squat: 1, squatelbow: 1, squatpulse: 1, steptouch: 1, stepburpee: 1, sumo: 1, superman: 1,
-    toetap: 1, tuckjump: 1, vup: 1, widejumpsquat: 1
+    toetap: 1, tuckjump: 1, widejumpsquat: 1
   };
   var EX_ART = {};
   C.DECK.forEach(function (e) { if (EX_ART_IDS[e.id]) EX_ART[e.id] = 'img/ex/' + e.id + '.webp'; });
@@ -66,7 +66,6 @@
     buttkick: ['img/ex/buttkick_1.webp', 'img/ex/buttkick_2.webp'],
     fastfeet: ['img/ex/fastfeet_1.webp', 'img/ex/fastfeet_2.webp'],
     scissorhop: ['img/ex/scissorhop_1.webp', 'img/ex/scissorhop_2.webp'],
-    shouldermarch: ['img/ex/shouldermarch_1.webp', 'img/ex/shouldermarch_2.webp'],
     changestep: ['img/ex/changestep_1.webp', 'img/ex/changestep_2.webp'],
     flutterkick: ['img/ex/flutterkick_1.webp', 'img/ex/flutterkick_2.webp'],
     kneepushup: ['img/ex/kneepushup_1.webp', 'img/ex/kneepushup_2.webp'],
@@ -97,7 +96,8 @@
     lunge: ['img/ex/lunge_1.webp', 'img/ex/lunge_2.webp'],
     reverselunge: ['img/ex/reverselunge_1.webp', 'img/ex/reverselunge_3.webp', 'img/ex/reverselunge_1.webp', 'img/ex/reverselunge_5.webp'],
     dropsquat: ['img/ex/dropsquat_1.webp', 'img/ex/dropsquat_2.webp', 'img/ex/dropsquat_3.webp'],
-    squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_1.webp', 'img/ex/squatelbow_3.webp'],
+    /* v84 (Patch 1.0.84): squatelbow 4컷 v3 — [_1 깊은 스쿼트 → _2 오른 무릎↑ 왼손 머리 옆 → _3 = ① 복사 → _4 왼 무릎↑ 오른손 머리 옆] */
+    squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_3.webp', 'img/ex/squatelbow_4.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp', 'img/ex/shouldertap_1.webp', 'img/ex/shouldertap_3.webp'],
     inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
     /* v83: hindupush 4컷 파도 웨이브 [_1 다운독 → _2 다이브 → _3 스쿠프 → _4 코브라 → _3 → _2] */
@@ -110,7 +110,6 @@
     heeltouch: ['img/ex/heeltouch_1.webp', 'img/ex/heeltouch_2.webp'],
     legraise: ['img/ex/legraise_1.webp', 'img/ex/legraise_2.webp'],
     plankjack: ['img/ex/plankjack_1.webp', 'img/ex/plankjack_2.webp'],
-    vup: ['img/ex/vup_1.webp', 'img/ex/vup_2.webp'],
     /* v65 (Patch 1.0.65): 줄넘기 그림 모드 — 초급 8종목 4컷 (컷당 400ms · 승인 v2 3종목 + 새 초급 5종목)
        · 같은 그림은 파일 1장을 URL 로 공유: 점프+머리 위 = rope_lrspread_2 · 옆모습 공중 = rope_fbmove_2 · 좌우 벌려 = rope_lrspread_1
        · rope_lrmove = 정면 기본 바운스를 왼쪽(−20px) ↔ 오른쪽(+20px) 이동  ·  rope_alttwo = rope_alt 4컷을 [오른 발밑 → 오른 머리 위 → 왼 발밑 → 왼 머리 위] 두 박자 순서로 재배열
@@ -228,7 +227,8 @@
      · hindupush = 6컷 [①360 ②220 ③220 ④380 ③220 ②160] = 1.56s 파도 웨이브 (컷별 박자가 달라 data-fseq 로 전달)
      · plankjack = 2컷 420ms · spiderclimber = 4컷 [①450 ②450 ③450 ②450] = 1.8s */
   var EX_FRAME_MS_BY_ID = { plankjack: 420, spiderclimber: 450 };
-  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160] };
+  /* v84 (Patch 1.0.84): squatelbow 4컷 v3 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①460 ②440 ③460 ④440] = 1.80s (컷별 박자 data-fseq) */
+  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160], squatelbow: [460, 440, 460, 440] };
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
     rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,

@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v83';
+const CACHE = 'circuitpick-v84';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=83',
-  './js/core.js?v=83',
-  './js/sfx.js?v=83',
-  './js/bgm.js?v=83',
-  './js/app.js?v=83',
-  './tour.js?v=83',
+  './js/word-art.js?v=84',
+  './js/core.js?v=84',
+  './js/sfx.js?v=84',
+  './js/bgm.js?v=84',
+  './js/app.js?v=84',
+  './tour.js?v=84',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -306,8 +306,6 @@ const ASSETS = [
   './img/ex/russian_3.webp',
   './img/ex/scissorhop_1.webp',
   './img/ex/scissorhop_2.webp',
-  './img/ex/shouldermarch_1.webp',
-  './img/ex/shouldermarch_2.webp',
   './img/ex/shouldertap.webp',
   './img/ex/shouldertap_1.webp',
   './img/ex/shouldertap_2.webp',
@@ -330,6 +328,7 @@ const ASSETS = [
   './img/ex/squatelbow_1.webp',
   './img/ex/squatelbow_2.webp',
   './img/ex/squatelbow_3.webp',
+  './img/ex/squatelbow_4.webp',
   './img/ex/squatpulse_1.webp',
   './img/ex/squatpulse_2.webp',
   './img/ex/stepburpee_1.webp',
@@ -348,9 +347,6 @@ const ASSETS = [
   './img/ex/toetap_2.webp',
   './img/ex/tuckjump_1.webp',
   './img/ex/tuckjump_2.webp',
-  './img/ex/vup.webp',
-  './img/ex/vup_1.webp',
-  './img/ex/vup_2.webp',
   './img/ex/widejumpsquat_1.webp',
   './img/ex/widejumpsquat_2.webp',
   /* ⚡ 초능력 피구 카드 28장 (v27 — v23에서 30장, v26 '더블 볼'·v27 '미사일' 제거) */

@@ -86,7 +86,8 @@
     diamondpush: ['img/ex/diamondpush_1.webp', 'img/ex/diamondpush_2.webp'],
     pikepush: ['img/ex/pikepush_1.webp', 'img/ex/pikepush_2.webp'],
     slowpush: ['img/ex/slowpush_1.webp', 'img/ex/slowpush_2.webp'],
-    jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp'],
+    /* v85 (Patch 1.0.85): jackknife(브이 싯업) 3컷 로토스코핑 — [_1 눕기 → _2 절반 올라오기 → _3 브이 정점 → _2 절반] */
+    jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp', 'img/ex/jackknife_3.webp', 'img/ex/jackknife_2.webp'],
     burpeefrontkick: ['img/ex/burpeefrontkick_1.webp', 'img/ex/burpeefrontkick_2.webp', 'img/ex/burpeefrontkick_3.webp'],
     pushup: ['img/ex/pushup_1.webp', 'img/ex/pushup_2.webp'],
     clappush: ['img/ex/clappush_1.webp', 'img/ex/clappush_2.webp'],
@@ -227,8 +228,9 @@
      · hindupush = 6컷 [①360 ②220 ③220 ④380 ③220 ②160] = 1.56s 파도 웨이브 (컷별 박자가 달라 data-fseq 로 전달)
      · plankjack = 2컷 420ms · spiderclimber = 4컷 [①450 ②450 ③450 ②450] = 1.8s */
   var EX_FRAME_MS_BY_ID = { plankjack: 420, spiderclimber: 450 };
-  /* v84 (Patch 1.0.84): squatelbow 4컷 v3 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①460 ②440 ③460 ④440] = 1.80s (컷별 박자 data-fseq) */
-  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160], squatelbow: [460, 440, 460, 440] };
+  /* v84 (Patch 1.0.84): squatelbow 4컷 v3 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①460 ②440 ③460 ④440] = 1.80s (컷별 박자 data-fseq)
+     v85 (Patch 1.0.85): jackknife(브이 싯업) 3컷 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①420 ②260 ③480 ②260] = 1.42s */
+  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160], squatelbow: [460, 440, 460, 440], jackknife: [420, 260, 480, 260] };
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
     rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,

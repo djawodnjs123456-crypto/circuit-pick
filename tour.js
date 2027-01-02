@@ -29,7 +29,7 @@
  * ========================================================================== */
 (function () {
   /* ───────────── 판매용 PRO 빌드는 아래 3줄만 다릅니다 ───────────── */
-  var VERSION = '1.0.82';
+  var VERSION = '1.0.83';
   var PRO = false;                       /* circuit-pick-pro/app/tour.js → true */
   var TOUR_DONE_KEY = 'cp_tour_done';    /* PRO → 'cpp_tour_done' */
   var APP_NAME = PRO ? '서킷픽 PRO' : '서킷픽';

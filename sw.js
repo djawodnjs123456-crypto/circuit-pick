@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v82';
+const CACHE = 'circuitpick-v83';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=82',
-  './js/core.js?v=82',
-  './js/sfx.js?v=82',
-  './js/bgm.js?v=82',
-  './js/app.js?v=82',
-  './tour.js?v=82',
+  './js/word-art.js?v=83',
+  './js/core.js?v=83',
+  './js/sfx.js?v=83',
+  './js/bgm.js?v=83',
+  './js/app.js?v=83',
+  './tour.js?v=83',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -104,6 +104,8 @@ const ASSETS = [
   './img/ex/hindupush.webp',
   './img/ex/hindupush_1.webp',
   './img/ex/hindupush_2.webp',
+  './img/ex/hindupush_3.webp',
+  './img/ex/hindupush_4.webp',
   './img/ex/horsestance.webp',
   './img/ex/inchworm.webp',
   './img/ex/inchworm_1.webp',
@@ -316,6 +318,7 @@ const ASSETS = [
   './img/ex/slowpush_2.webp',
   './img/ex/spiderclimber_1.webp',
   './img/ex/spiderclimber_2.webp',
+  './img/ex/spiderclimber_3.webp',
   './img/ex/spotpunch_1.webp',
   './img/ex/spotpunch_2.webp',
   './img/ex/sprinter.webp',

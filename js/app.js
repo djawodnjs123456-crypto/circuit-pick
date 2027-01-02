@@ -77,7 +77,8 @@
     plankupdown: ['img/ex/plankupdown_1.webp', 'img/ex/plankupdown_2.webp'],
     highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp'],
     halfburpee: ['img/ex/halfburpee_1.webp', 'img/ex/halfburpee_2.webp'],
-    spiderclimber: ['img/ex/spiderclimber_1.webp', 'img/ex/spiderclimber_2.webp'],
+    /* v83 (Patch 1.0.83): 로토스코핑 3종 교체 — spiderclimber 3컷 점프 스위치 [_1 오른발 앞 → _2 공중 교차 → _3 왼발 앞 → _2] */
+    spiderclimber: ['img/ex/spiderclimber_1.webp', 'img/ex/spiderclimber_2.webp', 'img/ex/spiderclimber_3.webp', 'img/ex/spiderclimber_2.webp'],
     frogjump: ['img/ex/frogjump_1.webp', 'img/ex/frogjump_2.webp'],
     widejumpsquat: ['img/ex/widejumpsquat_1.webp', 'img/ex/widejumpsquat_2.webp'],
     jumplunge: ['img/ex/jumplunge_1.webp', 'img/ex/jumplunge_2.webp'],
@@ -99,7 +100,8 @@
     squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_1.webp', 'img/ex/squatelbow_3.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp', 'img/ex/shouldertap_1.webp', 'img/ex/shouldertap_3.webp'],
     inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
-    hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp'],
+    /* v83: hindupush 4컷 파도 웨이브 [_1 다운독 → _2 다이브 → _3 스쿠프 → _4 코브라 → _3 → _2] */
+    hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp', 'img/ex/hindupush_3.webp', 'img/ex/hindupush_4.webp', 'img/ex/hindupush_3.webp', 'img/ex/hindupush_2.webp'],
     armcircle: ['img/ex/armcircle_1.webp', 'img/ex/armcircle_2.webp', 'img/ex/armcircle_3.webp'],
     bicycle: ['img/ex/bicycle_1.webp', 'img/ex/bicycle_2.webp'],
     russian: ['img/ex/russian_1.webp', 'img/ex/russian_2.webp', 'img/ex/russian_1.webp', 'img/ex/russian_3.webp'],
@@ -222,6 +224,11 @@
      v76: OC·뒤로 CC 400ms(기본) · 뒤로 2중뛰기·뒤로 DC 300ms(빠릿하게) — 나머지 초급·중급은 기본 400ms */
   var ROPE_FRAME_MS_BY_ID = { rope_slow: 700, rope_fast: 240, rope_2jung: 300, rope_dswing: 280, rope_dc: 300, rope_15so: 320, rope_15sc: 320, rope_oc: 400, rope_back_cc: 400, rope_back_2jung: 300, rope_back_dc: 300 };
   var FRAME_TICK_MS = 80;
+  /* v83 (Patch 1.0.83): 로토스코핑 3종 전용 박자 — 승인 미리보기 GIF 와 같은 속도
+     · hindupush = 6컷 [①360 ②220 ③220 ④380 ③220 ②160] = 1.56s 파도 웨이브 (컷별 박자가 달라 data-fseq 로 전달)
+     · plankjack = 2컷 420ms · spiderclimber = 4컷 [①450 ②450 ③450 ②450] = 1.8s */
+  var EX_FRAME_MS_BY_ID = { plankjack: 420, spiderclimber: 450 };
+  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160] };
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
     rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,
@@ -238,8 +245,20 @@
   function frameAttr(id) {
     var f = EX_FRAMES[id];
     if (!f) return '';
-    var ms = ROPE_FRAME_MS_BY_ID[id] || (ROPE_FRAME_IDS[id] ? ROPE_FRAME_MS : 0);
-    return ' data-frames="' + f.join('|') + '"' + (ms ? ' data-fms="' + ms + '"' : '');
+    var ms = ROPE_FRAME_MS_BY_ID[id] || EX_FRAME_MS_BY_ID[id] || (ROPE_FRAME_IDS[id] ? ROPE_FRAME_MS : 0);
+    var seq = EX_FRAME_MS_SEQ[id];
+    return ' data-frames="' + f.join('|') + '"' + (ms ? ' data-fms="' + ms + '"' : '') +
+      (seq ? ' data-fseq="' + seq.join(',') + '"' : '');
+  }
+  /* v83: 지금 보여 줄 컷(idx)의 표시 시간(ms) — 컷별 박자(data-fseq) → 종목 고정 박자(data-fms) → 기본 480 */
+  function frameMsOf(img, idx) {
+    var seq = img.getAttribute('data-fseq');
+    if (seq) {
+      var a = seq.split(',');
+      var sv = parseInt(a[idx % a.length], 10);
+      if (sv) return sv;
+    }
+    return parseInt(img.getAttribute('data-fms'), 10) || EX_FRAME_MS;
   }
   function artSrcOf(id) {
     var f = EX_FRAMES[id];
@@ -340,14 +359,15 @@
       for (var k = 0; k < frames.length; k++) {
         if (!FRAME_PRELOAD[frames[k]]) preloadFrame(frames[k]);
       }
-      var ms = parseInt(img.getAttribute('data-fms'), 10) || EX_FRAME_MS;
+      var idx = img._cpFrame || 0;
+      var ms = frameMsOf(img, idx);                             /* v83: 지금 컷의 박자 (컷별 박자 data-fseq 포함) */
       if (!img._cpNext) { img._cpNext = now + ms; continue; }   /* v65: 그림마다 자기 박자 (줄넘기 400ms · 나머지 480ms) */
       if (now < img._cpNext) continue;
-      img._cpNext += ms;
-      if (img._cpNext < now) img._cpNext = now + ms;            /* 숨겼다 돌아오면 몰아서 넘기지 않음 */
-      var idx = img._cpFrame || 0;
       idx = (idx + 1) % frames.length;
       img._cpFrame = idx;
+      var nms = frameMsOf(img, idx);
+      img._cpNext += nms;
+      if (img._cpNext < now) img._cpNext = now + nms;           /* 숨겼다 돌아오면 몰아서 넘기지 않음 */
       /* 같은 주소면 다시 쓰지 않음 (불필요한 재요청·깜빡임 0) */
       if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
     }
@@ -3836,13 +3856,15 @@
       var frames = framesOf(img);
       if (frames.length < 2) continue;
       for (var k = 0; k < frames.length; k++) { if (!FRAME_PRELOAD[frames[k]]) preloadFrame(frames[k]); }
-      var ms = parseInt(img.getAttribute('data-fms'), 10) || EX_FRAME_MS;
+      var idx = img._cpFrame || 0;
+      var ms = frameMsOf(img, idx);
       if (!img._cpNext) { img._cpNext = now + ms; continue; }
       if (now < img._cpNext) continue;
-      img._cpNext += ms;
-      if (img._cpNext < now) img._cpNext = now + ms;
-      var idx = ((img._cpFrame || 0) + 1) % frames.length;
+      idx = (idx + 1) % frames.length;
       img._cpFrame = idx;
+      var nms = frameMsOf(img, idx);
+      img._cpNext += nms;
+      if (img._cpNext < now) img._cpNext = now + nms;
       if (img.getAttribute('src') !== frames[idx]) img.setAttribute('src', frames[idx]);
     }
   }

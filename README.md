@@ -3,6 +3,22 @@
 > 태권도장 수업용 **랜덤 카드 뽑기 + 타바타 타이머** 앱 — 서킷 트레이닝과 줄넘기 스킬을 카드로 정하고, 노래에 맞춰 타바타를 돌립니다.
 > 설치 없이 브라우저에서 바로, TV·PC 프로젝터·태블릿·폰 어디서나. **밝은 화이트 카드 테마.**
 
+## 🌊 로토스코핑 3종 교체 — 힌두 푸쉬업 4컷·플랭크 다리 벌려 뛰기 정면 2컷·스파이더 클라이머 3컷 (Patch 1.0.83 · sw circuitpick-v83 · ?v=83)
+
+- 사범님 실제 시범 영상(11582·11586·11796)을 로토스코프해 확정한 **3종 동작 그림**을 반영했습니다(앱·PRO 동시).
+  - `hindupush` (힌두 푸쉬업) — **4컷 파도 웨이브** `_1` 다운독 → `_2` 다이브 인 → `_3` 스쿠프 → `_4` 업워드 독(코브라) → `_3` → `_2` · 대표 `hindupush.webp` = `_4`.
+  - `plankjack` (플랭크 다리 벌려 뛰기) — **정면 전완 플랭크 2컷** `_1` 두 발 모음 ↔ `_2` 두 다리 활짝 V · 대표 `plankjack.webp` = `_2`. 폐기된 `plankjack_3.webp` 는 원래 저장소에 없어 삭제 0.
+  - `spiderclimber` (스파이더 클라이머) — **3컷 점프 스위치** `_1` 오른발 앞 → `_2` 공중 교차 → `_3` 왼발 앞 → `_2`.
+- 새 파일 3장 추가: `hindupush_3.webp`·`hindupush_4.webp`·`spiderclimber_3.webp` · 교체 8장(`hindupush_1·2·hindupush.webp` · `plankjack_1·2·plankjack.webp` · `spiderclimber_1·2.webp`) = 총 11파일 전부 **480×480 RGBA WebP**(대표 2장 512×512).
+- **투명 배경**: 테두리에서 시작하는 4-연결 **플러드필**로 바깥 흰 배경만 지웁니다(전역 색상 키잉 금지 — 흰 도복은 불투명 흰색 그대로, 내부 호출 0).
+- **앱 애니메이션 박자** (`js/app.js`): `EX_FRAMES` 에 4·3·2컷 등록 · `hindupush` 6컷 컷별 박자 `data-fseq` `[360,220,220,380,220,160]`ms = 1.56s 파도 웨이브(승인 미리보기 GIF 와 같은 박자) · `plankjack` 420ms · `spiderclimber` 450ms · `tickFrames`·`cardCatTick` 이 `frameMsOf(img, idx)` 로 컷별 박자를 적용.
+- `sw.js` CACHE `circuitpick-v82` → `circuitpick-v83` · `?v=82` → `?v=83` ×6 · 프리캐시에 `hindupush_3·4`·`spiderclimber_3` 추가.
+- `index.html` — 배지 `Patch 1.0.82` → `Patch 1.0.83` · `?v=82` → `?v=83` ×6. `tour.js` VERSION `1.0.82` → `1.0.83`.
+- `functions/api/notify.js`·`_routes.json`·`license.js`·`squatelbow` 무수정.
+- 스크린샷: `downloads/circuit_v1083_v1039_verify.jpg`.
+
+---
+
 ## 🗑️ 서킷 종목 2개 삭제 — 제자리 스타 점프·연속 이단 앞차기 (Patch 1.0.82 · sw circuitpick-v82 · ?v=82)
 
 - 서킷 트레이닝 기본 덱에서 **2종목을 삭제**했습니다: **`starjump`**(제자리 스타 점프 · 유산소) · **`doublefrontkick`**(연속 이단 앞차기 · 태권도) — 둘 다 상급(`t.a`) 전용 종목이었습니다.

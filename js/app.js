@@ -66,25 +66,30 @@
     buttkick: ['img/ex/buttkick_1.webp', 'img/ex/buttkick_2.webp'],
     fastfeet: ['img/ex/fastfeet_1.webp', 'img/ex/fastfeet_2.webp'],
     scissorhop: ['img/ex/scissorhop_1.webp', 'img/ex/scissorhop_2.webp'],
-    changestep: ['img/ex/changestep_1.webp', 'img/ex/changestep_2.webp'],
+    /* v86 (Patch 1.0.86): changestep(제자리 체인지 스텝) 4컷 v3 — [_1 스탠스(오른발 앞) → _2 공중 점프 1 → _3 스탠스(왼발 앞) → _4 공중 점프 2] */
+    changestep: ['img/ex/changestep_1.webp', 'img/ex/changestep_2.webp', 'img/ex/changestep_3.webp', 'img/ex/changestep_4.webp'],
     flutterkick: ['img/ex/flutterkick_1.webp', 'img/ex/flutterkick_2.webp'],
     kneepushup: ['img/ex/kneepushup_1.webp', 'img/ex/kneepushup_2.webp'],
     highknee_fast: ['img/ex/highknee_fast_1.webp', 'img/ex/highknee_fast_2.webp'],
     stepburpee: ['img/ex/stepburpee_1.webp', 'img/ex/stepburpee_2.webp', 'img/ex/stepburpee_3.webp'],
     revlunge_straight: ['img/ex/revlunge_straight_1.webp', 'img/ex/revlunge_straight_2.webp'],
     squatpulse: ['img/ex/squatpulse_1.webp', 'img/ex/squatpulse_2.webp'],
-    plankupdown: ['img/ex/plankupdown_1.webp', 'img/ex/plankupdown_2.webp'],
+    /* v86 (Patch 1.0.86): plankupdown(플랭크 업다운) 3컷 — [_1 팔꿈치 플랭크 → _2 밀어 올리는 중간 → _3 하이 플랭크 → _2] */
+    plankupdown: ['img/ex/plankupdown_1.webp', 'img/ex/plankupdown_2.webp', 'img/ex/plankupdown_3.webp', 'img/ex/plankupdown_2.webp'],
     highfrontkick: ['img/ex/highfrontkick_1.webp', 'img/ex/highfrontkick_2.webp'],
-    halfburpee: ['img/ex/halfburpee_1.webp', 'img/ex/halfburpee_2.webp'],
+    /* v86 (Patch 1.0.86): halfburpee(반버피) 4컷 — [_1 쪼그려 손 짚기 → _2 두 발 뒤로 뻗기 → _3 하이 플랭크 → _4 두 발 당겨오기] */
+    halfburpee: ['img/ex/halfburpee_1.webp', 'img/ex/halfburpee_2.webp', 'img/ex/halfburpee_3.webp', 'img/ex/halfburpee_4.webp'],
     /* v83 (Patch 1.0.83): 로토스코핑 3종 교체 — spiderclimber 3컷 점프 스위치 [_1 오른발 앞 → _2 공중 교차 → _3 왼발 앞 → _2] */
     spiderclimber: ['img/ex/spiderclimber_1.webp', 'img/ex/spiderclimber_2.webp', 'img/ex/spiderclimber_3.webp', 'img/ex/spiderclimber_2.webp'],
     frogjump: ['img/ex/frogjump_1.webp', 'img/ex/frogjump_2.webp'],
     widejumpsquat: ['img/ex/widejumpsquat_1.webp', 'img/ex/widejumpsquat_2.webp'],
-    jumplunge: ['img/ex/jumplunge_1.webp', 'img/ex/jumplunge_2.webp'],
+    /* v86 (Patch 1.0.86): jumplunge(점프 런지) 3컷 — [_1 오른발 앞 런지 → _2 공중 홉 → _3 왼발 앞 런지 → _2] */
+    jumplunge: ['img/ex/jumplunge_1.webp', 'img/ex/jumplunge_2.webp', 'img/ex/jumplunge_3.webp', 'img/ex/jumplunge_2.webp'],
     tuckjump: ['img/ex/tuckjump_1.webp', 'img/ex/tuckjump_2.webp'],
     pistolsquat: ['img/ex/pistolsquat_1.webp', 'img/ex/pistolsquat_2.webp'],
     diamondpush: ['img/ex/diamondpush_1.webp', 'img/ex/diamondpush_2.webp'],
-    pikepush: ['img/ex/pikepush_1.webp', 'img/ex/pikepush_2.webp'],
+    /* v86 (Patch 1.0.86): pikepush(파이크 푸쉬업) 3컷 — [_1 하이 파이크 준비 → _2 내려오는 중간 → _3 최저점 → _2] */
+    pikepush: ['img/ex/pikepush_1.webp', 'img/ex/pikepush_2.webp', 'img/ex/pikepush_3.webp', 'img/ex/pikepush_2.webp'],
     slowpush: ['img/ex/slowpush_1.webp', 'img/ex/slowpush_2.webp'],
     /* v85 (Patch 1.0.85): jackknife(브이 싯업) 3컷 로토스코핑 — [_1 눕기 → _2 절반 올라오기 → _3 브이 정점 → _2 절반] */
     jackknife: ['img/ex/jackknife_1.webp', 'img/ex/jackknife_2.webp', 'img/ex/jackknife_3.webp', 'img/ex/jackknife_2.webp'],
@@ -100,7 +105,8 @@
     /* v84 (Patch 1.0.84): squatelbow 4컷 v3 — [_1 깊은 스쿼트 → _2 오른 무릎↑ 왼손 머리 옆 → _3 = ① 복사 → _4 왼 무릎↑ 오른손 머리 옆] */
     squatelbow: ['img/ex/squatelbow_1.webp', 'img/ex/squatelbow_2.webp', 'img/ex/squatelbow_3.webp', 'img/ex/squatelbow_4.webp'],
     shouldertap: ['img/ex/shouldertap_1.webp', 'img/ex/shouldertap_2.webp', 'img/ex/shouldertap_1.webp', 'img/ex/shouldertap_3.webp'],
-    inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp'],
+    /* v86 (Patch 1.0.86): inchworm(손 짚고 앞으로 걷기) 4컷 v2 — [_1 두 손 나란히 → _2 오른손 먼저 → _3 왼손이 더 앞으로 → _4 하이 플랭크 → _3 → _2] 6프레임 왕복 */
+    inchworm: ['img/ex/inchworm_1.webp', 'img/ex/inchworm_2.webp', 'img/ex/inchworm_3.webp', 'img/ex/inchworm_4.webp', 'img/ex/inchworm_3.webp', 'img/ex/inchworm_2.webp'],
     /* v83: hindupush 4컷 파도 웨이브 [_1 다운독 → _2 다이브 → _3 스쿠프 → _4 코브라 → _3 → _2] */
     hindupush: ['img/ex/hindupush_1.webp', 'img/ex/hindupush_2.webp', 'img/ex/hindupush_3.webp', 'img/ex/hindupush_4.webp', 'img/ex/hindupush_3.webp', 'img/ex/hindupush_2.webp'],
     armcircle: ['img/ex/armcircle_1.webp', 'img/ex/armcircle_2.webp', 'img/ex/armcircle_3.webp'],
@@ -229,8 +235,14 @@
      · plankjack = 2컷 420ms · spiderclimber = 4컷 [①450 ②450 ③450 ②450] = 1.8s */
   var EX_FRAME_MS_BY_ID = { plankjack: 420, spiderclimber: 450 };
   /* v84 (Patch 1.0.84): squatelbow 4컷 v3 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①460 ②440 ③460 ④440] = 1.80s (컷별 박자 data-fseq)
-     v85 (Patch 1.0.85): jackknife(브이 싯업) 3컷 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①420 ②260 ③480 ②260] = 1.42s */
-  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160], squatelbow: [460, 440, 460, 440], jackknife: [420, 260, 480, 260] };
+     v85 (Patch 1.0.85): jackknife(브이 싯업) 3컷 전용 박자 — 승인 미리보기 GIF 와 같은 속도 [①420 ②260 ③480 ②260] = 1.42s
+     v86 (Patch 1.0.86): 로토스코핑 6종 전용 박자 — 승인 미리보기 GIF 와 같은 속도
+       · pikepush 4컷 [460,280,560,280] = 1.58s · plankupdown 4컷 [400,220,400,220] = 1.24s
+       · halfburpee 4컷 [280,130,330,140] = 0.88s · changestep 4컷 [190,240,190,240] = 0.86s
+       · jumplunge 4컷 [400,190,400,190] = 1.18s · inchworm 6컷 [380,280,280,520,260,260] = 1.98s */
+  var EX_FRAME_MS_SEQ = { hindupush: [360, 220, 220, 380, 220, 160], squatelbow: [460, 440, 460, 440], jackknife: [420, 260, 480, 260],
+    pikepush: [460, 280, 560, 280], plankupdown: [400, 220, 400, 220], halfburpee: [280, 130, 330, 140],
+    changestep: [190, 240, 190, 240], jumplunge: [400, 190, 400, 190], inchworm: [380, 280, 280, 520, 260, 260] };
   var ROPE_FRAME_IDS = {
     rope_fbmove: 1, rope_lrmove: 1, rope_twist: 1, rope_fbspread: 1,
     rope_lrspread: 1, rope_lrcross: 1, rope_alt: 1, rope_alttwo: 1,

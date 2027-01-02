@@ -1,7 +1,7 @@
 /* CIRCUIT PICK 서비스 워커 - 오프라인/설치용 캐시
  * 파일을 고치면 CACHE 버전을 올려 주세요. (예: circuitpick-v11)
  */
-const CACHE = 'circuitpick-v85';
+const CACHE = 'circuitpick-v86';
 const ASSETS = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './js/word-art.js?v=85',
-  './js/core.js?v=85',
-  './js/sfx.js?v=85',
-  './js/bgm.js?v=85',
-  './js/app.js?v=85',
-  './tour.js?v=85',
+  './js/word-art.js?v=86',
+  './js/core.js?v=86',
+  './js/sfx.js?v=86',
+  './js/bgm.js?v=86',
+  './js/app.js?v=86',
+  './tour.js?v=86',
   /* 코치 목소리 (미리 받아 두는 영어 멘트 · 띵 소리와 0ms로 시작) */
   './audio/ready.wav',
   './audio/5.wav',
@@ -55,6 +55,8 @@ const ASSETS = [
   './img/ex/calf_1.webp',
   './img/ex/changestep_1.webp',
   './img/ex/changestep_2.webp',
+  './img/ex/changestep_3.webp',
+  './img/ex/changestep_4.webp',
   './img/ex/chestlift.webp',
   './img/ex/clappush.webp',
   './img/ex/clappush_1.webp',
@@ -88,6 +90,8 @@ const ASSETS = [
   './img/ex/frontkick_1.webp',
   './img/ex/halfburpee_1.webp',
   './img/ex/halfburpee_2.webp',
+  './img/ex/halfburpee_3.webp',
+  './img/ex/halfburpee_4.webp',
   './img/ex/heeltouch.webp',
   './img/ex/heeltouch_1.webp',
   './img/ex/heeltouch_2.webp',
@@ -110,6 +114,8 @@ const ASSETS = [
   './img/ex/inchworm.webp',
   './img/ex/inchworm_1.webp',
   './img/ex/inchworm_2.webp',
+  './img/ex/inchworm_3.webp',
+  './img/ex/inchworm_4.webp',
   './img/ex/jackknife_1.webp',
   './img/ex/jackknife_2.webp',
   './img/ex/jackknife_3.webp',
@@ -119,6 +125,7 @@ const ASSETS = [
   './img/ex/jumpingjack_1.webp',
   './img/ex/jumplunge_1.webp',
   './img/ex/jumplunge_2.webp',
+  './img/ex/jumplunge_3.webp',
   './img/ex/jumpsquat.webp',
   './img/ex/jumpsquat_1.webp',
   './img/ex/kickhold.webp',
@@ -143,6 +150,7 @@ const ASSETS = [
   './img/ex/onelegbalance.webp',
   './img/ex/pikepush_1.webp',
   './img/ex/pikepush_2.webp',
+  './img/ex/pikepush_3.webp',
   './img/ex/pistolsquat_1.webp',
   './img/ex/pistolsquat_2.webp',
   './img/ex/plank.webp',
@@ -151,6 +159,7 @@ const ASSETS = [
   './img/ex/plankjack_2.webp',
   './img/ex/plankupdown_1.webp',
   './img/ex/plankupdown_2.webp',
+  './img/ex/plankupdown_3.webp',
   './img/ex/pushup.webp',
   './img/ex/pushup_1.webp',
   './img/ex/pushup_2.webp',
